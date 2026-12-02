@@ -1,33 +1,7 @@
 "use client";
-
-import { useState } from "react";
-
-type Book = { key: string; title: string; author_name?: string[]; first_publish_year?: number; edition_count?: number; ia?: string[] };
-
-export default function LibraryPage() {
-  const [query,setQuery]=useState("");
-  const [books,setBooks]=useState<Book[]>([]);
-  const [loading,setLoading]=useState(false);
-  const [error,setError]=useState("");
-
-  async function search(event: React.FormEvent) {
-    event.preventDefault();
-    if (!query.trim()) return;
-    setLoading(true); setError("");
-    try {
-      const response=await fetch(`/api/books?q=${encodeURIComponent(query)}`);
-      if(!response.ok) throw new Error("La recherche n’a pas abouti.");
-      const data=await response.json(); setBooks(data.books ?? []);
-    } catch(e) { setError(e instanceof Error?e.message:"Erreur de recherche."); }
-    finally { setLoading(false); }
-  }
-
-  return <main className="shell">
-    <header className="topbar"><a className="brand" href="/">SYNORA <b>DIGITAL</b></a><a href="/">Accueil</a></header>
-    <section className="hero"><p className="eyebrow">SYNORA · BIBLIOTHÈQUE</p><h1>Explorer les<br/><em>connaissances.</em></h1><p className="intro">Recherchez des références bibliographiques dans le catalogue Open Library.</p></section>
-    <form className="search" onSubmit={search}><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Titre, auteur ou sujet…" aria-label="Recherche de livres"/><button disabled={loading}>{loading?"Recherche…":"Rechercher"}</button></form>
-    {error&&<p role="alert" className="error">{error}</p>}
-    <section className="results">{books.map(book=><article className="book" key={book.key}><h2>{book.title}</h2><p>{book.author_name?.join(", ")||"Auteur non renseigné"}</p><small>{book.first_publish_year??"Date inconnue"} · {book.edition_count??1} édition(s)</small><a className="arrow" href={`https://openlibrary.org${book.key}`} target="_blank" rel="noreferrer">Consulter la notice ↗</a></article>)}</section>
-    <p className="intro">Les notices bibliographiques ne signifient pas que le fichier intégral est librement téléchargeable. L’accès dépend des droits indiqués par la source.</p>
-  </main>;
-}
+import {useState} from "react";import Link from "next/link";import {LibraryLogo} from "@/components/Logos";
+type Book={key:string;title:string;author_name?:string[];first_publish_year?:number;edition_count?:number;cover_i?:number};
+const topics=["Sociologie","Histoire","Philosophie","Sciences politiques","Économie","Développement"];
+export default function LibraryPage(){const[query,setQuery]=useState("");const[books,setBooks]=useState<Book[]>([]);const[loading,setLoading]=useState(false);const[error,setError]=useState("");const[searched,setSearched]=useState(false);
+async function search(e?:React.FormEvent,term=query){e?.preventDefault();if(!term.trim())return;setQuery(term);setLoading(true);setError("");setSearched(true);try{const r=await fetch(`/api/books?q=${encodeURIComponent(term)}`);if(!r.ok)throw new Error("La recherche n’a pas abouti. Réessayez.");const d=await r.json();setBooks(d.books??[]);}catch(err){setError(err instanceof Error?err.message:"Erreur de recherche.");}finally{setLoading(false);}}
+return <main className="shell section-shell"><header className="topbar"><Link className="brand" href="/"><span className="brand-mark"><LibraryLogo size={38}/></span><span>SYNORA <b>DIGITAL</b><small>ESPACE DOCUMENTAIRE</small></span></Link><Link className="back-link" href="/">← Accueil</Link></header><section className="library-banner"><div><p className="eyebrow">SYNORA · BIBLIOTHÈQUE NUMÉRIQUE</p><h1>Le savoir à<br/><em>explorer.</em></h1><p className="intro">Recherchez des livres, des auteurs et des sujets dans un catalogue documentaire connecté à Open Library.</p></div><div className="banner-art"><LibraryLogo size={130}/><span>COLLECTIONS · RECHERCHE · SAVOIR</span></div></section><section className="catalog-panel"><div className="section-heading"><div><span className="eyebrow">CATALOGUE</span><h2>Que souhaitez-vous lire ?</h2></div><span className="source-pill">Source : Open Library</span></div><form className="search" onSubmit={search}><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Titre, auteur, mot-clé…" aria-label="Rechercher dans le catalogue"/><button disabled={loading}>{loading?"Recherche…":"Rechercher"}</button></form><div className="topics"><span>Explorer par thème</span>{topics.map(t=><button type="button" key={t} onClick={()=>search(undefined,t)}>{t}</button>)}</div></section><section className="catalog-results"><div className="section-heading"><div><span className="eyebrow">RÉSULTATS DOCUMENTAIRES</span><h2>{searched?"Résultats de recherche":"Commencez votre exploration"}</h2></div>{searched&&<span className="result-count">{books.length} résultat(s)</span>}</div>{error&&<p role="alert" className="error">{error}</p>}{!searched&&<div className="empty-state"><LibraryLogo size={66}/><h3>Votre bibliothèque commence ici</h3><p>Recherchez un titre, un auteur ou sélectionnez un domaine ci-dessus.</p></div>}{searched&&!loading&&books.length===0&&!error&&<div className="empty-state"><p>Aucun résultat trouvé. Essayez un autre mot-clé.</p></div>}<div className="results">{books.map(b=><article className="book" key={b.key}><div className="book-cover">{b.cover_i?<img src={`https://covers.openlibrary.org/b/id/${b.cover_i}-M.jpg`} alt={`Couverture de ${b.title}`} loading="lazy"/>:<LibraryLogo size={58}/>}</div><div className="book-info"><h3>{b.title}</h3><p>{b.author_name?.join(", ")||"Auteur non renseigné"}</p><small>{b.first_publish_year??"Date inconnue"} · {b.edition_count??1} édition(s)</small><a className="arrow" href={`https://openlibrary.org${b.key}`} target="_blank" rel="noreferrer">Voir la notice ↗</a></div></article>)}</div></section><aside className="rights-note"><b>Accès et droits d’auteur</b><p>Une notice bibliographique n’est pas un fichier libre. La lecture ou le téléchargement dépend des droits et des conditions affichés par la source originale.</p></aside></main>}
