@@ -138,7 +138,7 @@ returns table (
 language plpgsql
 security definer
 set search_path = public
-as $
+as $$
 begin
   if not public.is_admin() then
     raise exception 'Access denied' using errcode = '42501';
@@ -152,7 +152,7 @@ begin
     (select count(*) from public.activity_events e where e.event_type = 'search' and e.created_at >= date_trunc('day', now())),
     (select count(*) from public.documents d where d.processing_status = 'processed');
 end;
-$;
+$$;
 
 create or replace function public.handle_new_user()
 returns trigger
