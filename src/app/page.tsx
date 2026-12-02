@@ -14,7 +14,7 @@ export default function HomePage() {
           <span className="brand-mark"><LibraryLogo size={44}/></span>
           <span>SYNORA <b>DIGITAL</b><small>APPRENDRE · CHERCHER · COMPRENDRE · INNOVER</small></span>
         </Link>
-        <div className="home-user"><span className="launch-indicator"><i/> Plateforme en lancement</span><span className="user-avatar">KD</span><span className="user-label">Espace visiteur</span></div>
+        <div className="home-user"><span className="launch-indicator"><i/> Plateforme en lancement</span><Link className="user-label" href="/connexion">Mon compte ↗</Link></div>
       </header>
 
       <nav className="home-nav" aria-label="Navigation principale">
