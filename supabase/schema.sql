@@ -32,7 +32,7 @@ create table if not exists public.books (
   doi text,
   description text,
   subjects text[] not null default '{}',
-  search_vector tsvector generated always as (to_tsvector('simple'::regconfig, coalesce(title,'') || ' ' || coalesce(array_to_string(authors,' '),'') || ' ' || coalesce(description,'') || ' ' || coalesce(array_to_string(subjects,' '),''))) stored,
+  search_vector tsvector,
   document_type text not null default 'book',
   source_name text,
   source_url text,
@@ -46,6 +46,26 @@ create table if not exists public.books (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+create or replace function public.set_book_search_vector()
+returns trigger
+language plpgsql
+as $
+begin
+  new.search_vector :=
+    to_tsvector('simple', coalesce(new.title, '') || ' ' ||
+      coalesce(array_to_string(new.authors, ' '), '') || ' ' ||
+      coalesce(new.description, '') || ' ' ||
+      coalesce(array_to_string(new.subjects, ' '), ''));
+  return new;
+end;
+$;
+
+drop trigger if exists books_search_vector_update on public.books;
+create trigger books_search_vector_update
+before insert or update of title, authors, description, subjects
+on public.books
+for each row execute procedure public.set_book_search_vector();
 
 create unique index if not exists books_isbn_unique on public.books (isbn) where isbn is not null and isbn <> '';
 create unique index if not exists books_doi_unique on public.books (lower(doi)) where doi is not null and doi <> '';
