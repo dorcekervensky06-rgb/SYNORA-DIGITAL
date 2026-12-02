@@ -1,23 +1,6 @@
 "use client";
-
-import { useState } from "react";
-
-type Message={role:"user"|"assistant";content:string};
-
-export default function AIPage(){
-  const [messages,setMessages]=useState<Message[]>([]);
-  const [prompt,setPrompt]=useState("");
-  const [loading,setLoading]=useState(false);
-  const [error,setError]=useState("");
-  async function send(e:React.FormEvent){
-    e.preventDefault(); const text=prompt.trim(); if(!text||loading)return;
-    const next=[...messages,{role:"user" as const,content:text}]; setMessages(next);setPrompt("");setLoading(true);setError("");
-    try{
-      const res=await fetch("/api/ai",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:next})});
-      const data=await res.json(); if(!res.ok)throw new Error(data.error||"Erreur de l’assistant.");
-      setMessages([...next,{role:"assistant",content:data.reply}]);
-    }catch(err){setError(err instanceof Error?err.message:"Erreur.");}
-    finally{setLoading(false);}
-  }
-  return <main className="shell"><header className="topbar"><a className="brand" href="/">SYNORA <b>DIGITAL</b></a><a href="/">Accueil</a></header><section className="hero"><p className="eyebrow">SYNORA · INTELLIGENCE ARTIFICIELLE</p><h1>Réfléchir avec<br/><em>un assistant.</em></h1><p className="intro">Posez une question, demandez une explication ou travaillez sur une idée.</p></section><section className="chat" aria-live="polite">{messages.map((m,i)=><article className={`message ${m.role}`} key={i}><b>{m.role==="user"?"Vous":"SYNORA AI"}</b><p>{m.content}</p></article>)}{loading&&<p className="intro">SYNORA AI prépare une réponse…</p>}</section>{error&&<p role="alert" className="error">{error}</p>}<form className="search" onSubmit={send}><input value={prompt} onChange={e=>setPrompt(e.target.value)} placeholder="Écrivez votre question…" aria-label="Votre question"/><button disabled={loading}>Envoyer</button></form></main>;
-}
+import{useState}from"react";import Link from"next/link";import{AILogo}from"@/components/Logos";
+type Message={role:"user"|"assistant";content:string};const starters=["Explique-moi un concept de sociologie","Aide-moi à structurer un travail de recherche","Résume un texte que je vais partager","Propose un plan de dissertation"];
+export default function AIPage(){const[messages,setMessages]=useState<Message[]>([]);const[prompt,setPrompt]=useState("");const[loading,setLoading]=useState(false);const[error,setError]=useState("");
+async function send(e?:React.FormEvent,text=prompt){e?.preventDefault();const q=text.trim();if(!q||loading)return;const next=[...messages,{role:"user"as const,content:q}];setMessages(next);setPrompt("");setLoading(true);setError("");try{const res=await fetch("/api/ai",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:next})});const data=await res.json();if(!res.ok)throw new Error(data.error||"Erreur de l’assistant.");setMessages([...next,{role:"assistant",content:data.reply}]);}catch(err){setError(err instanceof Error?err.message:"Une erreur est survenue.");}finally{setLoading(false);}}
+return <main className="shell section-shell ai-shell"><header className="topbar"><Link className="brand" href="/"><span className="brand-mark"><AILogo size={38}/></span><span>SYNORA <b>DIGITAL</b><small>ESPACE INTELLIGENCE ARTIFICIELLE</small></span></Link><Link className="back-link" href="/">← Accueil</Link></header><section className="ai-heading"><AILogo size={78}/><div><p className="eyebrow">SYNORA · ASSISTANT INTELLIGENT</p><h1>Votre espace de <em>réflexion.</em></h1><p className="intro">Posez vos questions, approfondissez vos idées et avancez dans vos recherches.</p></div></section><section className="chat-panel"><div className="chat-top"><span className="online-dot"/> SYNORA AI <small>Assistant de recherche et d’apprentissage</small></div><div className="chat" aria-live="polite">{messages.length===0?<div className="chat-welcome"><AILogo size={64}/><h2>Que souhaitez-vous comprendre aujourd’hui ?</h2><p>Choisissez une suggestion ou écrivez votre propre question.</p><div className="starter-grid">{starters.map(s=><button type="button" key={s} onClick={()=>send(undefined,s)}>{s} ↗</button>)}</div></div>:messages.map((m,i)=><article className={`message ${m.role}`} key={i}><b>{m.role==="user"?"Vous":"SYNORA AI"}</b><p>{m.content}</p></article>)}{loading&&<p className="typing">SYNORA AI rédige une réponse…</p>}</div>{error&&<p role="alert" className="error">{error}</p>}<form className="chat-form" onSubmit={send}><input value={prompt} onChange={e=>setPrompt(e.target.value)} placeholder="Écrivez votre question ici…" aria-label="Votre question"/><button disabled={loading||!prompt.trim()}>Envoyer ↗</button></form><p className="privacy-note">Vérifiez les informations importantes à l’aide de sources fiables.</p></section></main>}
