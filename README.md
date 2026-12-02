@@ -1,45 +1,43 @@
 # SYNORA DIGITAL
 
-Plateforme éducative haïtienne réunissant SYNORA Bibliothèque et SYNORA AI.
+Plateforme éducative haïtienne réunissant **SYNORA Bibliothèque** et **SYNORA AI**.
 
-## État actuel
+## Modules disponibles
 
-- Application Next.js 15 / React 19 / TypeScript.
-- Interface d'accueil, page de présentation, bibliothèque et assistant IA.
-- L'API de bibliothèque utilise encore Open Library à ce stade ; le remplacement par le catalogue interne SYNORA est en cours.
-- L'API IA nécessite une clé serveur valide.
+- Accueil responsive et présentation de la plateforme.
+- Bibliothèque connectée au catalogue bibliographique privé de SYNORA.
+- Recherche plein texte par titre, auteur, description et sujet.
+- Affichage des notices, informations éditoriales et statuts de droits.
+- SYNORA AI avec assistant conversationnel.
+- Création de compte et connexion via Supabase Auth.
+- Historique des conversations IA pour les utilisateurs connectés.
+- Conversations et messages protégés par les politiques Row Level Security (RLS) de Supabase.
 
-## Base de données Supabase
+## Technologies
 
-Le schéma initial est dans `supabase/schema.sql`. Il prépare :
+- Next.js 15, React 19 et TypeScript.
+- Supabase Auth et PostgreSQL.
+- OpenAI API pour SYNORA AI.
 
-- profils et rôles (`user`, `admin`) ;
-- catalogue bibliographique SYNORA et statuts de droits ;
-- sessions et événements d'activité ;
-- documents personnels ;
-- conversations et messages ;
-- politiques de sécurité RLS ;
-- fonction de statistiques réservée à l'administrateur.
+## Configuration de Supabase
 
-### Installation
+1. Ouvrir le projet Supabase.
+2. Dans **SQL Editor**, exécuter le schéma de `supabase/schema.sql` si ce n'est pas déjà fait.
+3. Exécuter `supabase/seed_books.sql` pour insérer les notices bibliographiques initiales si elles ne sont pas déjà présentes.
+4. Configurer les variables suivantes dans les paramètres d'environnement de Netlify :
 
-1. Créer un projet Supabase.
-2. Ouvrir **SQL Editor** dans le tableau de bord Supabase.
-3. Copier et exécuter intégralement le contenu de `supabase/schema.sql`.
-4. Dans **Project Settings → API**, récupérer l'URL du projet et la clé anon/publishable.
-5. Renseigner les variables dans les paramètres d'environnement du déploiement (Netlify) et dans un fichier local `.env.local` pour le développement.
+| Variable | Usage |
+| --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | URL du projet Supabase |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Clé publique anon/publishable |
+| `OPENAI_API_KEY` | Clé secrète OpenAI, côté serveur uniquement |
+| `OPENAI_MODEL` | Facultatif, défaut : `gpt-4o-mini` |
 
-Variables attendues :
+Ne jamais publier la clé `service_role`, la clé OpenAI ou tout autre secret dans GitHub ou dans le navigateur.
 
-- `NEXT_PUBLIC_SUPABASE_URL`
-- `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-- `SUPABASE_SERVICE_ROLE_KEY` (serveur uniquement, jamais dans le navigateur)
-- `OPENAI_API_KEY` (serveur uniquement)
-- `OPENAI_MODEL` (facultatif, défaut : `gpt-4o-mini`)
+## Premier administrateur
 
-### Premier administrateur
-
-Après la création du premier compte dans Supabase Auth, exécuter dans SQL Editor :
+Après la création du compte qui doit administrer le catalogue, exécuter dans SQL Editor en remplaçant l'adresse :
 
 ```sql
 update public.profiles
@@ -49,9 +47,9 @@ where id = (
 );
 ```
 
-Ne jamais placer de vraie clé secrète dans GitHub ou dans le code client.
+Cette opération est manuelle et doit être réalisée uniquement pour le compte du propriétaire/administrateur.
 
-## Développement
+## Développement local
 
 ```bash
 npm install
@@ -65,6 +63,13 @@ npm run typecheck
 npm run build
 ```
 
-## Droits documentaires
+## État des ressources documentaires
 
-Une notice bibliographique n'accorde pas le droit de distribuer un fichier. Les statuts du catalogue distinguent domaine public vérifié, Open Access sous licence identifiée, accès gratuit autorisé, accès limité, notice seule, droits non vérifiés et autorisation nécessaire.
+Les 12 premiers éléments du catalogue sont des **notices bibliographiques**, pas des fichiers PDF/EPUB. Le statut de droits affiché pour chaque notice précise si un lien d'accès est autorisé. Une notice ne donne pas le droit de distribuer une œuvre protégée.
+
+## Fonctions qui nécessitent encore une configuration
+
+- Ajouter une clé OpenAI valide pour activer SYNORA AI en production.
+- Créer les comptes dans Supabase Auth et confirmer les adresses e-mail selon les réglages du projet.
+- Promouvoir manuellement le compte administrateur.
+- Ajouter les fichiers documentaires dont la diffusion est légalement autorisée et configurer Supabase Storage avant d'activer un espace de documents personnels.

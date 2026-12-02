@@ -4,6 +4,7 @@ import { z } from "zod";
 import { createClient as createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
+
 const schema = z.object({
   messages: z.array(z.object({
     role: z.enum(["user", "assistant"]),
@@ -12,11 +13,66 @@ const schema = z.object({
   conversationId: z.string().uuid().nullable().optional()
 });
 
+export async function GET(request: NextRequest) {
+  try {
+    const supabase = await createSupabaseServerClient();
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+
+    if (authError || !user) {
+      return NextResponse.json({ error: "Connectez-vous pour consulter votre historique." }, { status: 401 });
+    }
+
+    const conversationId = request.nextUrl.searchParams.get("id");
+
+    if (conversationId) {
+      const { data: conversation, error: conversationError } = await supabase
+        .from("conversations")
+        .select("id,title")
+        .eq("id", conversationId)
+        .eq("user_id", user.id)
+        .maybeSingle();
+
+      if (conversationError || !conversation) {
+        return NextResponse.json({ error: "Cette conversation est introuvable." }, { status: 404 });
+      }
+
+      const { data: messages, error: messagesError } = await supabase
+        .from("messages")
+        .select("id,role,content,created_at")
+        .eq("conversation_id", conversationId)
+        .order("created_at", { ascending: true })
+        .limit(40);
+
+      if (messagesError) {
+        return NextResponse.json({ error: "Impossible de charger les messages." }, { status: 503 });
+      }
+
+      return NextResponse.json({ conversation, messages: messages ?? [] });
+    }
+
+    const { data: conversations, error } = await supabase
+      .from("conversations")
+      .select("id,title,updated_at")
+      .eq("user_id", user.id)
+      .eq("module", "ai")
+      .order("updated_at", { ascending: false })
+      .limit(20);
+
+    if (error) {
+      return NextResponse.json({ error: "Impossible de consulter votre historique." }, { status: 503 });
+    }
+
+    return NextResponse.json({ conversations: conversations ?? [] });
+  } catch {
+    return NextResponse.json({ error: "Connectez-vous pour consulter votre historique." }, { status: 401 });
+  }
+}
+
 export async function POST(request: NextRequest) {
   const key = process.env.OPENAI_API_KEY;
   if (!key) {
     return NextResponse.json(
-      { error: "Le service IA n’est pas encore configuré. Ajoutez OPENAI_API_KEY dans les variables serveur." },
+      { error: "Le service IA n’est pas encore configuré. Ajoutez OPENAI_API_KEY dans les variables serveur de Netlify." },
       { status: 503 }
     );
   }
@@ -41,7 +97,7 @@ export async function POST(request: NextRequest) {
     const reply = completion.choices[0]?.message?.content ?? "Je n’ai pas pu produire de réponse.";
     let conversationId: string | null = parsed.data.conversationId ?? null;
 
-    // Persist conversations only for authenticated users; anonymous AI remains usable.
+    // Save conversations only for the authenticated owner. Anonymous use remains possible.
     if (process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
       try {
         const supabase = await createSupabaseServerClient();
@@ -75,6 +131,7 @@ export async function POST(request: NextRequest) {
                 { conversation_id: conversationId, role: "user", content: latestUserMessage.content },
                 { conversation_id: conversationId, role: "assistant", content: reply }
               ]);
+              await supabase.from("conversations").update({ updated_at: new Date().toISOString() }).eq("id", conversationId);
             }
           }
         }
@@ -86,7 +143,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ reply, conversationId });
   } catch {
     return NextResponse.json(
-      { error: "Le service IA a rencontré une erreur. Réessayez plus tard." },
+      { error: "Le service IA a rencontré une erreur. Vérifiez votre configuration puis réessayez." },
       { status: 502 }
     );
   }
