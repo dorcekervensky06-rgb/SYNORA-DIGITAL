@@ -1,6 +1,18 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 
+type CookieOptions = {
+  domain?: string;
+  path?: string;
+  expires?: Date;
+  httpOnly?: boolean;
+  maxAge?: number;
+  sameSite?: boolean | "lax" | "strict" | "none";
+  secure?: boolean;
+  priority?: "low" | "medium" | "high";
+  partitioned?: boolean;
+};
+
 export async function createClient() {
   const cookieStore = await cookies();
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -16,7 +28,7 @@ export async function createClient() {
         cookiesToSet: {
           name: string;
           value: string;
-          options: Parameters<typeof cookieStore.set>[2];
+          options?: CookieOptions;
         }[]
       ) {
         try {
