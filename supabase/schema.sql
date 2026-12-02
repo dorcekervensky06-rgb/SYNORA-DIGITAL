@@ -125,6 +125,34 @@ as $$
   );
 $$;
 
+create or replace function public.admin_dashboard_metrics()
+returns table (
+  total_users bigint,
+  active_sessions bigint,
+  logins_today bigint,
+  published_books bigint,
+  searches_today bigint,
+  documents_analyzed bigint
+)
+language plpgsql
+security definer
+set search_path = public
+as $
+begin
+  if not public.is_admin() then
+    raise exception 'Access denied' using errcode = '42501';
+  end if;
+  return query
+  select
+    (select count(*) from auth.users),
+    (select count(*) from public.user_sessions s where s.ended_at is null and s.last_seen_at >= now() - interval '5 minutes'),
+    (select count(*) from public.user_sessions s where s.started_at >= date_trunc('day', now())),
+    (select count(*) from public.books b where b.is_published = true),
+    (select count(*) from public.activity_events e where e.event_type = 'search' and e.created_at >= date_trunc('day', now())),
+    (select count(*) from public.documents d where d.processing_status = 'processed');
+end;
+$;
+
 create or replace function public.handle_new_user()
 returns trigger
 language plpgsql
