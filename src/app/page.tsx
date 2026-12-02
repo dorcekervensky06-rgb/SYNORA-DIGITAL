@@ -59,7 +59,7 @@ export default function HomePage() {
       </section>
 
       <section className="home-stats" aria-label="État de la plateforme">
-        <div className="stat-card"><span>CATALOGUE</span><strong>12</strong><small>Références actuellement recensées</small></div>
+        <div className="stat-card"><span>CATALOGUE</span><strong>—</strong><small>Catalogue interne à initialiser</small></div>
         <div className="stat-card"><span>UTILISATEURS</span><strong>—</strong><small>Statistiques en préparation</small></div>
         <div className="stat-card"><span>RECHERCHES</span><strong>—</strong><small>Statistiques en préparation</small></div>
         <div className="stat-card"><span>DOCUMENTS ANALYSÉS</span><strong>—</strong><small>Fonction en préparation</small></div>
