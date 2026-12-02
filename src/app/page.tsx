@@ -1,4 +1,72 @@
 import Link from "next/link";
 import { LibraryLogo, AILogo } from "@/components/Logos";
-const modules=[{title:"SYNORA Bibliothèque",description:"Un catalogue documentaire pour rechercher des livres, articles scientifiques, mémoires et ressources en accès légal.",href:"/bibliotheque",kind:"library"},{title:"SYNORA AI",description:"Un assistant intelligent pour comprendre, rédiger, réfléchir et obtenir de l’aide dans vos recherches.",href:"/ai",kind:"ai"}];
-export default function HomePage(){return <main className="shell home-shell"><header className="topbar"><Link className="brand" href="/"><span className="brand-mark"><LibraryLogo size={38}/></span><span>SYNORA <b>DIGITAL</b><small>APPRENDRE · CHERCHER · INNOVER</small></span></Link><span className="status">Votre espace de connaissance</span></header><section className="hero home-hero"><p className="eyebrow">PLATEFORME NUMÉRIQUE DE SAVOIR</p><h1>La connaissance,<br/><em>sans frontières.</em></h1><p className="intro">Explorez des ressources documentaires et échangez avec votre assistant intelligent dans un environnement unique.</p></section><section className="modules" aria-label="Modules SYNORA">{modules.map(m=><Link className={`module ${m.kind}-module`} href={m.href} key={m.href}><div className="module-logo">{m.kind==="library"?<LibraryLogo size={76}/>:<AILogo size={76}/>}</div><span className="module-kicker">{m.kind==="library"?"CENTRE DE DOCUMENTATION":"ASSISTANT INTELLIGENT"}</span><h2>{m.title}</h2><p>{m.description}</p><span className="arrow">{m.kind==="library"?"Explorer le catalogue":"Démarrer une conversation"} <b>↗</b></span></Link>)}</section><section className="home-note"><span className="note-icon">✦</span><div><b>Un espace pour apprendre et progresser</b><p>Les ressources sont présentées avec leurs sources et leurs conditions d’accès. Les documents protégés ne sont pas redistribués sans autorisation.</p></div></section><footer>© {new Date().getFullYear()} SYNORA DIGITAL · Haïti</footer></main>}
+
+const modules = [
+  { title: "SYNORA Bibliothèque", description: "Recherchez des livres, des articles scientifiques, des mémoires et des ressources documentaires.", href: "/bibliotheque", kind: "library", action: "Accéder à la bibliothèque", points: ["Recherche documentaire", "Ressources et notices", "Favoris et lecture"] },
+  { title: "SYNORA AI", description: "Un assistant intelligent pour comprendre, analyser et avancer dans vos travaux académiques.", href: "/ai", kind: "ai", action: "Discuter avec SYNORA AI", points: ["Assistant conversationnel", "Aide à la recherche", "Compréhension et synthèse"] }
+];
+
+export default function HomePage() {
+  return (
+    <main className="shell home-shell">
+      <header className="topbar home-topbar">
+        <Link className="brand" href="/">
+          <span className="brand-mark"><LibraryLogo size={44}/></span>
+          <span>SYNORA <b>DIGITAL</b><small>APPRENDRE · CHERCHER · COMPRENDRE · INNOVER</small></span>
+        </Link>
+        <div className="home-user"><span className="launch-indicator"><i/> Plateforme en lancement</span><span className="user-avatar">KD</span><span className="user-label">Espace visiteur</span></div>
+      </header>
+
+      <nav className="home-nav" aria-label="Navigation principale">
+        <Link className="active" href="/">Accueil</Link>
+        <Link href="/bibliotheque">SYNORA Bibliothèque</Link>
+        <Link href="/ai">SYNORA AI</Link>
+        <span aria-disabled="true">Mes documents <small>Bientôt</small></span>
+        <span aria-disabled="true">Mon espace <small>Bientôt</small></span>
+        <Link href="/a-propos">À propos</Link>
+      </nav>
+
+      <section className="hero home-hero home-hero-panel">
+        <div className="home-hero-copy">
+          <p className="eyebrow">LE SAVOIR À PORTÉE DE MAIN</p>
+          <h1>Bienvenue sur<br/><em>SYNORA DIGITAL</em></h1>
+          <p className="intro">Une plateforme éducative pour apprendre, explorer des ressources fiables et développer de nouvelles idées.</p>
+          <form className="home-search" action="/bibliotheque">
+            <span aria-hidden="true">⌕</span><input name="q" aria-label="Rechercher dans la bibliothèque" placeholder="Rechercher un livre, un auteur, un sujet..."/>
+            <button type="submit">Rechercher</button>
+          </form>
+          <p className="home-hero-caption">Apprendre · Chercher · Comprendre · Innover</p>
+        </div>
+        <div className="home-hero-art" aria-hidden="true">
+          <div className="hero-orbit orbit-one"/><div className="hero-orbit orbit-two"/>
+          <div className="hero-book"><div/><div/></div>
+          <div className="hero-ai">IA</div>
+          <span className="hero-star star-one">✦</span><span className="hero-star star-two">✧</span><span className="hero-star star-three">✦</span>
+          <p>LA CONNAISSANCE<br/>À PORTÉE DE MAIN</p>
+        </div>
+      </section>
+
+      <div className="home-section-title"><div><p className="eyebrow">NOS ESPACES</p><h2>Explorez l'univers SYNORA</h2></div><span>Deux outils, une même ambition.</span></div>
+      <section className="modules" aria-label="Modules SYNORA">
+        {modules.map(m => (
+          <Link className={`module ${m.kind}-module redesigned-module`} href={m.href} key={m.href}>
+            <div className="module-topline"><span className="module-logo"><span className="module-emblem">{m.kind === "library" ? <LibraryLogo size={74}/> : <AILogo size={74}/>}</span></span><span className="module-kicker">{m.kind === "library" ? "CENTRE DE DOCUMENTATION" : "ASSISTANT INTELLIGENT"}</span></div>
+            <h2>{m.title}</h2><p>{m.description}</p>
+            <ul>{m.points.map(point => <li key={point}><span>✓</span>{point}</li>)}</ul>
+            <span className="arrow">{m.action} <b>↗</b></span>
+          </Link>
+        ))}
+      </section>
+
+      <section className="home-stats" aria-label="État de la plateforme">
+        <div className="stat-card"><span>CATALOGUE</span><strong>12</strong><small>Références actuellement recensées</small></div>
+        <div className="stat-card"><span>UTILISATEURS</span><strong>—</strong><small>Statistiques en préparation</small></div>
+        <div className="stat-card"><span>RECHERCHES</span><strong>—</strong><small>Statistiques en préparation</small></div>
+        <div className="stat-card"><span>DOCUMENTS ANALYSÉS</span><strong>—</strong><small>Fonction en préparation</small></div>
+      </section>
+
+      <section className="home-note"><span className="note-icon">✦</span><div><b>Innover aujourd'hui, bâtir demain.</b><p>Une initiative éducative haïtienne qui place la connaissance, la recherche et l'innovation au cœur du progrès.</p></div><span className="haiti-flag" aria-label="Drapeau haïtien"><i/><i/></span></section>
+      <footer>© {new Date().getFullYear()} SYNORA DIGITAL · Haïti <span>Apprendre • Chercher • Comprendre • Innover</span></footer>
+    </main>
+  );
+}
