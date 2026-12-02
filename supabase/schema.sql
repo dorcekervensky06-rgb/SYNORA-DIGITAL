@@ -32,6 +32,7 @@ create table if not exists public.books (
   doi text,
   description text,
   subjects text[] not null default '{}',
+  search_vector tsvector generated always as (to_tsvector('simple', coalesce(title,'') || ' ' || coalesce(array_to_string(authors,' '),'') || ' ' || coalesce(description,'') || ' ' || coalesce(array_to_string(subjects,' '),''))) stored,
   document_type text not null default 'book',
   source_name text,
   source_url text,
@@ -48,7 +49,7 @@ create table if not exists public.books (
 
 create unique index if not exists books_isbn_unique on public.books (isbn) where isbn is not null and isbn <> '';
 create unique index if not exists books_doi_unique on public.books (lower(doi)) where doi is not null and doi <> '';
-create index if not exists books_title_search on public.books using gin (to_tsvector('simple', coalesce(title,'') || ' ' || coalesce(array_to_string(authors,' '),'') || ' ' || coalesce(description,'')));
+create index if not exists books_search_vector_idx on public.books using gin (search_vector);
 create index if not exists books_subjects_idx on public.books using gin(subjects);
 create index if not exists books_published_idx on public.books(is_published, created_at desc);
 
