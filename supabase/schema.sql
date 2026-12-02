@@ -32,7 +32,7 @@ create table if not exists public.books (
   doi text,
   description text,
   subjects text[] not null default '{}',
-  search_vector tsvector generated always as (to_tsvector('simple', coalesce(title,'') || ' ' || coalesce(array_to_string(authors,' '),'') || ' ' || coalesce(description,'') || ' ' || coalesce(array_to_string(subjects,' '),''))) stored,
+  search_vector tsvector generated always as (to_tsvector('simple'::regconfig, coalesce(title,'') || ' ' || coalesce(array_to_string(authors,' '),'') || ' ' || coalesce(description,'') || ' ' || coalesce(array_to_string(subjects,' '),''))) stored,
   document_type text not null default 'book',
   source_name text,
   source_url text,
