@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { LibraryLogo } from "@/components/Logos";
 
@@ -71,6 +71,11 @@ export default function LibraryPage() {
       setLoading(false);
     }
   }
+
+  useEffect(() => {
+    const initialQuery = new URLSearchParams(window.location.search).get("q") ?? "";
+    void search(undefined, initialQuery);
+  }, []);
 
   return (
     <main className="shell section-shell">
