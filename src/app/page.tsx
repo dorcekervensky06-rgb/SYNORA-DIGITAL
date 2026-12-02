@@ -1,30 +1,4 @@
 import Link from "next/link";
-
-const modules = [
-  { title: "SYNORA Bibliothèque", description: "Rechercher des ouvrages, consulter les notices et accéder aux ressources autorisées.", href: "/bibliotheque" },
-  { title: "SYNORA AI", description: "Discuter avec l’assistant et préparer l’analyse de documents PDF.", href: "/ai" }
-];
-
-export default function HomePage() {
-  return (
-    <main className="shell">
-      <header className="topbar"><span className="brand">SYNORA <b>DIGITAL</b></span><span className="status">Plateforme numérique</span></header>
-      <section className="hero">
-        <p className="eyebrow">CONNAISSANCE · RECHERCHE · INTELLIGENCE</p>
-        <h1>La connaissance,<br /><em>à portée de main.</em></h1>
-        <p className="intro">Une plateforme qui rassemble une bibliothèque numérique et un assistant intelligent dans un même espace.</p>
-      </section>
-      <section className="modules" aria-label="Modules">
-        {modules.map((module) => (
-          <Link className="module" href={module.href} key={module.href}>
-            <span className="module-kicker">EXPLORER LE MODULE</span>
-            <h2>{module.title}</h2>
-            <p>{module.description}</p>
-            <span className="arrow">Ouvrir le module ↗</span>
-          </Link>
-        ))}
-      </section>
-      <footer>© {new Date().getFullYear()} SYNORA DIGITAL</footer>
-    </main>
-  );
-}
+import { LibraryLogo, AILogo } from "@/components/Logos";
+const modules=[{title:"SYNORA Bibliothèque",description:"Un catalogue documentaire pour rechercher des livres, articles scientifiques, mémoires et ressources en accès légal.",href:"/bibliotheque",kind:"library"},{title:"SYNORA AI",description:"Un assistant intelligent pour comprendre, rédiger, réfléchir et obtenir de l’aide dans vos recherches.",href:"/ai",kind:"ai"}];
+export default function HomePage(){return <main className="shell home-shell"><header className="topbar"><Link className="brand" href="/"><span className="brand-mark"><LibraryLogo size={38}/></span><span>SYNORA <b>DIGITAL</b><small>APPRENDRE · CHERCHER · INNOVER</small></span></Link><span className="status">Votre espace de connaissance</span></header><section className="hero home-hero"><p className="eyebrow">PLATEFORME NUMÉRIQUE DE SAVOIR</p><h1>La connaissance,<br/><em>sans frontières.</em></h1><p className="intro">Explorez des ressources documentaires et échangez avec votre assistant intelligent dans un environnement unique.</p></section><section className="modules" aria-label="Modules SYNORA">{modules.map(m=><Link className={`module ${m.kind}-module`} href={m.href} key={m.href}><div className="module-logo">{m.kind==="library"?<LibraryLogo size={76}/>:<AILogo size={76}/>}</div><span className="module-kicker">{m.kind==="library"?"CENTRE DE DOCUMENTATION":"ASSISTANT INTELLIGENT"}</span><h2>{m.title}</h2><p>{m.description}</p><span className="arrow">{m.kind==="library"?"Explorer le catalogue":"Démarrer une conversation"} <b>↗</b></span></Link>)}</section><section className="home-note"><span className="note-icon">✦</span><div><b>Un espace pour apprendre et progresser</b><p>Les ressources sont présentées avec leurs sources et leurs conditions d’accès. Les documents protégés ne sont pas redistribués sans autorisation.</p></div></section><footer>© {new Date().getFullYear()} SYNORA DIGITAL · Haïti</footer></main>}
