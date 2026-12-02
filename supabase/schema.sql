@@ -75,7 +75,7 @@ $$;
 
 drop trigger if exists books_search_vector_update on public.books;
 create trigger books_search_vector_update
-before insert or update of title, authors, description, subjects
+before insert or update
 on public.books
 for each row execute function public.set_book_search_vector();
 
