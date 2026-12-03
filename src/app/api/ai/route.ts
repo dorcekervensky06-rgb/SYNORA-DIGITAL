@@ -72,7 +72,7 @@ export async function POST(request: NextRequest) {
   const key = process.env.OPENAI_API_KEY;
   if (!key) {
     return NextResponse.json(
-      { error: "Le service IA n’est pas encore configuré. Ajoutez OPENAI_API_KEY dans les variables serveur de Netlify." },
+      { error: "Le service IA n’est pas encore configuré. Ajoutez OPENAI_API_KEY dans les variables serveur Vercel." },
       { status: 503 }
     );
   }

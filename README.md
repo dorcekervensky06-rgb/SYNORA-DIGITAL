@@ -3,41 +3,39 @@
 Plateforme éducative haïtienne réunissant **SYNORA Bibliothèque** et **SYNORA AI**.
 
 ## Modules disponibles
-
 - Accueil responsive et présentation de la plateforme.
-- Bibliothèque connectée au catalogue bibliographique privé de SYNORA.
+- Bibliothèque connectée au catalogue bibliographique Supabase.
 - Recherche plein texte par titre, auteur, description et sujet.
 - Affichage des notices, informations éditoriales et statuts de droits.
-- SYNORA AI avec assistant conversationnel.
+- SYNORA AI avec assistant conversationnel et historique privé par utilisateur.
 - Création de compte et connexion via Supabase Auth.
-- Historique des conversations IA pour les utilisateurs connectés.
-- Conversations et messages protégés par les politiques Row Level Security (RLS) de Supabase.
+- Espace d'administration protégé pour gérer les notices bibliographiques.
+- Conversations et messages protégés par les politiques Row Level Security (RLS).
 
 ## Technologies
-
 - Next.js 15, React 19 et TypeScript.
 - Supabase Auth et PostgreSQL.
 - OpenAI API pour SYNORA AI.
+- Déploiement et previews via Vercel.
 
-## Configuration de Supabase
-
-1. Ouvrir le projet Supabase.
-2. Dans **SQL Editor**, exécuter le schéma de `supabase/schema.sql` si ce n'est pas déjà fait.
-3. Exécuter `supabase/seed_books.sql` pour insérer les notices bibliographiques initiales si elles ne sont pas déjà présentes.
-4. Configurer les variables suivantes dans les paramètres d'environnement de Netlify :
+## Configuration Supabase
+1. Dans Supabase SQL Editor, exécuter `supabase/schema.sql` si ce n'est pas déjà fait.
+2. Exécuter `supabase/seed_books.sql` uniquement si les notices initiales ne sont pas déjà présentes.
+3. Dans Supabase > Authentication > URL Configuration, ajouter l'URL de production Vercel et les URL Preview utilisées, avec `/auth/callback` comme redirect autorisé.
+4. Dans Vercel > Project > Settings > Environment Variables, configurer :
 
 | Variable | Usage |
 | --- | --- |
 | `NEXT_PUBLIC_SUPABASE_URL` | URL du projet Supabase |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Clé publique anon/publishable |
-| `OPENAI_API_KEY` | Clé secrète OpenAI, côté serveur uniquement |
+| `OPENAI_API_KEY` | Clé secrète OpenAI, serveur uniquement |
 | `OPENAI_MODEL` | Facultatif, défaut : `gpt-4o-mini` |
+| `NEXT_PUBLIC_APP_URL` | URL de production, facultatif pour les liens applicatifs |
 
-Ne jamais publier la clé `service_role`, la clé OpenAI ou tout autre secret dans GitHub ou dans le navigateur.
+Ne jamais ajouter une clé `service_role`, une clé secrète Supabase ou une clé OpenAI dans le navigateur ou dans GitHub.
 
 ## Premier administrateur
-
-Après la création du compte qui doit administrer le catalogue, exécuter dans SQL Editor en remplaçant l'adresse :
+Après la création et la confirmation du compte propriétaire dans Supabase Auth, exécuter dans SQL Editor en remplaçant l'adresse :
 
 ```sql
 update public.profiles
@@ -47,29 +45,35 @@ where id = (
 );
 ```
 
-Cette opération est manuelle et doit être réalisée uniquement pour le compte du propriétaire/administrateur.
+L'espace de gestion est accessible sur `/admin`. Les endpoints vérifient le rôle côté serveur et les politiques RLS restent actives.
+
+## Déploiement Vercel
+1. Importer le dépôt GitHub `dorcekervensky06-rgb/SYNORA-DIGITAL` dans Vercel.
+2. Choisir la branche `feature/final-platform-pass` pour le premier preview, sans modifier `main`.
+3. Ajouter les variables d'environnement ci-dessus pour Preview et Production.
+4. Laisser Vercel détecter Next.js. La commande de build est `npm run build`.
+5. Tester le preview avant de fusionner la branche dans `main` et de publier la production.
+
+Les mises à jour des variables d'environnement nécessitent un nouveau déploiement Vercel.
 
 ## Développement local
-
 ```bash
 npm install
 npm run dev
 ```
 
 Vérifications :
-
 ```bash
 npm run typecheck
 npm run build
 ```
 
 ## État des ressources documentaires
+Les 12 premières entrées du catalogue sont des **notices bibliographiques**, pas des fichiers PDF/EPUB. Une notice ne donne pas le droit de distribuer une œuvre protégée. Le statut des droits doit être vérifié avant toute mise à disposition d'un fichier.
 
-Les 12 premiers éléments du catalogue sont des **notices bibliographiques**, pas des fichiers PDF/EPUB. Le statut de droits affiché pour chaque notice précise si un lien d'accès est autorisé. Une notice ne donne pas le droit de distribuer une œuvre protégée.
-
-## Fonctions qui nécessitent encore une configuration
-
-- Ajouter une clé OpenAI valide pour activer SYNORA AI en production.
-- Créer les comptes dans Supabase Auth et confirmer les adresses e-mail selon les réglages du projet.
-- Promouvoir manuellement le compte administrateur.
-- Ajouter les fichiers documentaires dont la diffusion est légalement autorisée et configurer Supabase Storage avant d'activer un espace de documents personnels.
+## Fonctions qui nécessitent encore une configuration ou validation
+- Ajouter une clé OpenAI valide pour activer SYNORA AI.
+- Confirmer les comptes dans Supabase Auth et promouvoir le compte propriétaire en administrateur.
+- Vérifier les URL de redirection Supabase pour le domaine Vercel.
+- Tester connexion, historique IA, recherche du catalogue et gestion des notices sur le preview Vercel.
+- L'espace documents et l'analyse de PDF ne sont pas encore activés dans cette version.
