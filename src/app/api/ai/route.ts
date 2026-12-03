@@ -35,6 +35,18 @@ export async function POST(request: NextRequest) {
         const { data: { user } } = await supabase.auth.getUser();
         userId = user?.id ?? null;
 
+        if (user) {
+          const startOfDay = new Date();
+          startOfDay.setUTCHours(0, 0, 0, 0);
+          const { count } = await supabase.from("activity_events")
+            .select("id", { count: "exact", head: true })
+            .eq("user_id", user.id).eq("module", "ai")
+            .gte("created_at", startOfDay.toISOString());
+          if ((count ?? 0) >= 50) {
+            return NextResponse.json({ error: "Limite quotidienne de 50 requêtes IA atteinte. Réessayez demain." }, { status: 429 });
+          }
+        }
+
         if (parsed.data.documentId) {
           if (!user) return NextResponse.json({ error: "Connectez-vous pour analyser votre document." }, { status: 401 });
           const { data: document } = await supabase.from("documents")
@@ -45,7 +57,7 @@ export async function POST(request: NextRequest) {
         }
 
         const latestQuestion = [...parsed.data.messages].reverse().find(message => message.role === "user")?.content ?? "";
-        const terms = latestQuestion.replace(/[%_,()]/g, " ").trim().split(/\s+/).filter(word => word.length > 3).slice(0, 6);
+        const terms = latestQuestion.normalize("NFKC").split(/\s+/).map(word => word.replace(/[^\p{L}\p{N}-]/gu, "")).filter(word => word.length > 3).slice(0, 6);
         if (terms.length) {
           const orFilter = terms.map(term => `title.ilike.%${term}%,description.ilike.%${term}%`).join(",");
           const { data } = await supabase.from("books")
