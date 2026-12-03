@@ -19,7 +19,6 @@ type Book = {
   rights_status: string;
   rights_note?: string | null;
   access_url?: string | null;
-  source_url?: string | null;
   cover_url?: string | null;
 };
 
