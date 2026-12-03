@@ -59,13 +59,13 @@ export default function HomePage() {
       </section>
 
       <section className="home-stats" aria-label="État de la plateforme">
-        <div className="stat-card"><span>CATALOGUE</span><strong>12</strong><small>Notices bibliographiques enregistrées</small></div>
+        <div className="stat-card"><span>OBJECTIF CATALOGUE</span><strong>20 000</strong><small>Ressources académiques visées à terme</small></div>
         <div className="stat-card"><span>UTILISATEURS</span><strong>—</strong><small>Statistiques en préparation</small></div>
         <div className="stat-card"><span>RECHERCHES</span><strong>—</strong><small>Statistiques en préparation</small></div>
         <div className="stat-card"><span>DOCUMENTS ANALYSÉS</span><strong>—</strong><small>Fonction en préparation</small></div>
       </section>
 
-      <section className="home-note"><span className="note-icon">✦</span><div><b>Innover aujourd'hui, bâtir demain.</b><p>Une initiative éducative haïtienne qui place la connaissance, la recherche et l'innovation au cœur du progrès.</p></div><span className="haiti-flag" aria-label="Drapeau haïtien"><i/><i/></span></section>
+      <section className="home-note"><span className="note-icon">✦</span><div><b>Innover aujourd'hui, bâtir demain.</b><p>Une initiative éducative haïtienne qui place la connaissance, la recherche et l'innovation au cœur du progrès.</p></div><span className="haiti-flag-emoji" role="img" aria-label="Drapeau d’Haïti">🇭🇹</span></section>
       <footer>© {new Date().getFullYear()} SYNORA DIGITAL · Haïti <span>Apprendre • Chercher • Comprendre • Innover</span></footer>
     </main>
   );

@@ -193,7 +193,7 @@ export async function GET(request: NextRequest) {
     }).slice(0, 100);
 
     if (!url || !anonKey) {
-      return NextResponse.json({ books, total: external.total, sources: ["Project Gutenberg · PDF directs vérifiés", "OpenAlex · PDF directs vérifiés"] });
+      return NextResponse.json({ books, total: books.length, sources: ["Project Gutenberg · PDF directs vérifiés", "OpenAlex · PDF directs vérifiés"] });
     }
 
     return NextResponse.json({
