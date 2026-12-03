@@ -83,7 +83,7 @@ async function searchGutenberg(query: string): Promise<{ books: ExternalBook[]; 
   if (!response.ok) return { books: [], total: 0 };
 
   const payload = await response.json();
-  const books: ExternalBook[] = (payload.results ?? []).map((item: any) => {
+  const books: ExternalBook[] = await Promise.all((payload.results ?? []).map(async (item: any) => {
     const formats = item.formats ?? {};
     const readUrl = formats["text/html"] ?? formats["text/plain; charset=utf-8"] ?? formats["application/epub+zip"] ?? `https://www.gutenberg.org/ebooks/${item.id}`;
     return {
@@ -97,8 +97,8 @@ async function searchGutenberg(query: string): Promise<{ books: ExternalBook[]; 
       source_url: `https://www.gutenberg.org/ebooks/${item.id}`,
       access_url: readUrl,
       cover_url: null,
-      rights_status: "rights_unverified",
-      rights_note: "Project Gutenberg indique que ses livres sont dans le domaine public aux États-Unis. La situation juridique doit être vérifiée pour le territoire de consultation.",
+      rights_status: readUrl ? "rights_unverified" : "bibliographic_record_only",
+      rights_note: readUrl ? "Un fichier PDF est proposé par la source; les droits doivent être vérifiés pour le territoire de consultation." : "Notice bibliographique uniquement : aucun fichier PDF direct proposé par cette source.",
       document_type: "ebook"
     };
   });
@@ -227,7 +227,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({
       books,
-      total: internalTotal + external.total,
+      total: books.length,
       sources: ["Catalogue SYNORA", "Open Library", "Project Gutenberg"]
     });
   } catch {
