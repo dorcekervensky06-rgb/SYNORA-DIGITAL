@@ -161,6 +161,7 @@ export async function GET(request: NextRequest) {
           { count: "exact" }
         )
         .eq("is_published", true)
+        .in("source_name", ["Les Classiques des sciences sociales", "DOAB"])
         .order("title", { ascending: true })
         .limit(50);
 
@@ -186,7 +187,8 @@ export async function GET(request: NextRequest) {
             .from("books")
             .select("id,title,subtitle,authors,publisher,publication_year,language,isbn,description,subjects,document_type,source_name,source_url,rights_status,rights_note,access_url,cover_url")
             .eq("is_published", true)
-            .or(`title.ilike.%${safeTerm}%,subtitle.ilike.%${safeTerm}%,description.ilike.%${safeTerm}%,source_name.ilike.%${safeTerm}%`)
+            .in("source_name", ["Les Classiques des sciences sociales", "DOAB"])
+            .or(`title.ilike.%${safeTerm}%,subtitle.ilike.%${safeTerm}%,description.ilike.%${safeTerm}%`)
             .order("title", { ascending: true })
             .limit(50);
           if (!fallback.error && fallback.data?.length) {
@@ -196,12 +198,13 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    const external = await searchExternalCatalogs(queryText);
+    // Catalogue public SYNORA : uniquement les ressources importées des sources
+    // sélectionnées et dont le lien PDF direct est vérifié.
     const verifiedInternalBooks = await Promise.all(internalBooks.map(async (book) => {
       const valid = Boolean(book.access_url && await isVerifiedPdf(book.access_url));
       return { ...book, access_url: valid ? book.access_url : "" };
     }));
-    const combined = [...verifiedInternalBooks, ...external.books];
+    const combined = verifiedInternalBooks;
     const seen = new Set<string>();
     const books = combined.filter((book: any) => {
       const key = normalize(`${book.title} ${(book.authors ?? []).join(" ")}`);
@@ -211,13 +214,13 @@ export async function GET(request: NextRequest) {
     }).slice(0, 100);
 
     if (!url || !anonKey) {
-      return NextResponse.json({ books, total: books.length, sources: ["Project Gutenberg · PDF directs vérifiés", "OpenAlex · PDF directs vérifiés"] });
+      return NextResponse.json({ books, total: books.length, sources: ["Les Classiques des sciences sociales · PDF directs vérifiés", "DOAB · PDF directs vérifiés"] });
     }
 
     return NextResponse.json({
       books,
-      total: books.length,
-      sources: ["Catalogue SYNORA · PDF directs vérifiés", "Project Gutenberg · PDF directs vérifiés", "OpenAlex · PDF directs vérifiés"]
+      total: internalTotal || books.length,
+      sources: ["Les Classiques des sciences sociales · PDF directs vérifiés", "DOAB · PDF directs vérifiés"]
     });
   } catch {
     return NextResponse.json(
