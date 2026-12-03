@@ -1,0 +1,42 @@
+name: SYNORA - Audit OpenAlex et Gutenberg
+on:
+  push:
+    branches: [audit/openalex-gutendex-2026]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  openalex:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests openpyxl
+      - name: Collecte OpenAlex
+        run: python scripts/collecter_livres_recents_openalex.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SYNORA-OpenAlex-audit
+          path: |
+            SYNORA_livres_recents_open_access.xlsx
+            SYNORA_OpenAlex_audit.csv
+  gutenberg:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests openpyxl
+      - name: Collecte Gutendex
+        run: python scripts/collecter_livres_gutenberg.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SYNORA-Gutendex-audit
+          path: |
+            SYNORA_livres_gratuits.xlsx
+            SYNORA_Gutendex_audit.csv
