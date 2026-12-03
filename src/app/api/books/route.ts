@@ -69,14 +69,6 @@ async function isVerifiedPdf(value: string): Promise<boolean> {
   try {
     const url = new URL(value);
     if (url.protocol !== "https:") return false;
-    const head = await fetch(url, {
-      method: "HEAD",
-      redirect: "follow",
-      headers: { "User-Agent": "SYNORA-Digital/1.0" },
-      next: { revalidate: 3600 }
-    }).catch(() => null);
-    if (head?.ok && (head.headers.get("content-type") ?? "").toLowerCase().includes("application/pdf")) return true;
-
     const response = await fetch(url, {
       method: "GET",
       redirect: "follow",
@@ -295,7 +287,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({
       books,
       total: internalTotal || books.length,
-      sources: ["Les Classiques des sciences sociales · PDF directs vérifiés", "DOAB · PDF directs vérifiés"]
+      sources: [...new Set(books.map((book: any) => cleanText(book.source_name)).filter(Boolean))]
     });
   } catch {
     return NextResponse.json(
