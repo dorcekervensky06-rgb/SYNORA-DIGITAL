@@ -19,8 +19,50 @@ type ExternalBook = {
   document_type: string;
 };
 
+const HTML_ENTITIES: Record<string, string> = {
+  amp: "&", apos: "'", quot: '"', lt: "<", gt: ">", nbsp: " ",
+  Eacute: "É", eacute: "é", Egrave: "È", egrave: "è", Ecirc: "Ê", ecirc: "ê", Euml: "Ë", euml: "ë",
+  Agrave: "À", agrave: "à", Aacute: "Á", aacute: "á", Acirc: "Â", acirc: "â", Auml: "Ä", auml: "ä",
+  Ccedil: "Ç", ccedil: "ç", Igrave: "Ì", igrave: "ì", Iacute: "Í", iacute: "í", Icirc: "Î", icirc: "î", Iuml: "Ï", iuml: "ï",
+  Ograve: "Ò", ograve: "ò", Oacute: "Ó", oacute: "ó", Ocirc: "Ô", ocirc: "ô", Ouml: "Ö", ouml: "ö",
+  Ugrave: "Ù", ugrave: "ù", Uacute: "Ú", uacute: "ú", Ucirc: "Û", ucirc: "û", Uuml: "Ü", uuml: "ü",
+  Ntilde: "Ñ", ntilde: "ñ", Yacute: "Ý", yacute: "ý", yuml: "ÿ",
+  rsquo: "’", lsquo: "‘", rdquo: "”", ldquo: "“", ndash: "–", mdash: "—", hellip: "…",
+  bull: "•", middot: "·", copy: "©", reg: "®", trade: "™"
+};
+
+function decodeHtml(value: string) {
+  return value.replace(/&(#x[0-9a-f]+|#\d+|[a-z][a-z0-9]+);/g, (entity, code) => {
+    if (code[0] === "#") {
+      const point = code[1]?.toLowerCase() === "x"
+        ? Number.parseInt(code.slice(2), 16)
+        : Number.parseInt(code.slice(1), 10);
+      return Number.isFinite(point) && point > 0 && point <= 0x10ffff
+        ? String.fromCodePoint(point)
+        : entity;
+    }
+    return HTML_ENTITIES[code] ?? entity;
+  });
+}
+
+function cleanText(value: unknown): string {
+  if (typeof value !== "string") return "";
+  let cleaned = value.replace(/<[^>]*>/g, " ");
+  for (let pass = 0; pass < 2; pass++) cleaned = decodeHtml(cleaned);
+  cleaned = cleaned.replace(/\s+/g, " ").trim();
+
+  // Remove a title accidentally concatenated with an identical copy.
+  for (let i = 0; i < cleaned.length; i++) {
+    if (/\s/.test(cleaned[i]) && cleaned.slice(0, i).trim() === cleaned.slice(i + 1).trim()) {
+      cleaned = cleaned.slice(0, i).trim();
+      break;
+    }
+  }
+  return cleaned;
+}
+
 function normalize(value: string) {
-  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  return cleanText(value).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 }
 
 async function isVerifiedPdf(value: string): Promise<boolean> {
@@ -206,7 +248,18 @@ export async function GET(request: NextRequest) {
     // sélectionnées et dont le lien PDF direct est vérifié.
     const verifiedInternalBooks = await Promise.all(internalBooks.map(async (book) => {
       const valid = Boolean(book.access_url && await isVerifiedPdf(book.access_url));
-      return { ...book, access_url: valid ? book.access_url : "" };
+      return {
+        ...book,
+        title: cleanText(book.title) || "Titre non renseigné",
+        subtitle: cleanText(book.subtitle),
+        authors: Array.isArray(book.authors) ? book.authors.map(cleanText).filter(Boolean) : [],
+        publisher: cleanText(book.publisher),
+        description: cleanText(book.description),
+        subjects: Array.isArray(book.subjects) ? book.subjects.map(cleanText).filter(Boolean) : [],
+        source_name: cleanText(book.source_name),
+        rights_note: cleanText(book.rights_note),
+        access_url: valid ? book.access_url : ""
+      };
     }));
     const combined = verifiedInternalBooks;
     const seen = new Set<string>();
