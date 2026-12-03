@@ -44,7 +44,7 @@ def make_book(b,discipline):
 def collect():
     results=[]; seen=set()
     def fill(disc,topic,lang,quota):
-        count=0; url=API; params={"topic":topic,"languages":lang,"copyright":"true"}
+        count=0; url=API; params={"topic":topic,"languages":lang,"copyright":"false"}
         pages=0
         while url and count<quota and pages<30:
             data=get(url,params); params=None
