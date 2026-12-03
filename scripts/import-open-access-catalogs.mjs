@@ -341,7 +341,17 @@ async function save(rows) {
       .from("books").select("id,is_published").in("id", batch.map((row) => row.id));
     if (lookupError) throw new Error("Vérification des doublons Supabase: " + lookupError.message);
     const existingPublishedIds = new Set((existing ?? []).filter((row) => row.is_published === true).map((row) => row.id));
-    const newCount = batch.filter((row) => !existingPublishedIds.has(row.id)).length;
+    const newRows = batch.filter((row) => !existingPublishedIds.has(row.id));
+    const newCount = newRows.length;
+    for (const row of newRows) {
+      console.log("NOUVEAU_CANDIDAT " + JSON.stringify({
+        title: row.title,
+        authors: row.authors,
+        source_name: row.source_name,
+        access_url: row.access_url,
+        source_url: row.source_url
+      }));
+    }
 
     if (!DRY_RUN) {
       const { error } = await supabase.from("books").upsert(batch, { onConflict: "id" });
