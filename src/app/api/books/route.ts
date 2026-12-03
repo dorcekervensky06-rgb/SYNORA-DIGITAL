@@ -30,10 +30,10 @@ async function searchOpenLibrary(query: string): Promise<{ books: ExternalBook[]
     : new URL("https://openlibrary.org/search.json");
 
   if (haitian) {
-    endpoint.searchParams.set("limit", "50");
+    endpoint.searchParams.set("limit", "100");
   } else {
     endpoint.searchParams.set("q", query);
-    endpoint.searchParams.set("limit", "50");
+    endpoint.searchParams.set("limit", "100");
     endpoint.searchParams.set("fields", "key,title,author_name,first_publish_year,cover_i,subject,language");
   }
 
