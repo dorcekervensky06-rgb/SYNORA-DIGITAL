@@ -14,6 +14,8 @@ type Book = {
   language?: string | null;
   description?: string | null;
   subjects?: string[] | null;
+  source_name?: string | null;
+  source_url?: string | null;
   rights_status: string;
   rights_note?: string | null;
   access_url?: string | null;
@@ -21,27 +23,39 @@ type Book = {
 };
 
 const topics = [
-  "Sociologie",
-  "Histoire",
-  "Philosophie",
-  "Sciences politiques",
-  "Économie",
-  "Développement",
-  "Anthropologie",
-  "Psychologie sociale",
-  "Méthodologie",
-  "Gestion de projet"
+  "Sociologie", "Science politique", "Philosophie", "Histoire", "Géographie",
+  "Anthropologie", "Psychologie", "Économie", "Droit", "Relations internationales",
+  "Développement", "Éducation", "Management", "Santé publique", "Médecine",
+  "Sciences naturelles", "Mathématiques", "Statistiques", "Informatique",
+  "Intelligence artificielle", "Environnement", "Agriculture", "Urbanisme",
+  "Littérature", "Linguistique", "Arts", "Culture", "Communication",
+  "Sciences des religions", "Études haïtiennes", "Études caribéennes"
 ];
 
 const rightsLabels: Record<string, string> = {
   public_domain_verified: "Domaine public vérifié",
-  open_access_licensed: "Open Access — licence identifiée",
+  open_access_licensed: "Accès ouvert — licence identifiée",
   free_access_authorized: "Consultation gratuite autorisée",
   limited_access: "Accès limité",
   bibliographic_record_only: "Notice bibliographique uniquement",
   rights_unverified: "Droits non vérifiés",
   permission_required: "Autorisation nécessaire"
 };
+
+function BookCover({ book }: { book: Book }) {
+  if (book.cover_url) {
+    return <div className="book-cover"><img src={book.cover_url} alt={`Couverture de ${book.title}`} loading="lazy" /></div>;
+  }
+  return (
+    <div className="book-cover book-cover-generated" aria-label={`Couverture illustrative SYNORA pour ${book.title}`}>
+      <span className="cover-brand">SYNORA · COLLECTION</span>
+      <span className="cover-rule" />
+      <strong>{book.title}</strong>
+      <span className="cover-author">{book.authors?.join(", ") || "Auteur non renseigné"}</span>
+      <span className="cover-year">{book.publication_year || "ÉDITION NUMÉRIQUE"}</span>
+    </div>
+  );
+}
 
 export default function LibraryPage() {
   const [query, setQuery] = useState("");
@@ -82,7 +96,7 @@ export default function LibraryPage() {
       <header className="topbar">
         <Link className="brand" href="/">
           <span className="brand-mark"><LibraryLogo size={38} /></span>
-          <span>SYNORA <b>DIGITAL</b><small>ESPACE DOCUMENTAIRE</small></span>
+          <span>SYNORA <b>DIGITAL</b><small>BIBLIOTHÈQUE ACADÉMIQUE</small></span>
         </Link>
         <Link className="back-link" href="/">← Accueil</Link>
       </header>
@@ -91,25 +105,25 @@ export default function LibraryPage() {
         <div>
           <p className="eyebrow">SYNORA · BIBLIOTHÈQUE NUMÉRIQUE</p>
           <h1>Le savoir à<br /><em>explorer.</em></h1>
-          <p className="intro">Un catalogue documentaire géré par SYNORA pour rechercher des livres, des auteurs et des ressources académiques.</p>
+          <p className="intro">Explorez un catalogue multidisciplinaire de livres, articles, travaux universitaires et archives. SYNORA vous conduit vers la bibliothèque qui héberge chaque ressource.</p>
         </div>
         <div className="banner-art">
           <LibraryLogo size={130} />
-          <span>CATALOGUE INTERNE · RECHERCHE · SAVOIR</span>
+          <span>RECHERCHER · DÉCOUVRIR · CONSULTER</span>
         </div>
       </section>
 
       <section className="catalog-panel">
         <div className="section-heading">
           <div><span className="eyebrow">CATALOGUE SYNORA</span><h2>Que souhaitez-vous trouver ?</h2></div>
-          <span className="source-pill">Base de données SYNORA</span>
+          <span className="source-pill">Catalogue documentaire</span>
         </div>
         <form className="search" onSubmit={(event) => search(event)}>
           <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Titre, auteur, discipline, mot-clé…" aria-label="Rechercher dans le catalogue SYNORA" />
           <button disabled={loading}>{loading ? "Recherche…" : "Rechercher"}</button>
         </form>
         <div className="topics">
-          <span>Explorer par thème</span>
+          <span>Explorer par discipline</span>
           {topics.map((topic) => <button type="button" key={topic} onClick={() => search(undefined, topic)}>{topic}</button>)}
         </div>
       </section>
@@ -121,40 +135,41 @@ export default function LibraryPage() {
         </div>
 
         {error && <p role="alert" className="error">{error}</p>}
-        {!searched && (
-          <div className="empty-state">
-            <LibraryLogo size={66} />
-            <h3>Votre catalogue indépendant</h3>
-            <p>Les recherches sont désormais prévues sur la base de données SYNORA, sans interrogation de Z-Library ni d’Open Library.</p>
-            <p>Les notices apparaîtront ici après leur ajout et leur validation par l’administration.</p>
-          </div>
-        )}
         {searched && !loading && books.length === 0 && !error && (
           <div className="empty-state"><p>Aucune référence trouvée dans le catalogue interne. Essayez un autre mot-clé.</p></div>
         )}
         <div className="results">
           {books.map((book) => (
             <article className="book" key={book.id}>
-              <div className="book-cover">
-                {book.cover_url ? <img src={book.cover_url} alt={`Couverture de ${book.title}`} loading="lazy" /> : <LibraryLogo size={58} />}
-              </div>
+              <BookCover book={book} />
               <div className="book-info">
                 <h3>{book.title}</h3>
                 {book.subtitle && <p>{book.subtitle}</p>}
-                <p>{book.authors?.join(", ") || "Auteur non renseigné"}</p>
+                <p className="book-authors">{book.authors?.join(", ") || "Auteur non renseigné"}</p>
                 <small>{[book.publication_year, book.publisher, book.language?.toUpperCase()].filter(Boolean).join(" · ")}</small>
+                {book.subjects?.length ? <small className="book-subjects">{book.subjects.slice(0, 3).join(" · ")}</small> : null}
+                <small className="book-source">Source : {book.source_name || "Source à préciser"}</small>
                 <small>{rightsLabels[book.rights_status] ?? "Statut des droits à vérifier"}</small>
-                {book.access_url && <a className="arrow" href={book.access_url} target="_blank" rel="noreferrer">Consulter la ressource ↗</a>}
+                {book.access_url ? (
+                  <a className="arrow book-consult" href={book.access_url} target="_blank" rel="noopener noreferrer">
+                    Consulter sur le site source ↗
+                  </a>
+                ) : (
+                  <span className="book-no-link">Lien de consultation à compléter</span>
+                )}
                 {book.rights_note && <small>{book.rights_note}</small>}
               </div>
             </article>
           ))}
         </div>
+        {searched && !loading && books.length > 0 && (
+          <p className="catalog-return-hint">Le document s’ouvre dans un nouvel onglet. SYNORA reste ouvert dans cet onglet : revenez ici pour poursuivre votre recherche.</p>
+        )}
       </section>
 
       <aside className="rights-note">
-        <b>Respect des droits documentaires</b>
-        <p>Le catalogue SYNORA conserve des notices bibliographiques indépendantes. L’accès aux fichiers dépend des droits et des autorisations associés à chaque ressource.</p>
+        <b>Un catalogue, plusieurs bibliothèques partenaires</b>
+        <p>SYNORA présente les notices et les liens de consultation. Le document reste hébergé par son site d’origine. Les possibilités de lecture, de prêt ou de téléchargement dépendent des conditions de chaque source et des droits associés.</p>
       </aside>
     </main>
   );
