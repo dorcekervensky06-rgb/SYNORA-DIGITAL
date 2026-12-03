@@ -275,7 +275,7 @@ async function importOpenEditionBooks() {
     const chunks = body.match(/<record\b[\s\S]*?<\/record>/gi) || [];
     for (const xml of chunks) {
       const getTag = (tag, scope = xml) => {
-        const re = new RegExp(`<${tag}\\\b[^>]*>([\\\s\\\S]*?)<\\\/${tag}>`, "i");
+        const re = new RegExp(`<${tag}\\\b[^>]*>([\\s\\S]*?)<\\/${tag}>`, "i");
         const m = scope.match(re);
         return m ? plain(m[1]) : "";
       };
@@ -283,10 +283,10 @@ async function importOpenEditionBooks() {
       if (!title) continue;
       if (/<oaire:citationTitle\b/i.test(xml)) continue;
       const rights = getTag("datacite:rights").toLowerCase();
-      const licenseMatch = xml.match(/<oaire:licenseCondition\b([^>]*)>([\\s\\S]*?)<\\/oaire:licenseCondition>/i);
+      const licenseMatch = xml.match(/<oaire:licenseCondition\b([^>]*)>([\s\S]*?)<\/oaire:licenseCondition>/i);
       const license = licenseMatch ? plain(licenseMatch[2]) : "";
       if (!/open access|public domain|cc[- ]?by|creative commons|cc0/i.test(`${rights} ${license}`)) continue;
-      const files = [...xml.matchAll(/<oaire:file\b([^>]*)>([\\s\\S]*?)<\\/oaire:file>/gi)];
+      const files = [...xml.matchAll(/<oaire:file\b([^>]*)>([\s\S]*?)<\/oaire:file>/gi)];
       const pdfMatch = files.find((m) => /application\/pdf/i.test(m[1]) && /fulltext/i.test(m[1]));
       if (!pdfMatch) continue;
       const pdfUrl = plain(pdfMatch[2]).trim();
@@ -294,19 +294,19 @@ async function importOpenEditionBooks() {
       const handle = getTag("datacite:identifier");
       const pageMatch = files.find((m) => /text\/html/i.test(m[1]));
       const pageUrl = pageMatch ? plain(pageMatch[2]).trim() : `https://hdl.handle.net/${handle}`;
-      const creators = [...xml.matchAll(/<datacite:creator\b[^>]*>([\\s\\S]*?)<\\/datacite:creator>/gi)]
+      const creators = [...xml.matchAll(/<datacite:creator\b[^>]*>([\s\S]*?)<\/datacite:creator>/gi)]
         .map((m) => {
-          const name = m[1].match(/<datacite:creatorName\b[^>]*>([\\s\\S]*?)<\\/datacite:creatorName>/i);
+          const name = m[1].match(/<datacite:creatorName\b[^>]*>([\s\S]*?)<\/datacite:creatorName>/i);
           return name ? plain(name[1]) : "";
         }).filter(Boolean);
-      const yearText = xml.match(/<datacite:date\b[^>]*dateType=["']Issued["'][^>]*>([\\s\\S]*?)<\\/datacite:date>/i)?.[1] || "";
+      const yearText = xml.match(/<datacite:date\b[^>]*dateType=["']Issued["'][^>]*>([\s\S]*?)<\/datacite:date>/i)?.[1] || "";
       const year = plain(yearText).match(/\b(1[5-9]\d{2}|20\d{2})\b/)?.[0] || null;
       const language = getTag("dc:language") || "fr";
-      const subjects = [...xml.matchAll(/<datacite:subject\b[^>]*>([\\s\\S]*?)<\\/datacite:subject>/gi)]
+      const subjects = [...xml.matchAll(/<datacite:subject\b[^>]*>([\s\S]*?)<\/datacite:subject>/gi)]
         .map((m) => plain(m[1])).filter(Boolean);
       records.push({ title, authors: creators, year, language, subjects, source: "OpenEdition Books", pageUrl, pdfUrl, license });
     }
-    const tokenMatch = body.match(/<resumptionToken\b[^>]*>([\\s\\S]*?)<\\/resumptionToken>/i);
+    const tokenMatch = body.match(/<resumptionToken\b[^>]*>([\s\S]*?)<\/resumptionToken>/i);
     token = tokenMatch ? plain(tokenMatch[1]) : "";
     page += 1;
     console.log(`OpenEdition pages: ${page} | notices candidates: ${records.length}`);
