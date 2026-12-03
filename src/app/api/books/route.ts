@@ -176,6 +176,24 @@ export async function GET(request: NextRequest) {
         internalBooks = data ?? [];
         internalTotal = count ?? 0;
       }
+
+      // Fallback: older catalogue rows may not have a populated search_vector.
+      // Search visible metadata so existing books remain discoverable.
+      if (queryText.length >= 2 && (error || internalBooks.length === 0)) {
+        const safeTerm = queryText.replace(/[,%()]/g, " ").trim();
+        if (safeTerm) {
+          const fallback = await supabase
+            .from("books")
+            .select("id,title,subtitle,authors,publisher,publication_year,language,isbn,description,subjects,document_type,source_name,source_url,rights_status,rights_note,access_url,cover_url")
+            .eq("is_published", true)
+            .or(`title.ilike.%${safeTerm}%,subtitle.ilike.%${safeTerm}%,description.ilike.%${safeTerm}%,source_name.ilike.%${safeTerm}%`)
+            .order("title", { ascending: true })
+            .limit(50);
+          if (!fallback.error && fallback.data?.length) {
+            internalBooks = fallback.data;
+          }
+        }
+      }
     }
 
     const external = await searchExternalCatalogs(queryText);
