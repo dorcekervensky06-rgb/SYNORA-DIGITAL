@@ -262,16 +262,16 @@ async function save(rows) {
   let saved = 0;
   let added = 0;
   let updated = 0;
-  const before = await supabase.from("books").select("id", { count: "exact", head: true });
+  const before = await supabase.from("books").select("id", { count: "exact", head: true }).eq("is_published", true);
   if (before.error) throw new Error("Impossible de compter le catalogue avant import: " + before.error.message);
 
   for (let i = 0; i < unique.length; i += BATCH_SIZE) {
     const batch = unique.slice(i, i + BATCH_SIZE);
     const { data: existing, error: lookupError } = await supabase
-      .from("books").select("id").in("id", batch.map((row) => row.id));
+      .from("books").select("id,is_published").in("id", batch.map((row) => row.id));
     if (lookupError) throw new Error("Vérification des doublons Supabase: " + lookupError.message);
-    const existingIds = new Set((existing ?? []).map((row) => row.id));
-    const newCount = batch.filter((row) => !existingIds.has(row.id)).length;
+    const existingPublishedIds = new Set((existing ?? []).filter((row) => row.is_published === true).map((row) => row.id));
+    const newCount = batch.filter((row) => !existingPublishedIds.has(row.id)).length;
 
     if (process.env.DRY_RUN !== "true") {
       const { error } = await supabase.from("books").upsert(batch, { onConflict: "id" });
@@ -285,7 +285,7 @@ async function save(rows) {
 
   const afterResult = process.env.DRY_RUN === "true"
     ? { count: before.count, error: null }
-    : await supabase.from("books").select("id", { count: "exact", head: true });
+    : await supabase.from("books").select("id", { count: "exact", head: true }).eq("is_published", true);
   if (afterResult.error) throw new Error("Impossible de compter le catalogue après import: " + afterResult.error.message);
   return {
     discovered: rows.length, unique: unique.length,
