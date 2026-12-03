@@ -64,7 +64,7 @@ async function searchGutenberg(query: string): Promise<{ books: ExternalBook[]; 
       rights_note: readUrl ? "Un fichier PDF est proposé par la source; les droits doivent être vérifiés pour le territoire de consultation." : "Notice bibliographique uniquement : aucun fichier PDF direct proposé par cette source.",
       document_type: "ebook"
     };
-  });
+  }));
 
   return { books, total: payload.count ?? books.length };
 }
