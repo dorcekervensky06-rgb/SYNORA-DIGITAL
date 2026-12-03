@@ -27,7 +27,7 @@ const HTML_ENTITIES: Record<string, string> = {
   Ograve: "Ò", ograve: "ò", Oacute: "Ó", oacute: "ó", Ocirc: "Ô", ocirc: "ô", Ouml: "Ö", ouml: "ö",
   Ugrave: "Ù", ugrave: "ù", Uacute: "Ú", uacute: "ú", Ucirc: "Û", ucirc: "û", Uuml: "Ü", uuml: "ü",
   Ntilde: "Ñ", ntilde: "ñ", Yacute: "Ý", yacute: "ý", yuml: "ÿ",
-  rsquo: "’", lsquo: "‘", rdquo: "”", ldquo: "“", ndash: "–", mdash: "—", hellip: "…",
+  rsquo: "’", lsquo: "‘", rdquo: "”", ldquo: "“", laquo: "«", raquo: "»", oelig: "œ", OElig: "Œ", euro: "€", ndash: "–", mdash: "—", hellip: "…",
   bull: "•", middot: "·", copy: "©", reg: "®", trade: "™"
 };
 
@@ -70,12 +70,23 @@ async function isVerifiedPdf(value: string): Promise<boolean> {
     const url = new URL(value);
     if (url.protocol !== "https:") return false;
     const response = await fetch(url, {
-      method: "HEAD",
+      method: "GET",
       redirect: "follow",
-      headers: { "User-Agent": "SYNORA-Digital/1.0" },
+      headers: { "User-Agent": "SYNORA-Digital/1.0", "Range": "bytes=0-7" },
+      signal: AbortSignal.timeout(12000),
       next: { revalidate: 3600 }
     });
-    return response.ok && (response.headers.get("content-type") ?? "").toLowerCase().includes("application/pdf");
+    if (!response.ok && response.status !== 206) return false;
+    const finalUrl = response.url ? new URL(response.url) : url;
+    if (finalUrl.protocol !== "https:") {
+      await response.body?.cancel().catch(() => {});
+      return false;
+    }
+    const reader = response.body?.getReader();
+    if (!reader) return false;
+    const { value: chunk } = await reader.read();
+    await reader.cancel().catch(() => {});
+    return Boolean(chunk && chunk.length >= 5 && new TextDecoder().decode(chunk.slice(0, 5)) === "%PDF-");
   } catch {
     return false;
   }
@@ -203,7 +214,7 @@ export async function GET(request: NextRequest) {
           { count: "exact" }
         )
         .eq("is_published", true)
-        .in("source_name", ["Les Classiques des sciences sociales", "DOAB"])
+        
         .not("access_url", "is", null)
         .neq("access_url", "")
         .order("title", { ascending: true })
@@ -231,7 +242,6 @@ export async function GET(request: NextRequest) {
             .from("books")
             .select("id,title,subtitle,authors,publisher,publication_year,language,isbn,description,subjects,document_type,source_name,source_url,rights_status,rights_note,access_url,cover_url")
             .eq("is_published", true)
-            .in("source_name", ["Les Classiques des sciences sociales", "DOAB"])
             .not("access_url", "is", null)
             .neq("access_url", "")
             .or(`title.ilike.%${safeTerm}%,subtitle.ilike.%${safeTerm}%,description.ilike.%${safeTerm}%`)
@@ -271,13 +281,13 @@ export async function GET(request: NextRequest) {
     }).slice(0, 100);
 
     if (!url || !anonKey) {
-      return NextResponse.json({ books, total: books.length, sources: ["Les Classiques des sciences sociales · PDF directs vérifiés", "DOAB · PDF directs vérifiés"] });
+      return NextResponse.json({ books, total: books.length, sources: [...new Set(books.map((book: any) => cleanText(book.source_name)).filter(Boolean))] });
     }
 
     return NextResponse.json({
       books,
       total: internalTotal || books.length,
-      sources: ["Les Classiques des sciences sociales · PDF directs vérifiés", "DOAB · PDF directs vérifiés"]
+      sources: [...new Set(books.map((book: any) => cleanText(book.source_name)).filter(Boolean))]
     });
   } catch {
     return NextResponse.json(

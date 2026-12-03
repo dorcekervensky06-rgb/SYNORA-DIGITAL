@@ -1,0 +1,29 @@
+name: Validate catalogue changes
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [fix/catalogue-expansion-safe]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install dependencies
+        run: npm install
+      - name: Check importer syntax
+        run: node --check scripts/import-open-access-catalogs.mjs
+      - name: Type-check application
+        run: npm run typecheck
+      - name: Build application
+        run: npm run build
