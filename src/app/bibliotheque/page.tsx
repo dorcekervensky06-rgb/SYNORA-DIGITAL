@@ -167,6 +167,30 @@ export default function LibraryPage() {
         )}
       </section>
 
+      <section className="catalog-partners">
+        <div className="section-heading">
+          <div><span className="eyebrow">COLLECTIONS PARTENAIRES</span><h2>Explorer les bibliothèques partenaires</h2></div>
+        </div>
+        <div className="partner-links">
+          <a href="https://openlibrary.org/subjects/haitian_literature" target="_blank" rel="noopener noreferrer">
+            <b>Littérature haïtienne · Open Library</b>
+            <span>219 œuvres répertoriées dans cette rubrique. Les conditions de lecture varient selon chaque édition.</span>
+          </a>
+          <a href="https://haitiana.org/en/" target="_blank" rel="noopener noreferrer">
+            <b>Haitiana · Bibliographie d’Haïti et des études haïtiennes</b>
+            <span>1 014 notices bibliographiques vérifiées ou documentées; les textes intégraux gardent leurs propres droits.</span>
+          </a>
+          <a href="https://www.gutenberg.org/" target="_blank" rel="noopener noreferrer">
+            <b>Project Gutenberg</b>
+            <span>Livres numériques en domaine public aux États-Unis; vérifier les droits applicables en Haïti.</span>
+          </a>
+          <a href="https://www.dloc.com/" target="_blank" rel="noopener noreferrer">
+            <b>Digital Library of the Caribbean</b>
+            <span>Collections numériques sur les Caraïbes, Haïti, l’histoire et les patrimoines régionaux.</span>
+          </a>
+        </div>
+      </section>
+
       <aside className="rights-note">
         <b>Un catalogue, plusieurs bibliothèques partenaires</b>
         <p>SYNORA présente les notices et les liens de consultation. Le document reste hébergé par son site d’origine. Les possibilités de lecture, de prêt ou de téléchargement dépendent des conditions de chaque source et des droits associés.</p>
