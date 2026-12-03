@@ -29,6 +29,10 @@ export async function POST(request: NextRequest) {
     let documentContext = "";
     let references: { title: string; authors: string[]; url: string; source: string }[] = [];
 
+    if (parsed.data.documentId && (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)) {
+      return NextResponse.json({ error: "La connexion à la base documentaire n’est pas configurée." }, { status: 503 });
+    }
+
     if (process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
       try {
         supabase = await createSupabaseServerClient();
@@ -70,6 +74,9 @@ export async function POST(request: NextRequest) {
           }));
         }
       } catch {
+        if (parsed.data.documentId) {
+          return NextResponse.json({ error: "Impossible de récupérer le PDF sélectionné. Réessayez avant de poursuivre." }, { status: 503 });
+        }
         // The assistant remains available if optional account/catalog services fail.
       }
     }
