@@ -33,10 +33,28 @@ const supabase = createClient(supabaseUrl, serviceKey, {
 });
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-const decode = (s) => s
-  .replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'")
-  .replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
-  .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)));
+const HTML_ENTITIES = {
+  amp: "&", quot: '"', apos: "'", nbsp: " ", lt: "<", gt: ">",
+  Eacute: "É", eacute: "é", Egrave: "È", egrave: "è", Ecirc: "Ê", ecirc: "ê",
+  Euml: "Ë", euml: "ë", Agrave: "À", agrave: "à", Aacute: "Á", aacute: "á",
+  Acirc: "Â", acirc: "â", Auml: "Ä", auml: "ä", Ccedil: "Ç", ccedil: "ç",
+  Iacute: "Í", iacute: "í", Icirc: "Î", icirc: "î", Iuml: "Ï", iuml: "ï",
+  Oacute: "Ó", oacute: "ó", Ocirc: "Ô", ocirc: "ô", Ouml: "Ö", ouml: "ö",
+  Uacute: "Ú", uacute: "ú", Ucirc: "Û", ucirc: "û", Uuml: "Ü", uuml: "ü",
+  rsquo: "’", lsquo: "‘", rdquo: "”", ldquo: "“", laquo: "«", raquo: "»",
+  ndash: "–", mdash: "—", hellip: "…", oelig: "œ", OElig: "Œ", bull: "•",
+  copy: "©", reg: "®", trade: "™", euro: "€", deg: "°", para: "¶"
+};
+const decode = (value) => value.replace(/&(#x[0-9a-f]+|#\\d+|[a-z][a-z0-9]+);/gi, (entity, code) => {
+  if (code[0] === "#") {
+    const point = code[1]?.toLowerCase() === "x"
+      ? Number.parseInt(code.slice(2), 16)
+      : Number.parseInt(code.slice(1), 10);
+    return Number.isFinite(point) && point > 0 && point <= 0x10ffff
+      ? String.fromCodePoint(point) : entity;
+  }
+  return HTML_ENTITIES[code] ?? entity;
+});
 
 function plain(html) {
   return decode(html.replace(/<script[\s\S]*?<\/script>/gi, " ")
@@ -75,15 +93,34 @@ async function verifyPdf(url) {
   try {
     const u = new URL(url);
     if (u.protocol !== "https:") return false;
-    const response = await fetch(u, {
+    // HEAD is quick, but some academic repositories reject it or omit the MIME type.
+    const head = await fetch(u, {
       method: "HEAD", redirect: "follow",
       headers: { "User-Agent": UA },
       signal: AbortSignal.timeout(12000)
+    }).catch(() => null);
+    if (head?.ok && (head.headers.get("content-type") || "").toLowerCase().includes("application/pdf")) return true;
+
+    // Verify the actual PDF signature without downloading the complete document.
+    const response = await fetch(u, {
+      method: "GET", redirect: "follow",
+      headers: { "User-Agent": UA, "Range": "bytes=0-7" },
+      signal: AbortSignal.timeout(15000)
     });
-    return response.ok && (response.headers.get("content-type") || "").toLowerCase().includes("pdf");
+    if (!response.ok && response.status !== 206) return false;
+    const finalUrl = response.url ? new URL(response.url) : u;
+    if (finalUrl.protocol !== "https:") {
+      await response.body?.cancel().catch(() => {});
+      return false;
+    }
+    const reader = response.body?.getReader();
+    if (!reader) return false;
+    const { value } = await reader.read();
+    await reader.cancel().catch(() => {});
+    return Boolean(value && value.length >= 5 && Buffer.from(value).subarray(0, 5).toString("ascii") === "%PDF-");
   } catch { return false; }
 }
-function record({ title, authors = [], year = null, language = "fr", subjects = [], source, pageUrl, pdfUrl, rightsNote }) {
+function record({ title, authors = [], year = null, language = "fr", subjects = [], source, pageUrl, pdfUrl, rightsNote, rightsStatus = "rights_unverified" }) {
   return {
     id: stableId(pdfUrl),
     title: title.slice(0, 1000),
@@ -95,7 +132,7 @@ function record({ title, authors = [], year = null, language = "fr", subjects = 
     source_name: source,
     source_url: pageUrl,
     access_url: pdfUrl,
-    rights_status: "free_access_authorized",
+    rights_status: rightsStatus,
     rights_note: rightsNote,
     is_published: true
   };
@@ -211,12 +248,16 @@ async function importDoab() {
     const authorText = firstValue(row, [/^author/, /creator/]);
     const yearText = firstValue(row, [/publication.*date/, /^date$/]);
     const year = yearText.match(/\b(1[5-9]\d{2}|20\d{2})\b/)?.[0] || null;
+    const license = firstValue(row, [/license/, /licence/]);
     return record({
-      title, authors: authorText ? authorText.split(/\s*;\s*/) : [],
+      title, authors: authorText ? authorText.split(/\\s*;\\s*/) : [],
       year, language: firstValue(row, [/language/]) || null,
-      subjects: firstValue(row, [/subject/, /keyword/]).split(/\s*;\s*/),
+      subjects: firstValue(row, [/subject/, /keyword/]).split(/\\s*;\\s*/),
       source: "DOAB", pageUrl, pdfUrl,
-      rightsNote: "PDF direct fourni par le répertoire DOAB. Vérifier la licence indiquée par l'éditeur avant toute réutilisation."
+      rightsStatus: license ? "open_access_licensed" : "rights_unverified",
+      rightsNote: license
+        ? `Licence déclarée dans la notice DOAB : ${license}. Consulter la notice de l'éditeur pour les conditions exactes.`
+        : "PDF direct listé par DOAB, mais licence non identifiée dans l'export utilisé. Vérifier les droits avant toute réutilisation."
     });
   });
   console.log("PDF directs vérifiés — DOAB:", rows.length);
@@ -226,14 +267,40 @@ async function importDoab() {
 async function save(rows) {
   const unique = [...new Map(rows.map((row) => [row.id, row])).values()];
   let saved = 0;
+  let added = 0;
+  let updated = 0;
+  const before = await supabase.from("books").select("id", { count: "exact", head: true });
+  if (before.error) throw new Error("Impossible de compter le catalogue avant import: " + before.error.message);
+
   for (let i = 0; i < unique.length; i += BATCH_SIZE) {
     const batch = unique.slice(i, i + BATCH_SIZE);
-    const { error } = await supabase.from("books").upsert(batch, { onConflict: "id" });
-    if (error) throw new Error("Supabase: " + error.message);
+    const { data: existing, error: lookupError } = await supabase
+      .from("books").select("id").in("id", batch.map((row) => row.id));
+    if (lookupError) throw new Error("Vérification des doublons Supabase: " + lookupError.message);
+    const existingIds = new Set((existing ?? []).map((row) => row.id));
+    const newCount = batch.filter((row) => !existingIds.has(row.id)).length;
+
+    if (process.env.DRY_RUN !== "true") {
+      const { error } = await supabase.from("books").upsert(batch, { onConflict: "id" });
+      if (error) throw new Error("Supabase: " + error.message);
+    }
+    added += newCount;
+    updated += batch.length - newCount;
     saved += batch.length;
-    console.log(`Importation: ${saved}/${unique.length}`);
+    console.log(`Préparation import: ${saved}/${unique.length} | nouveaux: ${added} | déjà présents: ${updated}`);
   }
-  return { discovered: rows.length, unique: unique.length, saved };
+
+  const afterResult = process.env.DRY_RUN === "true"
+    ? { count: before.count, error: null }
+    : await supabase.from("books").select("id", { count: "exact", head: true });
+  if (afterResult.error) throw new Error("Impossible de compter le catalogue après import: " + afterResult.error.message);
+  return {
+    discovered: rows.length, unique: unique.length,
+    saved: process.env.DRY_RUN === "true" ? 0 : saved,
+    newRecords: added, existingRecords: updated,
+    catalogueBefore: before.count, catalogueAfter: afterResult.count,
+    dryRun: process.env.DRY_RUN === "true"
+  };
 }
 
 const started = Date.now();
@@ -246,7 +313,7 @@ console.log("\nBILAN IMPORT", JSON.stringify({
   ...result,
   classiques: classiques.length,
   doab: doab.length,
-  target: 20000,
-  remaining: Math.max(0, 20000 - result.unique),
+  targetAdditional: 5000,
+  remainingAdditional: Math.max(0, 5000 - result.newRecords),
   elapsedSeconds: Math.round((Date.now() - started) / 1000)
 }, null, 2));
