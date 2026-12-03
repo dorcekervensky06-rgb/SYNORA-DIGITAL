@@ -155,7 +155,7 @@ async function mapLimit(items, limit, fn) {
 }
 
 async function importClassiques() {
-  console.log("Source 1/2 — Les Classiques des sciences sociales");
+  console.log("Source 1/3 — Les Classiques des sciences sociales");
   const sections = [
     "classiques", "contemporains", "methodologie", "sciences_nature",
     "developpement", "collection_documents", "desintegration_regions", "histoire_slsj"
@@ -223,7 +223,7 @@ function firstValue(row, patterns) {
   return "";
 }
 async function importDoab() {
-  console.log("Source 2/2 — DOAB (export des livres avec URL de téléchargement)");
+  console.log("Source 2/3 — DOAB (export des livres avec URL de téléchargement)");
   const feed = "https://memo.doabooks.org/file/oapen/DOAB_KBART_books_with_download_url.tsv";
   const { body } = await get(feed);
   const data = parseTsv(body);
@@ -257,6 +257,74 @@ async function importDoab() {
   });
   console.log("PDF directs vérifiés — DOAB:", rows.length);
   return rows;
+}
+
+
+async function importOpenEditionBooks() {
+  console.log("Source 3/3 — OpenEdition Books (OAI-PMH, PDF directs)");
+  const endpoint = "https://metadata.openedition.org/oai";
+  const records = [];
+  let token = "";
+  let page = 0;
+  const maxOaiPages = Number(process.env.MAX_OAI_PAGES || 300);
+  do {
+    const url = token
+      ? \`\${endpoint}?verb=ListRecords&resumptionToken=\${encodeURIComponent(token)}\`
+      : \`\${endpoint}?verb=ListRecords&metadataPrefix=oai_openaire&set=books\`;
+    const { body } = await get(url);
+    const chunks = body.match(/<record\\b[\\s\\S]*?<\\/record>/gi) || [];
+    for (const xml of chunks) {
+      const getTag = (tag, scope = xml) => {
+        const re = new RegExp(\`<\${tag}\\\\b[^>]*>([\\\\s\\\\S]*?)<\\\\/\${tag}>\`, "i");
+        const m = scope.match(re);
+        return m ? plain(m[1]) : "";
+      };
+      const title = getTag("datacite:title");
+      if (!title) continue;
+      if (/<oaire:citationTitle\\b/i.test(xml)) continue;
+      const rights = getTag("datacite:rights").toLowerCase();
+      const licenseMatch = xml.match(/<oaire:licenseCondition\\b([^>]*)>([\\s\\S]*?)<\\/oaire:licenseCondition>/i);
+      const license = licenseMatch ? plain(licenseMatch[2]) : "";
+      if (!/open access|public domain|cc[- ]?by|creative commons|cc0/i.test(\`\${rights} \${license}\`)) continue;
+      const files = [...xml.matchAll(/<oaire:file\\b([^>]*)>([\\s\\S]*?)<\\/oaire:file>/gi)];
+      const pdfMatch = files.find((m) => /application\\/pdf/i.test(m[1]) && /fulltext/i.test(m[1]));
+      if (!pdfMatch) continue;
+      const pdfUrl = plain(pdfMatch[2]).trim();
+      if (!/^https:\\/\\//i.test(pdfUrl)) continue;
+      const handle = getTag("datacite:identifier");
+      const pageMatch = files.find((m) => /text\\/html/i.test(m[1]));
+      const pageUrl = pageMatch ? plain(pageMatch[2]).trim() : \`https://hdl.handle.net/\${handle}\`;
+      const creators = [...xml.matchAll(/<datacite:creator\\b[^>]*>([\\s\\S]*?)<\\/datacite:creator>/gi)]
+        .map((m) => {
+          const name = m[1].match(/<datacite:creatorName\\b[^>]*>([\\s\\S]*?)<\\/datacite:creatorName>/i);
+          return name ? plain(name[1]) : "";
+        }).filter(Boolean);
+      const yearText = xml.match(/<datacite:date\\b[^>]*dateType=["']Issued["'][^>]*>([\\s\\S]*?)<\\/datacite:date>/i)?.[1] || "";
+      const year = plain(yearText).match(/\\b(1[5-9]\\d{2}|20\\d{2})\\b/)?.[0] || null;
+      const language = getTag("dc:language") || "fr";
+      const subjects = [...xml.matchAll(/<datacite:subject\\b[^>]*>([\\s\\S]*?)<\\/datacite:subject>/gi)]
+        .map((m) => plain(m[1])).filter(Boolean);
+      records.push({ title, authors: creators, year, language, subjects, source: "OpenEdition Books", pageUrl, pdfUrl, license });
+    }
+    const tokenMatch = body.match(/<resumptionToken\\b[^>]*>([\\s\\S]*?)<\\/resumptionToken>/i);
+    token = tokenMatch ? plain(tokenMatch[1]) : "";
+    page += 1;
+    console.log(\`OpenEdition pages: \${page} | notices candidates: \${records.length}\`);
+    if (token) await sleep(250);
+  } while (token && page < maxOaiPages);
+
+  const verified = await mapLimit(records, 8, async (item) => {
+    if (!(await verifyPdf(item.pdfUrl))) return null;
+    return record({
+      title: item.title, authors: item.authors, year: item.year,
+      language: item.language, subjects: item.subjects,
+      source: item.source, pageUrl: item.pageUrl, pdfUrl: item.pdfUrl,
+      rightsStatus: "open_access_licensed",
+      rightsNote: \`OpenEdition Books — accès ouvert déclaré dans la notice OAI-PMH\${item.license ? \`; licence : \${item.license}\` : ""}. Le PDF reste hébergé par l'éditeur.\`
+    });
+  });
+  console.log("PDF directs vérifiés — OpenEdition Books:", verified.length);
+  return verified;
 }
 
 async function save(rows) {
@@ -299,16 +367,18 @@ async function save(rows) {
 }
 
 const started = Date.now();
-const [classiques, doab] = await Promise.all([
+const [classiques, doab, openedition] = await Promise.all([
   importClassiques().catch((e) => { console.error("Classiques échoué:", e); return []; }),
-  importDoab().catch((e) => { console.error("DOAB échoué:", e); return []; })
+  importDoab().catch((e) => { console.error("DOAB échoué:", e); return []; }),
+  importOpenEditionBooks().catch((e) => { console.error("OpenEdition échoué:", e); return []; })
 ]);
-const result = await save([...classiques, ...doab]);
+const result = await save([...classiques, ...doab, ...openedition]);
 console.log("\nBILAN IMPORT", JSON.stringify({
   ...result,
   classiques: classiques.length,
   doab: doab.length,
-  targetAdditional: 5000,
-  remainingAdditional: Math.max(0, 5000 - result.newRecords),
+  openedition: openedition.length,
+  targetTotal: 10000,
+  remainingToTarget: Math.max(0, 10000 - (Number(result.catalogueBefore || 0) + result.newRecords)),
   elapsedSeconds: Math.round((Date.now() - started) / 1000)
 }, null, 2));
