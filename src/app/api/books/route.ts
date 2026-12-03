@@ -84,9 +84,9 @@ async function isVerifiedPdf(value: string): Promise<boolean> {
     }
     const reader = response.body?.getReader();
     if (!reader) return false;
-    const { value } = await reader.read();
+    const { value: chunk } = await reader.read();
     await reader.cancel().catch(() => {});
-    return Boolean(value && value.length >= 5 && new TextDecoder().decode(value.slice(0, 5)) === "%PDF-");
+    return Boolean(chunk && chunk.length >= 5 && new TextDecoder().decode(chunk.slice(0, 5)) === "%PDF-");
   } catch {
     return false;
   }
