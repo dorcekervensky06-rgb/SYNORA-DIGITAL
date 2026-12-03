@@ -106,15 +106,58 @@ async function searchGutenberg(query: string): Promise<{ books: ExternalBook[]; 
   return { books, total: payload.count ?? books.length };
 }
 
+async function searchScientificArticles(query: string): Promise<{ books: ExternalBook[]; total: number }> {
+  if (query.length < 2) return { books: [], total: 0 };
+  const endpoint = new URL("https://api.openalex.org/works");
+  endpoint.searchParams.set("search", query);
+  endpoint.searchParams.set("per-page", "50");
+  endpoint.searchParams.set("sort", "relevance_score:desc");
+  endpoint.searchParams.set("filter", "type:article|review,is_paratext:false");
+  const response = await fetch(endpoint, { next: { revalidate: 300 } });
+  if (!response.ok) return { books: [], total: 0 };
+  const payload = await response.json();
+
+  const books: ExternalBook[] = (payload.results ?? []).map((item: any) => {
+    const authors = (item.authorships ?? [])
+      .slice(0, 8)
+      .map((entry: any) => entry.author?.display_name)
+      .filter(Boolean);
+    const oa = item.open_access ?? {};
+    const best = item.best_oa_location ?? {};
+    const directRead = best.pdf_url || best.landing_page_url || oa.oa_url || null;
+    const doiUrl = item.doi || item.id;
+    return {
+      id: `openalex-${String(item.id ?? "").split("/").pop()}`,
+      title: item.title ?? "Titre non renseigné",
+      authors,
+      publication_year: item.publication_year ?? null,
+      language: item.language ?? null,
+      subjects: (item.topics ?? []).slice(0, 4).map((topic: any) => topic.display_name).filter(Boolean),
+      source_name: item.primary_location?.source?.display_name || "OpenAlex · Références scientifiques",
+      source_url: doiUrl,
+      access_url: oa.is_oa && directRead ? directRead : "",
+      cover_url: null,
+      rights_status: oa.is_oa ? "open_access_licensed" : "limited_access",
+      rights_note: oa.is_oa
+        ? "Article signalé en accès ouvert par OpenAlex. Vérifiez la licence indiquée par la revue ou le dépôt."
+        : "Référence scientifique repérée. Le texte intégral n’est pas confirmé en accès ouvert; aucun écran de connexion n’est présenté comme une lecture gratuite.",
+      document_type: "article"
+    };
+  });
+
+  return { books, total: payload.meta?.count ?? books.length };
+}
+
 async function searchExternalCatalogs(query: string) {
   if (query.length < 2) return { books: [] as ExternalBook[], total: 0 };
   const haitian = /haiti|haitian|ayiti|etudes haitiennes|litterature haitienne/.test(normalize(query));
-  const [openLibrary, gutenberg] = await Promise.all([
+  const [openLibrary, gutenberg, articles] = await Promise.all([
     searchOpenLibrary(query).catch(() => ({ books: [], total: 0 })),
-    haitian ? Promise.resolve({ books: [] as ExternalBook[], total: 0 }) : searchGutenberg(query).catch(() => ({ books: [], total: 0 }))
+    haitian ? Promise.resolve({ books: [] as ExternalBook[], total: 0 }) : searchGutenberg(query).catch(() => ({ books: [], total: 0 })),
+    searchScientificArticles(query).catch(() => ({ books: [], total: 0 }))
   ]);
 
-  const combined = [...openLibrary.books, ...gutenberg.books];
+  const combined = [...openLibrary.books, ...gutenberg.books, ...articles.books];
   const seen = new Set<string>();
   const books = combined.filter((book) => {
     const key = normalize(`${book.title} ${book.authors.join(" ")}`);
@@ -123,7 +166,7 @@ async function searchExternalCatalogs(query: string) {
     return true;
   });
 
-  return { books, total: openLibrary.total + gutenberg.total };
+  return { books, total: openLibrary.total + gutenberg.total + articles.total };
 }
 
 export async function GET(request: NextRequest) {
