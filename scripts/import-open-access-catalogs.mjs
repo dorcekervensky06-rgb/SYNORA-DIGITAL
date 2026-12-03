@@ -21,6 +21,7 @@ const BASE = "https://www.classiques.uqam.ca";
 const MAX_PAGES = Number(process.env.MAX_PAGES || 30000);
 const BATCH_SIZE = Number(process.env.BATCH_SIZE || 100);
 const CONCURRENCY = Number(process.env.CRAWL_CONCURRENCY || 6);
+const DRY_RUN = process.env.DRY_RUN !== "false";
 const UA = "SYNORA-Digital/1.0 (open-access catalogue indexer)";
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -273,7 +274,7 @@ async function save(rows) {
     const existingPublishedIds = new Set((existing ?? []).filter((row) => row.is_published === true).map((row) => row.id));
     const newCount = batch.filter((row) => !existingPublishedIds.has(row.id)).length;
 
-    if (process.env.DRY_RUN !== "true") {
+    if (!DRY_RUN) {
       const { error } = await supabase.from("books").upsert(batch, { onConflict: "id" });
       if (error) throw new Error("Supabase: " + error.message);
     }
@@ -283,7 +284,7 @@ async function save(rows) {
     console.log(`Préparation import: ${saved}/${unique.length} | nouveaux: ${added} | déjà présents: ${updated}`);
   }
 
-  const afterResult = process.env.DRY_RUN === "true"
+  const afterResult = DRY_RUN
     ? { count: before.count, error: null }
     : await supabase.from("books").select("id", { count: "exact", head: true }).eq("is_published", true);
   if (afterResult.error) throw new Error("Impossible de compter le catalogue après import: " + afterResult.error.message);
