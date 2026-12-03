@@ -93,14 +93,6 @@ async function verifyPdf(url) {
   try {
     const u = new URL(url);
     if (u.protocol !== "https:") return false;
-    // HEAD is quick, but some academic repositories reject it or omit the MIME type.
-    const head = await fetch(u, {
-      method: "HEAD", redirect: "follow",
-      headers: { "User-Agent": UA },
-      signal: AbortSignal.timeout(12000)
-    }).catch(() => null);
-    if (head?.ok && (head.headers.get("content-type") || "").toLowerCase().includes("application/pdf")) return true;
-
     // Verify the actual PDF signature without downloading the complete document.
     const response = await fetch(u, {
       method: "GET", redirect: "follow",
