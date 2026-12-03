@@ -291,10 +291,10 @@ async function save(rows) {
   if (afterResult.error) throw new Error("Impossible de compter le catalogue après import: " + afterResult.error.message);
   return {
     discovered: rows.length, unique: unique.length,
-    saved: process.env.DRY_RUN === "true" ? 0 : saved,
+    saved: DRY_RUN ? 0 : saved,
     newRecords: added, existingRecords: updated,
     catalogueBefore: before.count, catalogueAfter: afterResult.count,
-    dryRun: process.env.DRY_RUN === "true"
+    dryRun: DRY_RUN
   };
 }
 
