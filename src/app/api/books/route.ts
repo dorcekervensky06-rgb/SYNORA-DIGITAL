@@ -27,7 +27,7 @@ const HTML_ENTITIES: Record<string, string> = {
   Ograve: "Ò", ograve: "ò", Oacute: "Ó", oacute: "ó", Ocirc: "Ô", ocirc: "ô", Ouml: "Ö", ouml: "ö",
   Ugrave: "Ù", ugrave: "ù", Uacute: "Ú", uacute: "ú", Ucirc: "Û", ucirc: "û", Uuml: "Ü", uuml: "ü",
   Ntilde: "Ñ", ntilde: "ñ", Yacute: "Ý", yacute: "ý", yuml: "ÿ",
-  rsquo: "’", lsquo: "‘", rdquo: "”", ldquo: "“", ndash: "–", mdash: "—", hellip: "…",
+  rsquo: "’", lsquo: "‘", rdquo: "”", ldquo: "“", laquo: "«", raquo: "»", oelig: "œ", OElig: "Œ", euro: "€", ndash: "–", mdash: "—", hellip: "…",
   bull: "•", middot: "·", copy: "©", reg: "®", trade: "™"
 };
 
@@ -69,13 +69,32 @@ async function isVerifiedPdf(value: string): Promise<boolean> {
   try {
     const url = new URL(value);
     if (url.protocol !== "https:") return false;
-    const response = await fetch(url, {
+    const head = await fetch(url, {
       method: "HEAD",
       redirect: "follow",
       headers: { "User-Agent": "SYNORA-Digital/1.0" },
       next: { revalidate: 3600 }
+    }).catch(() => null);
+    if (head?.ok && (head.headers.get("content-type") ?? "").toLowerCase().includes("application/pdf")) return true;
+
+    const response = await fetch(url, {
+      method: "GET",
+      redirect: "follow",
+      headers: { "User-Agent": "SYNORA-Digital/1.0", "Range": "bytes=0-7" },
+      signal: AbortSignal.timeout(12000),
+      next: { revalidate: 3600 }
     });
-    return response.ok && (response.headers.get("content-type") ?? "").toLowerCase().includes("application/pdf");
+    if (!response.ok && response.status !== 206) return false;
+    const finalUrl = response.url ? new URL(response.url) : url;
+    if (finalUrl.protocol !== "https:") {
+      await response.body?.cancel().catch(() => {});
+      return false;
+    }
+    const reader = response.body?.getReader();
+    if (!reader) return false;
+    const { value } = await reader.read();
+    await reader.cancel().catch(() => {});
+    return Boolean(value && value.length >= 5 && new TextDecoder().decode(value.slice(0, 5)) === "%PDF-");
   } catch {
     return false;
   }
@@ -203,7 +222,7 @@ export async function GET(request: NextRequest) {
           { count: "exact" }
         )
         .eq("is_published", true)
-        .in("source_name", ["Les Classiques des sciences sociales", "DOAB"])
+        
         .not("access_url", "is", null)
         .neq("access_url", "")
         .order("title", { ascending: true })
