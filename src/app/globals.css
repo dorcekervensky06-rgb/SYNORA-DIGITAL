@@ -17,3 +17,5 @@
 .history-item:disabled{opacity:.6;cursor:wait}
 .history-empty{margin:4px 0}
 @media(max-width:520px){.ai-header-links{gap:9px}.ai-header-links .back-link{font-size:11px}.chat-toolbar{padding:10px 12px}.chat-toolbar button{font-size:11px;padding:8px 10px}.conversation-history{padding:12px}}
+
+.save-book-button{display:inline-flex;align-items:center;justify-content:center;margin-top:10px;padding:8px 11px;border:1px solid #42618a;border-radius:9px;background:#14294a;color:#e3edff;font-size:11px;font-weight:700;cursor:pointer}.save-book-button:hover,.save-book-button.saved{border-color:var(--gold);color:var(--gold)}.save-book-button:disabled{opacity:.6;cursor:wait}

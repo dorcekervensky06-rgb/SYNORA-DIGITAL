@@ -26,7 +26,7 @@ export async function GET(request: NextRequest) {
     let requestBooks = supabase
       .from("books")
       .select(
-        "id,title,subtitle,authors,publisher,publication_year,language,isbn,description,subjects,document_type,rights_status,rights_note,access_url,cover_url",
+        "id,title,subtitle,authors,publisher,publication_year,language,isbn,description,subjects,document_type,rights_status,rights_note,source_name,source_url,access_url,cover_url",
         { count: "exact" }
       )
       .eq("is_published", true)

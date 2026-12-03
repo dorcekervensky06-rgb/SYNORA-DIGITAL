@@ -6,6 +6,7 @@ Plateforme éducative haïtienne réunissant **SYNORA Bibliothèque** et **SYNOR
 - Accueil responsive et présentation de la plateforme.
 - Bibliothèque connectée au catalogue bibliographique Supabase.
 - Recherche plein texte par titre, auteur, description et sujet.
+- Collection personnelle « Mes livres » : enregistrement et retrait de ressources, protégés par utilisateur.
 - Affichage des notices, informations éditoriales et statuts de droits.
 - SYNORA AI avec assistant conversationnel et historique privé par utilisateur.
 - Création de compte et connexion via Supabase Auth.
@@ -21,8 +22,9 @@ Plateforme éducative haïtienne réunissant **SYNORA Bibliothèque** et **SYNOR
 ## Configuration Supabase
 1. Dans Supabase SQL Editor, exécuter `supabase/schema.sql` si ce n'est pas déjà fait.
 2. Exécuter `supabase/seed_books.sql` uniquement si les notices initiales ne sont pas déjà présentes.
-3. Dans Supabase > Authentication > URL Configuration, ajouter l'URL de production Vercel et les URL Preview utilisées, avec `/auth/callback` comme redirect autorisé.
-4. Dans Vercel > Project > Settings > Environment Variables, configurer :
+3. Pour une base existante, exécuter `supabase/migrations/20261203_saved_books.sql` dans SQL Editor pour activer « Mes livres ».
+4. Dans Supabase > Authentication > URL Configuration, ajouter l'URL de production Vercel et les URL Preview utilisées, avec `/auth/callback` comme redirect autorisé.
+5. Dans Vercel > Project > Settings > Environment Variables, configurer :
 
 | Variable | Usage |
 | --- | --- |
@@ -69,7 +71,7 @@ npm run build
 ```
 
 ## État des ressources documentaires
-Les 12 premières entrées du catalogue sont des **notices bibliographiques**, pas des fichiers PDF/EPUB. Une notice ne donne pas le droit de distribuer une œuvre protégée. Le statut des droits doit être vérifié avant toute mise à disposition d'un fichier.
+Le catalogue conserve les PDF sur les sites éditeurs d’origine et indexe séparément les notices bibliographiques. Une notice sans lien PDF vérifié est explicitement identifiée comme telle. L’objectif est de 25 000 références; une notice bibliographique ne donne pas le droit de redistribuer une œuvre protégée.
 
 ## Fonctions qui nécessitent encore une configuration ou validation
 - Ajouter une clé OpenAI valide pour activer SYNORA AI.

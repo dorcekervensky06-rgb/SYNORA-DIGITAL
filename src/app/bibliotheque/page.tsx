@@ -17,6 +17,7 @@ type Book = {
   rights_status: string;
   rights_note?: string | null;
   access_url?: string | null;
+  source_url?: string | null;
   cover_url?: string | null;
 };
 
@@ -50,6 +51,8 @@ export default function LibraryPage() {
   const [error, setError] = useState("");
   const [searched, setSearched] = useState(false);
   const [total, setTotal] = useState(0);
+  const [savedIds, setSavedIds] = useState<string[]>([]);
+  const [savingId, setSavingId] = useState("");
 
   async function search(event?: React.FormEvent, term = query) {
     event?.preventDefault();
@@ -75,7 +78,30 @@ export default function LibraryPage() {
   useEffect(() => {
     const initialQuery = new URLSearchParams(window.location.search).get("q") ?? "";
     void search(undefined, initialQuery);
+    fetch("/api/saved-books").then(async response => {
+      if (!response.ok) return;
+      const data = await response.json();
+      setSavedIds((data.books ?? []).map((book: Book) => book.id));
+    }).catch(() => undefined);
   }, []);
+
+  async function toggleSaved(bookId: string) {
+    setSavingId(bookId);
+    try {
+      const isSaved = savedIds.includes(bookId);
+      const response = await fetch(isSaved ? `/api/saved-books?bookId=${encodeURIComponent(bookId)}` : "/api/saved-books", {
+        method: isSaved ? "DELETE" : "POST",
+        headers: isSaved ? undefined : { "Content-Type": "application/json" },
+        body: isSaved ? undefined : JSON.stringify({ bookId })
+      });
+      const data = await response.json();
+      if (response.status === 401) { window.location.assign("/connexion"); return; }
+      if (!response.ok) throw new Error(data.error || "Impossible de modifier votre collection.");
+      setSavedIds(current => isSaved ? current.filter(id => id !== bookId) : [...current, bookId]);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Une erreur est survenue.");
+    } finally { setSavingId(""); }
+  }
 
   return (
     <main className="shell section-shell">
@@ -84,7 +110,7 @@ export default function LibraryPage() {
           <span className="brand-mark"><LibraryLogo size={38} /></span>
           <span>SYNORA <b>DIGITAL</b><small>ESPACE DOCUMENTAIRE</small></span>
         </Link>
-        <Link className="back-link" href="/">← Accueil</Link>
+        <div className="ai-header-links"><Link className="back-link" href="/mes-livres">Mes livres</Link><Link className="back-link" href="/">← Accueil</Link></div>
       </header>
 
       <section className="library-banner">
@@ -144,8 +170,9 @@ export default function LibraryPage() {
                 <p>{book.authors?.join(", ") || "Auteur non renseigné"}</p>
                 <small>{[book.publication_year, book.publisher, book.language?.toUpperCase()].filter(Boolean).join(" · ")}</small>
                 <small>{rightsLabels[book.rights_status] ?? "Statut des droits à vérifier"}</small>
-                {book.access_url && <a className="arrow" href={book.access_url} target="_blank" rel="noreferrer">Consulter la ressource ↗</a>}
+                {book.access_url ? <a className="arrow" href={book.access_url} target="_blank" rel="noreferrer">Ouvrir le PDF direct ↗</a> : book.source_url ? <a className="arrow" href={book.source_url} target="_blank" rel="noreferrer">Voir la notice bibliographique (PDF non vérifié) ↗</a> : null}
                 {book.rights_note && <small>{book.rights_note}</small>}
+                <button className={`save-book-button ${savedIds.includes(book.id) ? "saved" : ""}`} type="button" disabled={savingId === book.id} onClick={() => void toggleSaved(book.id)}>{savingId === book.id ? "Enregistrement…" : savedIds.includes(book.id) ? "✓ Dans mes livres" : "+ Ajouter à mes livres"}</button>
               </div>
             </article>
           ))}

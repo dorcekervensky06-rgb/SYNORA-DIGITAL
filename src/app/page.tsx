@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { LibraryLogo, AILogo } from "@/components/Logos";
+import { CatalogCount } from "@/components/CatalogCount";
 
 const modules = [
   { title: "SYNORA Bibliothèque", description: "Recherchez des livres, des articles scientifiques, des mémoires et des ressources documentaires.", href: "/bibliotheque", kind: "library", action: "Accéder à la bibliothèque", points: ["Recherche documentaire", "Ressources et notices", "Favoris et lecture"] },
@@ -22,7 +23,7 @@ export default function HomePage() {
         <Link href="/bibliotheque">SYNORA Bibliothèque</Link>
         <Link href="/ai">SYNORA AI</Link>
         <span aria-disabled="true">Mes documents <small>Bientôt</small></span>
-        <span aria-disabled="true">Mon espace <small>Bientôt</small></span>
+        <Link href="/mes-livres">Mes livres</Link>
         <Link href="/a-propos">À propos</Link>
       </nav>
 
