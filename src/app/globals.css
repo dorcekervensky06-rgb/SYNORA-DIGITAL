@@ -25,3 +25,8 @@
 .partner-links b{font-size:13px;color:#f0d38b}
 .partner-links span{font-size:11px;line-height:1.55;color:#afc0d5}
 @media(max-width:640px){.partner-links{grid-template-columns:1fr}.catalog-partners{padding:16px}}
+
+.resource-type{display:inline-flex;align-items:center;margin-bottom:7px;padding:4px 7px;border:1px solid #9b804d;border-radius:5px;color:#e8cc8c;font-size:9px;font-weight:800;letter-spacing:.09em}
+.book-no-link{display:block;margin-top:8px;color:#c2cede;font-size:10px;line-height:1.5}
+.book-no-link a{display:inline-block;margin-left:4px;color:#e7c77e;text-decoration:underline}
+.book-consult{display:inline-flex;align-items:center;justify-content:center}
