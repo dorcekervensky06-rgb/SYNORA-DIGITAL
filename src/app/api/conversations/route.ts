@@ -11,7 +11,7 @@ export async function GET() {
     const { data, error } = await supabase.from("conversations")
       .select("id,title,module,created_at,updated_at,messages(id,role,content,created_at)")
       .eq("user_id", user.id).eq("module", "ai")
-      .order("updated_at", { ascending: false }).limit(30);
+      .order("updated_at", { ascending: false }).order("created_at", { ascending: true, foreignTable: "messages" }).limit(30);
     if (error) throw error;
     return NextResponse.json({ conversations: data ?? [] });
   } catch {
