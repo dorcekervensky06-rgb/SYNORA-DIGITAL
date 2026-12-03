@@ -29,12 +29,10 @@ async function searchOpenLibrary(query: string): Promise<{ books: ExternalBook[]
     ? new URL("https://openlibrary.org/subjects/haitian_literature.json")
     : new URL("https://openlibrary.org/search.json");
 
-  if (haitian) {
-    endpoint.searchParams.set("limit", "100");
-  } else {
+  endpoint.searchParams.set("limit", "100");
+  if (!haitian) {
     endpoint.searchParams.set("q", query);
-    endpoint.searchParams.set("limit", "100");
-    endpoint.searchParams.set("fields", "key,title,author_name,first_publish_year,cover_i,subject,language");
+    endpoint.searchParams.set("fields", "key,title,author_name,first_publish_year,cover_i,subject,language,ebook_access,ia,public_scan");
   }
 
   const response = await fetch(endpoint, {
@@ -52,6 +50,9 @@ async function searchOpenLibrary(query: string): Promise<{ books: ExternalBook[]
       : (item.author_name ?? []);
     const year = item.first_publish_year ?? null;
     const coverId = haitian ? item.cover_id : item.cover_i;
+    const ia = (item.ia ?? [])[0];
+    const hasImmediateReader = !haitian && item.ebook_access === "full access" && Boolean(ia);
+    const readerUrl = hasImmediateReader ? `https://archive.org/details/${encodeURIComponent(ia)}` : null;
     const url = key.startsWith("/") ? `https://openlibrary.org${key}` : "https://openlibrary.org";
     return {
       id: `openlibrary-${key.replace(/[^a-zA-Z0-9]/g, "-")}`,
@@ -60,12 +61,14 @@ async function searchOpenLibrary(query: string): Promise<{ books: ExternalBook[]
       publication_year: year,
       language: (item.language ?? [])[0] ?? null,
       subjects: (item.subject ?? []).slice(0, 5),
-      source_name: "Open Library",
+      source_name: hasImmediateReader ? "Internet Archive · Open Library" : "Open Library",
       source_url: url,
-      access_url: url,
+      access_url: readerUrl ?? "",
       cover_url: coverId ? `https://covers.openlibrary.org/b/id/${coverId}-M.jpg` : null,
-      rights_status: "rights_unverified",
-      rights_note: "Notice bibliographique externe. La disponibilité du texte intégral et les droits varient selon l’édition.",
+      rights_status: hasImmediateReader ? "rights_unverified" : "bibliographic_record_only",
+      rights_note: hasImmediateReader
+        ? "Lecture en ligne disponible via Internet Archive. Les conditions de réutilisation dépendent de l’édition."
+        : "Cette notice ne confirme pas un accès immédiat au texte intégral. SYNORA ne vous redirige pas vers une page de prêt ou de connexion.",
       document_type: "book"
     };
   });
