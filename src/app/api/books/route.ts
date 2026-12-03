@@ -162,6 +162,8 @@ export async function GET(request: NextRequest) {
         )
         .eq("is_published", true)
         .in("source_name", ["Les Classiques des sciences sociales", "DOAB"])
+        .not("access_url", "is", null)
+        .neq("access_url", "")
         .order("title", { ascending: true })
         .limit(50);
 
@@ -188,6 +190,8 @@ export async function GET(request: NextRequest) {
             .select("id,title,subtitle,authors,publisher,publication_year,language,isbn,description,subjects,document_type,source_name,source_url,rights_status,rights_note,access_url,cover_url")
             .eq("is_published", true)
             .in("source_name", ["Les Classiques des sciences sociales", "DOAB"])
+            .not("access_url", "is", null)
+            .neq("access_url", "")
             .or(`title.ilike.%${safeTerm}%,subtitle.ilike.%${safeTerm}%,description.ilike.%${safeTerm}%`)
             .order("title", { ascending: true })
             .limit(50);
