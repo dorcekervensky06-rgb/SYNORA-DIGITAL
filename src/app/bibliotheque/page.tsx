@@ -20,6 +20,7 @@ type Book = {
   rights_note?: string | null;
   access_url?: string | null;
   cover_url?: string | null;
+  document_type?: string | null;
 };
 
 const topics = [
@@ -136,13 +137,14 @@ export default function LibraryPage() {
 
         {error && <p role="alert" className="error">{error}</p>}
         {searched && !loading && books.length === 0 && !error && (
-          <div className="empty-state"><p>Aucune référence trouvée dans le catalogue interne. Essayez un autre mot-clé.</p></div>
+          <div className="empty-state"><p>Aucune ressource trouvée. Essayez un autre mot-clé ou une discipline différente.</p></div>
         )}
         <div className="results">
           {books.map((book) => (
             <article className="book" key={book.id}>
               <BookCover book={book} />
               <div className="book-info">
+                <span className="resource-type">{book.document_type === "article" ? "ARTICLE SCIENTIFIQUE" : "LIVRE / OUVRAGE"}</span>
                 <h3>{book.title}</h3>
                 {book.subtitle && <p>{book.subtitle}</p>}
                 <p className="book-authors">{book.authors?.join(", ") || "Auteur non renseigné"}</p>
@@ -150,12 +152,15 @@ export default function LibraryPage() {
                 {book.subjects?.length ? <small className="book-subjects">{book.subjects.slice(0, 3).join(" · ")}</small> : null}
                 <small className="book-source">Source : {book.source_name || "Source à préciser"}</small>
                 <small>{rightsLabels[book.rights_status] ?? "Statut des droits à vérifier"}</small>
-                {(book.access_url || book.source_url) ? (
-                  <a className="arrow book-consult" href={book.access_url || book.source_url || "#"} target="_blank" rel="noopener noreferrer">
-                    Consulter sur le site source ↗
+                {book.access_url ? (
+                  <a className="arrow book-consult" href={book.access_url} target="_blank" rel="noopener noreferrer">
+                    {book.document_type === "article" ? "Lire l’article intégral ↗" : "Lire le livre en ligne ↗"}
                   </a>
                 ) : (
-                  <span className="book-no-link">Lien de consultation à compléter</span>
+                  <span className="book-no-link">
+                    Texte intégral non disponible immédiatement — pas de redirection vers une connexion ou un prêt.
+                    {book.source_url && <a href={book.source_url} target="_blank" rel="noopener noreferrer"> Voir la notice bibliographique ↗</a>}
+                  </span>
                 )}
                 {book.rights_note && <small>{book.rights_note}</small>}
               </div>
