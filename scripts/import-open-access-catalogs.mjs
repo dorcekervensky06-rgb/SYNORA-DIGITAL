@@ -13,6 +13,7 @@
  *
  * Options:
  *   MAX_PAGES=30000 BATCH_SIZE=100 npm run catalog:import
+ *   DRY_RUN=false npm run catalog:import  (écrit dans Supabase; par défaut, simulation uniquement)
  */
 import { createHash } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
