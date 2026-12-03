@@ -158,8 +158,7 @@ export default function LibraryPage() {
                   </a>
                 ) : (
                   <span className="book-no-link">
-                    PDF direct non vérifié ou indisponible — aucun lien de lecture ne sera affiché.
-                    {book.source_url && <a href={book.source_url} target="_blank" rel="noopener noreferrer"> Voir la notice bibliographique ↗</a>}
+                    Aucun PDF direct vérifié sur la source — cette ressource n’est pas cliquable.
                   </span>
                 )}
                 {book.rights_note && <small>{book.rights_note}</small>}
