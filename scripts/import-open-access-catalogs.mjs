@@ -269,13 +269,13 @@ async function importOpenEditionBooks() {
   const maxOaiPages = Number(process.env.MAX_OAI_PAGES || 300);
   do {
     const url = token
-      ? \`\${endpoint}?verb=ListRecords&resumptionToken=\${encodeURIComponent(token)}\`
-      : \`\${endpoint}?verb=ListRecords&metadataPrefix=oai_openaire&set=books\`;
+      ? `${endpoint}?verb=ListRecords&resumptionToken=${encodeURIComponent(token)}`
+      : `${endpoint}?verb=ListRecords&metadataPrefix=oai_openaire&set=books`;
     const { body } = await get(url);
     const chunks = body.match(/<record\\b[\\s\\S]*?<\\/record>/gi) || [];
     for (const xml of chunks) {
       const getTag = (tag, scope = xml) => {
-        const re = new RegExp(\`<\${tag}\\\\b[^>]*>([\\\\s\\\\S]*?)<\\\\/\${tag}>\`, "i");
+        const re = new RegExp(`<${tag}\\\\b[^>]*>([\\\\s\\\\S]*?)<\\\\/${tag}>`, "i");
         const m = scope.match(re);
         return m ? plain(m[1]) : "";
       };
@@ -285,7 +285,7 @@ async function importOpenEditionBooks() {
       const rights = getTag("datacite:rights").toLowerCase();
       const licenseMatch = xml.match(/<oaire:licenseCondition\\b([^>]*)>([\\s\\S]*?)<\\/oaire:licenseCondition>/i);
       const license = licenseMatch ? plain(licenseMatch[2]) : "";
-      if (!/open access|public domain|cc[- ]?by|creative commons|cc0/i.test(\`\${rights} \${license}\`)) continue;
+      if (!/open access|public domain|cc[- ]?by|creative commons|cc0/i.test(`${rights} ${license}`)) continue;
       const files = [...xml.matchAll(/<oaire:file\\b([^>]*)>([\\s\\S]*?)<\\/oaire:file>/gi)];
       const pdfMatch = files.find((m) => /application\\/pdf/i.test(m[1]) && /fulltext/i.test(m[1]));
       if (!pdfMatch) continue;
@@ -293,7 +293,7 @@ async function importOpenEditionBooks() {
       if (!/^https:\\/\\//i.test(pdfUrl)) continue;
       const handle = getTag("datacite:identifier");
       const pageMatch = files.find((m) => /text\\/html/i.test(m[1]));
-      const pageUrl = pageMatch ? plain(pageMatch[2]).trim() : \`https://hdl.handle.net/\${handle}\`;
+      const pageUrl = pageMatch ? plain(pageMatch[2]).trim() : `https://hdl.handle.net/${handle}`;
       const creators = [...xml.matchAll(/<datacite:creator\\b[^>]*>([\\s\\S]*?)<\\/datacite:creator>/gi)]
         .map((m) => {
           const name = m[1].match(/<datacite:creatorName\\b[^>]*>([\\s\\S]*?)<\\/datacite:creatorName>/i);
@@ -309,7 +309,7 @@ async function importOpenEditionBooks() {
     const tokenMatch = body.match(/<resumptionToken\\b[^>]*>([\\s\\S]*?)<\\/resumptionToken>/i);
     token = tokenMatch ? plain(tokenMatch[1]) : "";
     page += 1;
-    console.log(\`OpenEdition pages: \${page} | notices candidates: \${records.length}\`);
+    console.log(`OpenEdition pages: ${page} | notices candidates: ${records.length}`);
     if (token) await sleep(250);
   } while (token && page < maxOaiPages);
 
@@ -320,7 +320,7 @@ async function importOpenEditionBooks() {
       language: item.language, subjects: item.subjects,
       source: item.source, pageUrl: item.pageUrl, pdfUrl: item.pdfUrl,
       rightsStatus: "open_access_licensed",
-      rightsNote: \`OpenEdition Books — accès ouvert déclaré dans la notice OAI-PMH\${item.license ? \`; licence : \${item.license}\` : ""}. Le PDF reste hébergé par l'éditeur.\`
+      rightsNote: `OpenEdition Books — accès ouvert déclaré dans la notice OAI-PMH${item.license ? `; licence : ${item.license}` : ""}. Le PDF reste hébergé par l'éditeur.`
     });
   });
   console.log("PDF directs vérifiés — OpenEdition Books:", verified.length);
