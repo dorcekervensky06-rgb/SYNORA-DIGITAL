@@ -145,7 +145,7 @@ export default function LibraryPage() {
               <BookCover book={book} />
               <div className="book-info">
                 <span className="resource-type">{book.document_type === "article" ? "ARTICLE SCIENTIFIQUE" : "LIVRE / OUVRAGE"}</span>
-                <h3>{book.title}</h3>
+                <h3>{book.access_url ? <a href={book.access_url} target="_blank" rel="noopener noreferrer" aria-label={`Ouvrir le PDF de ${book.title}`}>{book.title}</a> : book.title}</h3>
                 {book.subtitle && <p>{book.subtitle}</p>}
                 <p className="book-authors">{book.authors?.join(", ") || "Auteur non renseigné"}</p>
                 <small>{[book.publication_year, book.publisher, book.language?.toUpperCase()].filter(Boolean).join(" · ")}</small>
@@ -154,11 +154,11 @@ export default function LibraryPage() {
                 <small>{rightsLabels[book.rights_status] ?? "Statut des droits à vérifier"}</small>
                 {book.access_url ? (
                   <a className="arrow book-consult" href={book.access_url} target="_blank" rel="noopener noreferrer">
-                    {book.document_type === "article" ? "Lire l’article intégral ↗" : "Lire le livre en ligne ↗"}
+                    {book.document_type === "article" ? "Ouvrir le PDF de l’article ↗" : "Ouvrir le PDF du livre ↗"}
                   </a>
                 ) : (
                   <span className="book-no-link">
-                    Texte intégral non disponible immédiatement — pas de redirection vers une connexion ou un prêt.
+                    PDF direct non vérifié ou indisponible — aucun lien de lecture ne sera affiché.
                     {book.source_url && <a href={book.source_url} target="_blank" rel="noopener noreferrer"> Voir la notice bibliographique ↗</a>}
                   </span>
                 )}
@@ -177,17 +177,45 @@ export default function LibraryPage() {
           <div><span className="eyebrow">COLLECTIONS PARTENAIRES</span><h2>Explorer les bibliothèques partenaires</h2></div>
         </div>
         <div className="partner-links">
-          <a href="https://openlibrary.org/subjects/haitian_literature" target="_blank" rel="noopener noreferrer">
-            <b>Littérature haïtienne · Open Library</b>
-            <span>219 œuvres répertoriées dans cette rubrique. Les conditions de lecture varient selon chaque édition.</span>
-          </a>
           <a href="https://haitiana.org/en/" target="_blank" rel="noopener noreferrer">
             <b>Haitiana · Bibliographie d’Haïti et des études haïtiennes</b>
             <span>1 014 notices bibliographiques vérifiées ou documentées; les textes intégraux gardent leurs propres droits.</span>
           </a>
-          <a href="https://www.gutenberg.org/" target="_blank" rel="noopener noreferrer">
-            <b>Project Gutenberg</b>
-            <span>Livres numériques en domaine public aux États-Unis; vérifier les droits applicables en Haïti.</span>
+          <a href="https://classiques.uqam.ca/" target="_blank" rel="noopener noreferrer">
+            <b>Les Classiques des sciences sociales</b>
+            <span>Ouvrages en sciences humaines et sociales; seuls les PDF directs vérifiés seront proposés à la lecture.</span>
+          </a>
+          <a href="https://gallica.bnf.fr/" target="_blank" rel="noopener noreferrer">
+            <b>Gallica · Bibliothèque nationale de France</b>
+            <span>Livres, archives et documents numérisés; accès PDF selon les fichiers disponibles.</span>
+          </a>
+          <a href="https://www.persee.fr/" target="_blank" rel="noopener noreferrer">
+            <b>Persée</b>
+            <span>Revues et articles scientifiques en sciences humaines et sociales.</span>
+          </a>
+          <a href="https://www.erudit.org/" target="_blank" rel="noopener noreferrer">
+            <b>Érudit</b>
+            <span>Revues savantes et publications en sciences humaines et sociales.</span>
+          </a>
+          <a href="https://books.openedition.org/" target="_blank" rel="noopener noreferrer">
+            <b>OpenEdition Books</b>
+            <span>Livres scientifiques en sciences humaines et sociales.</span>
+          </a>
+          <a href="https://www.cairn.info/" target="_blank" rel="noopener noreferrer">
+            <b>Cairn.info</b>
+            <span>Revues et ouvrages académiques; accès intégral selon les droits.</span>
+          </a>
+          <a href="https://hal.science/" target="_blank" rel="noopener noreferrer">
+            <b>HAL</b>
+            <span>Archive ouverte de publications et travaux de recherche.</span>
+          </a>
+          <a href="https://www.oapen.org/" target="_blank" rel="noopener noreferrer">
+            <b>OAPEN</b>
+            <span>Livres académiques en accès ouvert.</span>
+          </a>
+          <a href="https://www.doabooks.org/" target="_blank" rel="noopener noreferrer">
+            <b>Directory of Open Access Books</b>
+            <span>Répertoire de livres scientifiques en accès ouvert.</span>
           </a>
           <a href="https://www.dloc.com/" target="_blank" rel="noopener noreferrer">
             <b>Digital Library of the Caribbean</b>
