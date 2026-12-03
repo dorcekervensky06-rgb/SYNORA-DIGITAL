@@ -45,7 +45,7 @@ const HTML_ENTITIES = {
   ndash: "–", mdash: "—", hellip: "…", oelig: "œ", OElig: "Œ", bull: "•",
   copy: "©", reg: "®", trade: "™", euro: "€", deg: "°", para: "¶"
 };
-const decode = (value) => value.replace(/&(#x[0-9a-f]+|#\\d+|[a-z][a-z0-9]+);/gi, (entity, code) => {
+const decode = (value) => value.replace(/&(#x[0-9a-f]+|#\d+|[a-z][a-z0-9]+);/gi, (entity, code) => {
   if (code[0] === "#") {
     const point = code[1]?.toLowerCase() === "x"
       ? Number.parseInt(code.slice(2), 16)
@@ -205,6 +205,7 @@ async function importClassiques() {
     return record({
       title, authors: author ? [author] : [], source: "Les Classiques des sciences sociales",
       pageUrl, pdfUrl: selected.url,
+      rightsStatus: "free_access_authorized",
       rightsNote: "Lien PDF direct hébergé par Les Classiques des sciences sociales. Consultation personnelle et intellectuelle selon la politique de la source; SYNORA ne copie ni ne réhéberge le fichier."
     });
   });
@@ -250,9 +251,9 @@ async function importDoab() {
     const year = yearText.match(/\b(1[5-9]\d{2}|20\d{2})\b/)?.[0] || null;
     const license = firstValue(row, [/license/, /licence/]);
     return record({
-      title, authors: authorText ? authorText.split(/\\s*;\\s*/) : [],
+      title, authors: authorText ? authorText.split(/\s*;\s*/) : [],
       year, language: firstValue(row, [/language/]) || null,
-      subjects: firstValue(row, [/subject/, /keyword/]).split(/\\s*;\\s*/),
+      subjects: firstValue(row, [/subject/, /keyword/]).split(/\s*;\s*/),
       source: "DOAB", pageUrl, pdfUrl,
       rightsStatus: license ? "open_access_licensed" : "rights_unverified",
       rightsNote: license
