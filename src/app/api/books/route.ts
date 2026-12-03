@@ -250,7 +250,6 @@ export async function GET(request: NextRequest) {
             .from("books")
             .select("id,title,subtitle,authors,publisher,publication_year,language,isbn,description,subjects,document_type,source_name,source_url,rights_status,rights_note,access_url,cover_url")
             .eq("is_published", true)
-            .in("source_name", ["Les Classiques des sciences sociales", "DOAB"])
             .not("access_url", "is", null)
             .neq("access_url", "")
             .or(`title.ilike.%${safeTerm}%,subtitle.ilike.%${safeTerm}%,description.ilike.%${safeTerm}%`)
@@ -290,7 +289,7 @@ export async function GET(request: NextRequest) {
     }).slice(0, 100);
 
     if (!url || !anonKey) {
-      return NextResponse.json({ books, total: books.length, sources: ["Les Classiques des sciences sociales · PDF directs vérifiés", "DOAB · PDF directs vérifiés"] });
+      return NextResponse.json({ books, total: books.length, sources: [...new Set(books.map((book: any) => cleanText(book.source_name)).filter(Boolean))] });
     }
 
     return NextResponse.json({
