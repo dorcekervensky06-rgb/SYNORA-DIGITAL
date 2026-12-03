@@ -19,6 +19,7 @@ type Book = {
   rights_status: string;
   rights_note?: string | null;
   access_url?: string | null;
+  source_url?: string | null;
   cover_url?: string | null;
 };
 
@@ -150,8 +151,8 @@ export default function LibraryPage() {
                 {book.subjects?.length ? <small className="book-subjects">{book.subjects.slice(0, 3).join(" · ")}</small> : null}
                 <small className="book-source">Source : {book.source_name || "Source à préciser"}</small>
                 <small>{rightsLabels[book.rights_status] ?? "Statut des droits à vérifier"}</small>
-                {book.access_url ? (
-                  <a className="arrow book-consult" href={book.access_url} target="_blank" rel="noopener noreferrer">
+                {(book.access_url || book.source_url) ? (
+                  <a className="arrow book-consult" href={book.access_url || book.source_url || "#"} target="_blank" rel="noopener noreferrer">
                     Consulter sur le site source ↗
                   </a>
                 ) : (
