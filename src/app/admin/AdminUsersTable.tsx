@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 
 type AdminUser = {
   user_id: string;
@@ -14,17 +13,13 @@ type AdminUser = {
 
 function formatDate(value: string | null) {
   if (!value) return "Jamais enregistré";
-  return new Intl.DateTimeFormat("fr-FR", {
-    dateStyle: "medium",
-    timeStyle: "short"
-  }).format(new Date(value));
+  return new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
 }
 
-export default function AdminUsersTable({ users, currentUserId }: {
+export default function AdminUsersTable({ users, onChanged }: {
   users: AdminUser[];
-  currentUserId: string;
+  onChanged: () => Promise<void>;
 }) {
-  const router = useRouter();
   const [busyId, setBusyId] = useState("");
   const [error, setError] = useState("");
 
@@ -39,7 +34,7 @@ export default function AdminUsersTable({ users, currentUserId }: {
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error || "Modification impossible.");
-      router.refresh();
+      await onChanged();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Une erreur est survenue.");
     } finally {
@@ -66,15 +61,9 @@ export default function AdminUsersTable({ users, currentUserId }: {
                   <td>{formatDate(user.last_seen_at)}</td>
                   <td><span className={user.role === "admin" ? "admin-role admin-role-on" : "admin-role"}>{user.role === "admin" ? "Administrateur" : "Utilisateur"}</span></td>
                   <td>
-                    {user.user_id === currentUserId ? <span className="admin-muted">Compte actuel</span> : (
-                      <button
-                        className="admin-action"
-                        disabled={busyId === user.user_id}
-                        onClick={() => changeRole(user.user_id, user.role === "admin" ? "user" : "admin")}
-                      >
-                        {busyId === user.user_id ? "…" : user.role === "admin" ? "Retirer admin" : "Nommer admin"}
-                      </button>
-                    )}
+                    <button className="admin-action" disabled={busyId === user.user_id} onClick={() => void changeRole(user.user_id, user.role === "admin" ? "user" : "admin")}>
+                      {busyId === user.user_id ? "…" : user.role === "admin" ? "Retirer admin" : "Nommer admin"}
+                    </button>
                   </td>
                 </tr>
               ))}
