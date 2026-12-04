@@ -19,7 +19,7 @@ for row in checks:
     meta = metadata.get(row.get("ID", ""), {})
     title = (row.get("Titre") or meta.get("Titre") or "").strip()
     url = (row.get("URL") or "").strip()
-    if not title or not url.startswith("https://"):
+    if not title or not url.startswith(("https://", "http://")):
         continue
     authors = [x.strip() for x in (meta.get("Auteur(s)") or "").split(";") if x.strip()]
     year = (meta.get("Année") or "").strip()
