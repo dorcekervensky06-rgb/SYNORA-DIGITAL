@@ -101,3 +101,41 @@ revoke all on function public.admin_dashboard_overview() from public, anon;
 revoke all on function public.admin_user_directory() from public, anon;
 grant execute on function public.admin_dashboard_overview() to authenticated, service_role;
 grant execute on function public.admin_user_directory() to authenticated, service_role;
+
+-- Serialize role changes so two concurrent requests cannot demote the final administrators.
+create or replace function public.admin_set_user_role(target_user_id uuid, target_role text)
+returns table (user_id uuid, role text)
+language plpgsql
+security definer
+set search_path = public, auth
+as $$
+begin
+  if coalesce(auth.role(), '') <> 'service_role' then
+    raise exception 'Access denied' using errcode = '42501';
+  end if;
+
+  if target_role not in ('user', 'admin') then
+    raise exception 'Invalid role' using errcode = '22023';
+  end if;
+
+  perform pg_advisory_xact_lock(hashtext('synora_admin_role_change'));
+
+  if target_role = 'user'
+     and (select count(*) from public.profiles where profiles.role = 'admin') <= 1 then
+    raise exception 'Cannot demote the last administrator' using errcode = '23514';
+  end if;
+
+  return query
+  update public.profiles as p
+  set role = target_role
+  where p.id = target_user_id
+  returning p.id, p.role;
+
+  if not found then
+    raise exception 'User profile not found' using errcode = 'P0002';
+  end if;
+end;
+$$;
+
+revoke all on function public.admin_set_user_role(uuid, text) from public, anon, authenticated;
+grant execute on function public.admin_set_user_role(uuid, text) to service_role;
