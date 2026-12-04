@@ -6,7 +6,7 @@ import { createClient as createSupabaseServerClient } from "@/lib/supabase/serve
 export const runtime = "nodejs";
 
 const imageDataUrl = z.string()
-  .max(7_000_000)
+  .max(4_200_000)
   .regex(/^data:image\/(png|jpeg|webp|gif);base64,/i, "Format d’image non pris en charge.");
 
 const userContent = z.union([
@@ -29,7 +29,10 @@ const schema = z.object({
     z.object({ role: z.literal("assistant"), content: z.string().min(1).max(8000) })
   ])).min(1).max(20),
   conversationId: z.string().uuid().nullable().optional()
-});
+}).refine(data => data.messages.reduce((count, message) =>
+  count + (message.role === "user" && Array.isArray(message.content)
+    ? message.content.filter(part => part.type === "image_url").length
+    : 0), 0) <= 1, "Une seule image peut être conservée dans une conversation.");
 
 function messageText(content: string | Array<{ type: "text"; text: string } | { type: "image_url"; image_url: { url: string; detail?: "auto" | "low" | "high" } }>) {
   if (typeof content === "string") return content;
@@ -49,12 +52,18 @@ export async function POST(request: NextRequest) {
   try {
     const parsed = schema.safeParse(await request.json());
     if (!parsed.success) {
-      return NextResponse.json({ error: "Conversation invalide. Joignez une image PNG, JPEG, WEBP ou GIF de 5 Mo maximum." }, { status: 400 });
+      return NextResponse.json({ error: "Conversation invalide. Joignez une seule image PNG, JPEG, WEBP ou GIF de 3 Mo maximum." }, { status: 400 });
     }
 
+    const containsImage = parsed.data.messages.some(message =>
+      message.role === "user" && Array.isArray(message.content) &&
+      message.content.some(part => part.type === "image_url")
+    );
     const client = new OpenAI({ apiKey: key });
     const completion = await client.chat.completions.create({
-      model: process.env.OPENAI_MODEL || "gpt-4o-mini",
+      model: containsImage
+        ? (process.env.OPENAI_VISION_MODEL || "gpt-4o-mini")
+        : (process.env.OPENAI_MODEL || "gpt-4o-mini"),
       messages: [
         { role: "system", content: "Tu es SYNORA AI, un assistant pédagogique clair, rigoureux et prudent. Tu peux analyser les images envoyées : décrire leur contenu, lire les textes visibles (OCR), expliquer les graphiques, tableaux, cartes et documents. Signale toute partie illisible et n’invente jamais ce qui n’est pas visible. Réponds dans la langue de l’utilisateur. N’invente pas de sources." },
         ...parsed.data.messages
