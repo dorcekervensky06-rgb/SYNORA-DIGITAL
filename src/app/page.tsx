@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { LibraryLogo, AILogo } from "@/components/Logos";
+import AuthActions from "@/components/AuthActions";
 
 const modules = [
   { title: "SYNORA Bibliothèque", description: "Recherchez des livres, des articles scientifiques, des mémoires et des ressources documentaires.", href: "/bibliotheque", kind: "library", action: "Accéder à la bibliothèque", points: ["Recherche documentaire", "Ressources et notices", "Favoris et lecture"] },
@@ -14,7 +15,7 @@ export default function HomePage() {
           <span className="brand-mark"><LibraryLogo size={44}/></span>
           <span>SYNORA <b>DIGITAL</b><small>APPRENDRE · CHERCHER · COMPRENDRE · INNOVER</small></span>
         </Link>
-        <div className="home-user"><span className="launch-indicator"><i/> Plateforme en lancement</span><Link className="user-label" href="/connexion">Mon compte ↗</Link></div>
+        <div className="home-user"><span className="launch-indicator"><i/> Plateforme en lancement</span><AuthActions /></div>
       </header>
 
       <nav className="home-nav" aria-label="Navigation principale">
