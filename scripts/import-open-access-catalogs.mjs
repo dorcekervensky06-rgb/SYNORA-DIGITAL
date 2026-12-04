@@ -33,10 +33,31 @@ const supabase = createClient(supabaseUrl, serviceKey, {
 });
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-const decode = (s) => s
-  .replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'")
-  .replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
-  .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)));
+const HTML_ENTITIES = {
+  amp: "&", apos: "'", quot: '"', lt: "<", gt: ">", nbsp: " ",
+  Eacute: "É", eacute: "é", Egrave: "È", egrave: "è", Ecirc: "Ê", ecirc: "ê", Euml: "Ë", euml: "ë",
+  Agrave: "À", agrave: "à", Aacute: "Á", aacute: "á", Acirc: "Â", acirc: "â", Auml: "Ä", auml: "ä",
+  Ccedil: "Ç", ccedil: "ç", Igrave: "Ì", igrave: "ì", Iacute: "Í", iacute: "í", Icirc: "Î", icirc: "î", Iuml: "Ï", iuml: "ï",
+  Ograve: "Ò", ograve: "ò", Oacute: "Ó", oacute: "ó", Ocirc: "Ô", ocirc: "ô", Ouml: "Ö", ouml: "ö",
+  Ugrave: "Ù", ugrave: "ù", Uacute: "Ú", uacute: "ú", Ucirc: "Û", ucirc: "û", Uuml: "Ü", uuml: "ü",
+  Ntilde: "Ñ", ntilde: "ñ", Yacute: "Ý", yacute: "ý", yuml: "ÿ",
+  rsquo: "’", lsquo: "‘", rdquo: "”", ldquo: "“", ndash: "–", mdash: "—", hellip: "…",
+  bull: "•", middot: "·", copy: "©", reg: "®", trade: "™",
+  laquo: "«", raquo: "»", oelig: "œ", OElig: "Œ", szlig: "ß",
+  euro: "€", pound: "£", yen: "¥", cent: "¢", deg: "°",
+  plusmn: "±", times: "×", divide: "÷", micro: "µ", para: "¶", sect: "§"
+};
+const decode = (value) => value.replace(/&(#x[0-9a-f]+|#\\d+|[a-z][a-z0-9]+);/gi, (entity, code) => {
+  if (code[0] === "#") {
+    const point = code[1]?.toLowerCase() === "x"
+      ? Number.parseInt(code.slice(2), 16)
+      : Number.parseInt(code.slice(1), 10);
+    return Number.isFinite(point) && point > 0 && point <= 0x10ffff
+      ? String.fromCodePoint(point)
+      : entity;
+  }
+  return HTML_ENTITIES[code] ?? entity;
+});
 
 function plain(html) {
   return decode(html.replace(/<script[\s\S]*?<\/script>/gi, " ")

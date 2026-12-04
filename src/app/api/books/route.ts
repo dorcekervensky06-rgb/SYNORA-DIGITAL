@@ -28,7 +28,11 @@ const HTML_ENTITIES: Record<string, string> = {
   Ugrave: "Ù", ugrave: "ù", Uacute: "Ú", uacute: "ú", Ucirc: "Û", ucirc: "û", Uuml: "Ü", uuml: "ü",
   Ntilde: "Ñ", ntilde: "ñ", Yacute: "Ý", yacute: "ý", yuml: "ÿ",
   rsquo: "’", lsquo: "‘", rdquo: "”", ldquo: "“", ndash: "–", mdash: "—", hellip: "…",
-  bull: "•", middot: "·", copy: "©", reg: "®", trade: "™"
+  bull: "•", middot: "·", copy: "©", reg: "®", trade: "™",
+  laquo: "«", raquo: "»", oelig: "œ", OElig: "Œ", szlig: "ß",
+  euro: "€", pound: "£", yen: "¥", cent: "¢", deg: "°",
+  plusmn: "±", times: "×", divide: "÷", micro: "µ", para: "¶",
+  sect: "§", acute: "´", cedil: "¸", circ: "ˆ", tilde: "˜"
 };
 
 function decodeHtml(value: string) {
