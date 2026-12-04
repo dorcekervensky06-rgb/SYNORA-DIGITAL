@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import AdminUsersTable from "./AdminUsersTable";
 import AuthActions from "@/components/AuthActions";
+import { hasAdminGateAccess } from "@/lib/admin-gate";
 
 export const dynamic = "force-dynamic";
 
@@ -32,6 +33,8 @@ function Metric({ label, value, detail }: { label: string; value: number; detail
 }
 
 export default async function AdminPage() {
+  if (!(await hasAdminGateAccess())) redirect("/admin-509");
+
   const supabase = await createClient();
   const { data: authData, error: authError } = await supabase.auth.getUser();
   if (authError || !authData.user) redirect("/connexion");
