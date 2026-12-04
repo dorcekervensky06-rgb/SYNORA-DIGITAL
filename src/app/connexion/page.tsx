@@ -36,7 +36,9 @@ export default function ConnexionPage() {
           }
         });
         if (error) throw error;
-        if (data.session) window.location.assign("/");
+        if (data.session) const requestedNext = new URLSearchParams(window.location.search).get("next");
+        const destination = requestedNext?.startsWith("/") && !requestedNext.startsWith("//") ? requestedNext : "/";
+        window.location.assign(destination);
         else setMessage("Compte créé. Vérifiez votre boîte e-mail pour confirmer votre adresse avant de vous connecter.");
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
