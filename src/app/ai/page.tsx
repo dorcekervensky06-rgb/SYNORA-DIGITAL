@@ -11,7 +11,7 @@ const starters = [
   "Résume un texte que je vais partager",
   "Propose un plan de dissertation"
 ];
-const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
+const MAX_IMAGE_SIZE = 3 * 1024 * 1024;
 const ACCEPTED_IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"];
 
 function readImage(file: File): Promise<string> {
@@ -41,7 +41,7 @@ export default function AIPage() {
       return;
     }
     if (file.size > MAX_IMAGE_SIZE) {
-      setError("L’image dépasse 5 Mo. Choisissez un fichier plus léger.");
+      setError("L’image dépasse 3 Mo. Choisissez un fichier plus léger.");
       return;
     }
     try {
@@ -58,7 +58,8 @@ export default function AIPage() {
     const question = starterText.trim() || (image ? "Analyse cette image et explique ce qu’elle contient." : "");
     if ((!question && !image) || loading) return;
 
-    const next: Message[] = [...messages, { role: "user", content: question, ...(image ? { image } : {}) }];
+    const previousMessages = image ? messages.map(message => message.image ? { ...message, image: undefined } : message) : messages;
+    const next: Message[] = [...previousMessages, { role: "user", content: question, ...(image ? { image } : {}) }];
     setMessages(next);
     setPrompt("");
     setImage(null);
@@ -154,7 +155,7 @@ export default function AIPage() {
         </form>
         <p className="privacy-note">
           {conversationId ? "Conversation enregistrée dans votre espace SYNORA." : "Connectez-vous pour enregistrer vos conversations."}
-          {" "}Les images sont envoyées au modèle IA pour analyse ; seul le texte de la conversation est enregistré dans l’historique.
+          {" "}Une seule image est conservée à la fois pour l’analyse ; seul le texte de la conversation est enregistré dans l’historique.
           {" "}Vérifiez les informations importantes à l’aide de sources fiables.
         </p>
       </section>
