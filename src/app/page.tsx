@@ -25,7 +25,6 @@ export default function HomePage() {
         <span aria-disabled="true">Mes documents <small>Bientôt</small></span>
         <span aria-disabled="true">Mon espace <small>Bientôt</small></span>
         <Link href="/a-propos">À propos</Link>
-        <Link href="/admin">Administration</Link>
       </nav>
 
       <section className="hero home-hero home-hero-panel">
