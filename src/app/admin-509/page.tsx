@@ -37,7 +37,7 @@ export default function Admin509EntryPage() {
         <h1 style={{ fontSize: 30, margin: "12px 0" }}>Console administrateur</h1>
         {!accepted ? (
           <>
-            <p style={{ color: "#cbd5e1", lineHeight: 1.6 }}>Saisissez votre clé d’accès privée pour ouvrir la porte sécurisée de l’administration.</p>
+            <p style={{ color: "#cbd5e1", lineHeight: 1.6 }}>Saisissez votre clé privée pour ouvrir la console indépendante de l’administration.</p>
             <form onSubmit={submit} style={{ display: "grid", gap: 14, marginTop: 24 }}>
               <label htmlFor="admin-key">Clé d’accès</label>
               <input id="admin-key" type="password" autoComplete="current-password" required value={key} onChange={(event) => setKey(event.target.value)} style={{ width: "100%", padding: 13, borderRadius: 9, border: "1px solid #475569", background: "#0f172a", color: "white" }} />
@@ -47,11 +47,11 @@ export default function Admin509EntryPage() {
           </>
         ) : (
           <>
-            <p role="status" style={{ color: "#86efac", lineHeight: 1.6 }}>Clé validée. Une connexion Supabase avec le compte ayant le rôle admin reste obligatoire pour protéger les données.</p>
-            <Link href="/connexion?next=%2Fadmin" style={{ display: "block", textAlign: "center", padding: 13, borderRadius: 9, background: "#c5a66a", color: "#111827", fontWeight: 700, textDecoration: "none", marginTop: 20 }}>Continuer vers la connexion admin</Link>
+            <p role="status" style={{ color: "#86efac", lineHeight: 1.6 }}>Clé validée. Votre session administrateur est indépendante des comptes utilisateurs Supabase.</p>
+            <Link href="/admin" style={{ display: "block", textAlign: "center", padding: 13, borderRadius: 9, background: "#c5a66a", color: "#111827", fontWeight: 700, textDecoration: "none", marginTop: 20 }}>Ouvrir le tableau de bord</Link>
           </>
         )}
-        <p style={{ color: "#94a3b8", fontSize: 12, marginTop: 24 }}>La clé n’est jamais intégrée au code public. L’accès expire automatiquement après 30 minutes.</p>
+        <p style={{ color: "#94a3b8", fontSize: 12, marginTop: 24 }}>La clé reste côté serveur. La session privée expire après 30 minutes.</p>
       </section>
     </main>
   );
