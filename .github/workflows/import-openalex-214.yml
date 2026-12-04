@@ -1,5 +1,6 @@
 name: Import 214 verified OpenAlex PDFs
 on:
+  workflow_dispatch:
   push:
     branches:
       - feat/import-openalex-214
