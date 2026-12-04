@@ -4,13 +4,38 @@ import { z } from "zod";
 import { createClient as createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
+
+const imageDataUrl = z.string()
+  .max(7_000_000)
+  .regex(/^data:image\/(png|jpeg|webp|gif);base64,/i, "Format d’image non pris en charge.");
+
+const userContent = z.union([
+  z.string().min(1).max(8000),
+  z.array(z.discriminatedUnion("type", [
+    z.object({ type: z.literal("text"), text: z.string().min(1).max(8000) }),
+    z.object({
+      type: z.literal("image_url"),
+      image_url: z.object({
+        url: imageDataUrl,
+        detail: z.enum(["auto", "low", "high"]).optional()
+      })
+    })
+  ])).min(1).max(2)
+]);
+
 const schema = z.object({
-  messages: z.array(z.object({
-    role: z.enum(["user", "assistant"]),
-    content: z.string().min(1).max(8000)
-  })).min(1).max(20),
+  messages: z.array(z.union([
+    z.object({ role: z.literal("user"), content: userContent }),
+    z.object({ role: z.literal("assistant"), content: z.string().min(1).max(8000) })
+  ])).min(1).max(20),
   conversationId: z.string().uuid().nullable().optional()
 });
+
+function messageText(content: string | Array<{ type: "text"; text: string } | { type: "image_url"; image_url: { url: string; detail?: "auto" | "low" | "high" } }>) {
+  if (typeof content === "string") return content;
+  return content.filter((part): part is { type: "text"; text: string } => part.type === "text")
+    .map(part => part.text).join(" ").trim() || "[Image jointe]";
+}
 
 export async function POST(request: NextRequest) {
   const key = process.env.OPENAI_API_KEY;
@@ -24,14 +49,14 @@ export async function POST(request: NextRequest) {
   try {
     const parsed = schema.safeParse(await request.json());
     if (!parsed.success) {
-      return NextResponse.json({ error: "Format de conversation invalide." }, { status: 400 });
+      return NextResponse.json({ error: "Conversation invalide. Joignez une image PNG, JPEG, WEBP ou GIF de 5 Mo maximum." }, { status: 400 });
     }
 
     const client = new OpenAI({ apiKey: key });
     const completion = await client.chat.completions.create({
       model: process.env.OPENAI_MODEL || "gpt-4o-mini",
       messages: [
-        { role: "system", content: "Tu es SYNORA AI, un assistant pédagogique clair, rigoureux et prudent. Réponds dans la langue de l’utilisateur. N’invente pas de sources." },
+        { role: "system", content: "Tu es SYNORA AI, un assistant pédagogique clair, rigoureux et prudent. Tu peux analyser les images envoyées : décrire leur contenu, lire les textes visibles (OCR), expliquer les graphiques, tableaux, cartes et documents. Signale toute partie illisible et n’invente jamais ce qui n’est pas visible. Réponds dans la langue de l’utilisateur. N’invente pas de sources." },
         ...parsed.data.messages
       ],
       temperature: 0.4,
@@ -41,7 +66,7 @@ export async function POST(request: NextRequest) {
     const reply = completion.choices[0]?.message?.content ?? "Je n’ai pas pu produire de réponse.";
     let conversationId: string | null = parsed.data.conversationId ?? null;
 
-    // Persist conversations only for authenticated users; anonymous AI remains usable.
+    // Persist text only: never store large image data URLs in the messages table.
     if (process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
       try {
         const supabase = await createSupabaseServerClient();
@@ -59,7 +84,8 @@ export async function POST(request: NextRequest) {
           }
 
           if (!conversationId) {
-            const firstQuestion = parsed.data.messages.find(message => message.role === "user")?.content ?? "Nouvelle conversation";
+            const firstUserMessage = parsed.data.messages.find(message => message.role === "user");
+            const firstQuestion = firstUserMessage ? messageText(firstUserMessage.content) : "Nouvelle conversation";
             const { data: conversation } = await supabase
               .from("conversations")
               .insert({ user_id: user.id, title: firstQuestion.slice(0, 90), module: "ai" })
@@ -72,7 +98,7 @@ export async function POST(request: NextRequest) {
             const latestUserMessage = [...parsed.data.messages].reverse().find(message => message.role === "user");
             if (latestUserMessage) {
               await supabase.from("messages").insert([
-                { conversation_id: conversationId, role: "user", content: latestUserMessage.content },
+                { conversation_id: conversationId, role: "user", content: messageText(latestUserMessage.content) },
                 { conversation_id: conversationId, role: "assistant", content: reply }
               ]);
             }
