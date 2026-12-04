@@ -14,7 +14,7 @@ HEADERS = {
 }
 
 def candidate(url):
-    return bool(re.search(r"\\.pdf(?:$|[?#])", str(url or "").strip(), re.I))
+    return bool(re.search(r"\.pdf(?:$|[?#])", str(url or "").strip(), re.I))
 
 def verify(row):
     url = (row.get("Lien accès ouvert") or "").strip()
