@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { AILogo } from "@/components/Logos";
+import AuthActions from "@/components/AuthActions";
 
 type Message = { role: "user" | "assistant"; content: string; image?: string };
 const starters = [
@@ -102,7 +103,7 @@ export default function AIPage() {
           <span>SYNORA <b>DIGITAL</b><small>ESPACE INTELLIGENCE ARTIFICIELLE</small></span>
         </Link>
         <div style={{ display: "flex", gap: 16, alignItems: "center" }}>
-          <Link className="back-link" href="/connexion">Mon compte</Link>
+          <AuthActions />
           <Link className="back-link" href="/">← Accueil</Link>
         </div>
       </header>
