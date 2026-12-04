@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { LibraryLogo } from "@/components/Logos";
+import AuthActions from "@/components/AuthActions";
 
 type Book = {
   id: string;
@@ -99,7 +100,7 @@ export default function LibraryPage() {
           <span className="brand-mark"><LibraryLogo size={38} /></span>
           <span>SYNORA <b>DIGITAL</b><small>BIBLIOTHÈQUE ACADÉMIQUE</small></span>
         </Link>
-        <Link className="back-link" href="/">← Accueil</Link>
+        <div style={{ display: "flex", gap: 12, alignItems: "center" }}><AuthActions /><Link className="back-link" href="/">← Accueil</Link></div>
       </header>
 
       <section className="library-banner">
