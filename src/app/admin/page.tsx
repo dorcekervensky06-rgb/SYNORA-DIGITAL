@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import AdminUsersTable from "./AdminUsersTable";
+import AuthActions from "@/components/AuthActions";
 
 export const dynamic = "force-dynamic";
 
@@ -63,7 +64,7 @@ export default async function AdminPage() {
     <main className="shell section-shell admin-shell">
       <header className="topbar">
         <Link className="brand" href="/"><span>SYNORA <b>DIGITAL</b><small>CONSOLE D’ADMINISTRATION</small></span></Link>
-        <Link className="back-link" href="/">← Plateforme</Link>
+        <div style={{ display: "flex", gap: 12, alignItems: "center" }}><AuthActions /><Link className="back-link" href="/">← Plateforme</Link></div>
       </header>
 
       <section className="admin-hero">
