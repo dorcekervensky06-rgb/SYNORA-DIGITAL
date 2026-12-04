@@ -37,7 +37,7 @@ export default async function AdminPage() {
 
   const supabase = await createClient();
   const { data: authData, error: authError } = await supabase.auth.getUser();
-  if (authError || !authData.user) redirect("/connexion");
+  if (authError || !authData.user) redirect("/connexion?next=%2Fadmin");
 
   const { data: profile } = await supabase
     .from("profiles")
