@@ -18,7 +18,7 @@ security definer
 set search_path = public, auth
 as $$
 begin
-  if auth.role() <> 'service_role' and not public.is_admin() then
+  if coalesce(auth.role(), '') <> 'service_role' and not public.is_admin() then
     raise exception 'Access denied' using errcode = '42501';
   end if;
 
@@ -53,7 +53,7 @@ security definer
 set search_path = public, auth
 as $$
 begin
-  if auth.role() <> 'service_role' and not public.is_admin() then
+  if coalesce(auth.role(), '') <> 'service_role' and not public.is_admin() then
     raise exception 'Access denied' using errcode = '42501';
   end if;
 
@@ -88,7 +88,7 @@ set search_path = public
 as $$
 begin
   if new.role is distinct from old.role
-     and auth.role() <> 'service_role'
+     and coalesce(auth.role(), '') <> 'service_role'
      and not public.is_admin() then
     raise exception 'Only an administrator can change a profile role'
       using errcode = '42501';
