@@ -47,7 +47,7 @@ const HTML_ENTITIES = {
   euro: "€", pound: "£", yen: "¥", cent: "¢", deg: "°",
   plusmn: "±", times: "×", divide: "÷", micro: "µ", para: "¶", sect: "§"
 };
-const decode = (value) => value.replace(/&(#x[0-9a-f]+|#\\d+|[a-z][a-z0-9]+);/gi, (entity, code) => {
+const decode = (value) => value.replace(/&(#x[0-9a-f]+|#\d+|[a-z][a-z0-9]+);/gi, (entity, code) => {
   if (code[0] === "#") {
     const point = code[1]?.toLowerCase() === "x"
       ? Number.parseInt(code.slice(2), 16)
