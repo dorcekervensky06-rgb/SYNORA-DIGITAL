@@ -36,7 +36,7 @@ const HTML_ENTITIES: Record<string, string> = {
 };
 
 function decodeHtml(value: string) {
-  return value.replace(/&(#x[0-9a-f]+|#\d+|[a-z][a-z0-9]+);/g, (entity, code) => {
+  return value.replace(/&(#x[0-9a-f]+|#\d+|[a-z][a-z0-9]+);/gi, (entity, code) => {
     if (code[0] === "#") {
       const point = code[1]?.toLowerCase() === "x"
         ? Number.parseInt(code.slice(2), 16)
