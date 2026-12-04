@@ -17,12 +17,15 @@ jobs:
       - run: pip install requests openpyxl
       - name: Collecte OpenAlex
         run: python scripts/collecter_livres_recents_openalex.py
+      - name: Vérification technique des liens PDF OpenAlex
+        run: python scripts/verifier_liens_pdf_openalex.py
       - uses: actions/upload-artifact@v4
         with:
           name: SYNORA-OpenAlex-audit
           path: |
             SYNORA_livres_recents_open_access.xlsx
             SYNORA_OpenAlex_audit.csv
+            SYNORA_OpenAlex_PDF_verification.csv
   gutenberg:
     runs-on: ubuntu-latest
     timeout-minutes: 35
