@@ -28,6 +28,7 @@ const topics = [
   "Sociologie", "Science politique", "Philosophie", "Histoire", "Géographie",
   "Anthropologie", "Psychologie", "Économie", "Droit", "Relations internationales",
   "Développement", "Éducation", "Management", "Santé publique", "Médecine",
+  "Anatomie", "Pharmacologie", "Soins infirmiers", "Pédiatrie", "Épidémiologie",
   "Sciences naturelles", "Mathématiques", "Statistiques", "Informatique",
   "Intelligence artificielle", "Environnement", "Agriculture", "Urbanisme",
   "Littérature", "Linguistique", "Arts", "Culture", "Communication",
@@ -208,6 +209,10 @@ export default function LibraryPage() {
           <a href="https://hal.science/" target="_blank" rel="noopener noreferrer">
             <b>HAL</b>
             <span>Archive ouverte de publications et travaux de recherche.</span>
+          </a>
+          <a href="https://www.ncbi.nlm.nih.gov/books/" target="_blank" rel="noopener noreferrer">
+            <b>NCBI Bookshelf · SYNORA MÉDECINE</b>
+            <span>Ouvrages et références en médecine, santé, sciences biomédicales et soins. Les PDF directs ne sont affichés qu’après vérification technique.</span>
           </a>
           <a href="https://www.oapen.org/" target="_blank" rel="noopener noreferrer">
             <b>OAPEN</b>

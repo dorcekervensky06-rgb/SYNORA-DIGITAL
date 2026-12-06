@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "catalog:import": "node scripts/import-open-access-catalogs.mjs"
+    "catalog:import": "node scripts/import-open-access-catalogs.mjs",
+    "catalog:medical": "node scripts/import-ncbi-bookshelf.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.6.1",
