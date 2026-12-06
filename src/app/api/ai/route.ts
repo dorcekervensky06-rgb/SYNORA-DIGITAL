@@ -23,12 +23,16 @@ const userContent = z.union([
   ])).min(1).max(2)
 ]);
 
+const analysisModes = ["general", "complex", "research", "project", "data"] as const;
+type AnalysisMode = typeof analysisModes[number];
+
 const schema = z.object({
   messages: z.array(z.union([
     z.object({ role: z.literal("user"), content: userContent }),
     z.object({ role: z.literal("assistant"), content: z.string().min(1).max(8000) })
   ])).min(1).max(20),
-  conversationId: z.string().uuid().nullable().optional()
+  conversationId: z.string().uuid().nullable().optional(),
+  mode: z.enum(analysisModes).default("general")
 }).refine(data => data.messages.reduce((count, message) =>
   count + (message.role === "user" && Array.isArray(message.content)
     ? message.content.filter(part => part.type === "image_url").length
@@ -39,6 +43,14 @@ function messageText(content: string | Array<{ type: "text"; text: string } | { 
   return content.filter((part): part is { type: "text"; text: string } => part.type === "text")
     .map(part => part.text).join(" ").trim() || "[Image jointe]";
 }
+
+const MODE_INSTRUCTIONS: Record<AnalysisMode, string> = {
+  general: "Réponds directement à la demande, avec pédagogie, précision et un niveau de détail adapté.",
+  complex: `Tu es en mode résolution de problèmes complexes et pluridisciplinaires. Décompose le problème sans prétendre disposer de données absentes. Quand c'est pertinent, structure la réponse ainsi : 1) reformulation et périmètre du problème, 2) diagnostic, 3) causes immédiates et structurelles à distinguer des hypothèses, 4) acteurs et contraintes, 5) données manquantes et moyens de les collecter, 6) plusieurs options avec avantages, limites et risques, 7) solution recommandée et justification, 8) plan d'action séquencé, 9) indicateurs de suivi et critères d'évaluation. Adapte cette structure à la demande au lieu de remplir mécaniquement chaque rubrique. Ne révèle pas de raisonnement interne privé : présente uniquement les conclusions, les éléments vérifiables et une justification synthétique.`,
+  research: `Tu es en mode recherche et analyse scientifique. Aide à formuler une problématique, des questions de recherche, des hypothèses, un cadre conceptuel, une méthodologie, un échantillonnage, des outils de collecte et un plan d'analyse. Distingue faits établis, interprétations et hypothèses. N'invente jamais de références, d'auteurs, de citations, de DOI, de statistiques ou de résultats. Si les sources ne sont pas fournies et que tu ne peux pas les vérifier, dis-le clairement et propose des mots-clés ou une stratégie documentaire.`,
+  project: `Tu es en mode conception et gestion de projet. Selon le besoin, construis une théorie du changement ou un cadre logique, objectifs SMART, résultats, activités, livrables, responsabilités, calendrier, ressources, budget estimatif avec hypothèses explicites, risques et mesures d'atténuation, indicateurs, moyens de vérification et dispositif de suivi-évaluation. Ne présente jamais un budget estimatif comme un devis confirmé.`,
+  data: `Tu es en mode analyse de données. Commence par identifier les données réellement disponibles, les variables, unités, période, population et limites. Explique les traitements nécessaires, contrôles de qualité, statistiques adaptées et interprétation. Ne fabrique aucune valeur, aucun tableau de résultats ni conclusion empirique. Si le fichier ou les données ne sont pas joints, demande-les ou fournis une méthode reproductible et un exemple clairement fictif.`
+};
 
 export async function POST(request: NextRequest) {
   const key = process.env.OPENAI_API_KEY;
@@ -55,6 +67,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Conversation invalide. Joignez une seule image PNG, JPEG, WEBP ou GIF de 3 Mo maximum." }, { status: 400 });
     }
 
+    const { mode } = parsed.data;
     const containsImage = parsed.data.messages.some(message =>
       message.role === "user" && Array.isArray(message.content) &&
       message.content.some(part => part.type === "image_url")
@@ -65,11 +78,14 @@ export async function POST(request: NextRequest) {
         ? (process.env.OPENAI_VISION_MODEL || "gpt-4o-mini")
         : (process.env.OPENAI_MODEL || "gpt-4o-mini"),
       messages: [
-        { role: "system", content: "Tu es SYNORA AI, un assistant pédagogique clair, rigoureux et prudent. Tu peux analyser les images envoyées : décrire leur contenu, lire les textes visibles (OCR), expliquer les graphiques, tableaux, cartes et documents. Signale toute partie illisible et n’invente jamais ce qui n’est pas visible. Réponds dans la langue de l’utilisateur. N’invente pas de sources." },
+        {
+          role: "system",
+          content: `Tu es SYNORA AI, un assistant pédagogique, analytique et prudent. Réponds dans la langue de l’utilisateur. Sois rigoureux, explicite sur les incertitudes et distingue les faits des hypothèses. N'invente jamais de sources, de données, de citations ou de résultats. Ne prétends pas avoir consulté Internet, une base de données ou un fichier qui ne t'a pas été fourni. Pour les images, décris uniquement ce qui est visible, lis les textes visibles (OCR), explique les graphiques, tableaux, cartes et documents, et signale les éléments illisibles. Pour toute décision à enjeu, expose les limites et les vérifications nécessaires.\n\nMODE ACTIF : ${mode}.\n${MODE_INSTRUCTIONS[mode]}`
+        },
         ...parsed.data.messages
       ],
-      temperature: 0.4,
-      max_tokens: 1200
+      temperature: 0.3,
+      max_tokens: 1800
     });
 
     const reply = completion.choices[0]?.message?.content ?? "Je n’ai pas pu produire de réponse.";
@@ -118,7 +134,7 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    return NextResponse.json({ reply, conversationId });
+    return NextResponse.json({ reply, conversationId, mode });
   } catch {
     return NextResponse.json(
       { error: "Le service IA a rencontré une erreur. Réessayez plus tard." },

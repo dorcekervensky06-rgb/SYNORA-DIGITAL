@@ -6,6 +6,16 @@ import { AILogo } from "@/components/Logos";
 import AuthActions from "@/components/AuthActions";
 
 type Message = { role: "user" | "assistant"; content: string; image?: string };
+type AnalysisMode = "general" | "complex" | "research" | "project" | "data";
+
+const modes: { value: AnalysisMode; label: string; description: string }[] = [
+  { value: "general", label: "Général", description: "Questions et explications courantes" },
+  { value: "complex", label: "Problèmes complexes", description: "Diagnostic, options, risques et plan d’action" },
+  { value: "research", label: "Recherche scientifique", description: "Problématique, méthode et analyse scientifique" },
+  { value: "project", label: "Gestion de projet", description: "Objectifs, activités, budget et suivi-évaluation" },
+  { value: "data", label: "Analyse de données", description: "Variables, qualité, statistiques et interprétation" }
+];
+
 const starters = [
   "Explique-moi un concept de sociologie",
   "Aide-moi à structurer un travail de recherche",
@@ -32,6 +42,7 @@ export default function AIPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [conversationId, setConversationId] = useState<string | null>(null);
+  const [mode, setMode] = useState<AnalysisMode>("general");
 
   async function chooseImage(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -82,7 +93,7 @@ export default function AIPage() {
       const response = await fetch("/api/ai", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: apiMessages, conversationId })
+        body: JSON.stringify({ messages: apiMessages, conversationId, mode })
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Erreur de l’assistant.");
@@ -94,6 +105,8 @@ export default function AIPage() {
       setLoading(false);
     }
   }
+
+  const selectedMode = modes.find(item => item.value === mode) ?? modes[0];
 
   return (
     <main className="shell section-shell ai-shell">
@@ -124,7 +137,7 @@ export default function AIPage() {
             <div className="chat-welcome">
               <AILogo size={64} />
               <h2>Que souhaitez-vous comprendre aujourd’hui ?</h2>
-              <p>Posez une question ou joignez une image à analyser.</p>
+              <p>Choisissez un mode de travail, posez une question ou joignez une image à analyser.</p>
               <div className="starter-grid">
                 {starters.map(starter => <button type="button" key={starter} onClick={() => send(undefined, starter)}>{starter} ↗</button>)}
               </div>
@@ -147,6 +160,20 @@ export default function AIPage() {
             <button type="button" onClick={() => { setImage(null); setImageName(""); }} aria-label="Retirer l’image">Retirer</button>
           </div>
         )}
+
+        <div style={{ display: "grid", gap: 5, padding: "10px 14px 4px" }}>
+          <label htmlFor="synora-ai-mode" style={{ fontSize: 12, fontWeight: 700 }}>MODE DE TRAVAIL</label>
+          <select
+            id="synora-ai-mode"
+            value={mode}
+            onChange={event => setMode(event.target.value as AnalysisMode)}
+            disabled={loading}
+            style={{ width: "100%", minHeight: 42, borderRadius: 10, padding: "8px 12px", border: "1px solid var(--line, #d8dce5)", background: "var(--surface, #fff)", color: "inherit" }}
+          >
+            {modes.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
+          </select>
+          <small style={{ opacity: 0.75 }}>{selectedMode.description}</small>
+        </div>
 
         <form className="chat-form" onSubmit={send}>
           <label htmlFor="synora-image-upload" style={{ cursor: "pointer", display: "inline-flex", alignItems: "center", padding: "0 12px", whiteSpace: "nowrap" }}>＋ Image</label>
