@@ -207,7 +207,7 @@ export async function GET(request: NextRequest) {
           { count: "exact" }
         )
         .eq("is_published", true)
-        .in("source_name", ["Les Classiques des sciences sociales", "DOAB", "OpenAlex"])
+        .in("source_name", ["Les Classiques des sciences sociales", "DOAB", "OpenAlex", "NCBI Bookshelf"])
         .not("access_url", "is", null)
         .neq("access_url", "")
         .order("title", { ascending: true })
@@ -275,7 +275,7 @@ export async function GET(request: NextRequest) {
     }).slice(0, 100);
 
     if (!url || !anonKey) {
-      return NextResponse.json({ books, total: books.length, sources: ["Les Classiques des sciences sociales · PDF directs vérifiés", "DOAB · PDF directs vérifiés"] });
+      return NextResponse.json({ books, total: books.length, sources: ["Les Classiques des sciences sociales · PDF directs vérifiés", "DOAB · PDF directs vérifiés", "NCBI Bookshelf · PDF directs vérifiés"] });
     }
 
     return NextResponse.json({
