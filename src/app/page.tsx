@@ -5,7 +5,7 @@ import AuthActions from "@/components/AuthActions";
 const modules = [
   { title: "SYNORA Bibliothèque", description: "Recherchez des livres, des articles scientifiques, des mémoires et des ressources documentaires.", href: "/bibliotheque", kind: "library", action: "Accéder à la bibliothèque", points: ["Recherche documentaire", "Ressources et notices", "Favoris et lecture"] },
   { title: "SYNORA AI", description: "Un assistant intelligent pour comprendre, analyser et avancer dans vos travaux académiques.", href: "/ai", kind: "ai", action: "Discuter avec SYNORA AI", points: ["Assistant conversationnel", "Aide à la recherche", "Compréhension et synthèse"] },
-  { title: "TCHALA UEH", description: "Consultez les anciens examens des entités et départements de l’Université d’État d’Haïti.", href: "/tchala-ueh", kind: "tchala", action: "Consulter les anciens examens", points: ["Toutes les entités répertoriées", "Départements et matières", "Archives d’examens passés"] }
+  { title: "TCHALA UEH", description: "Consultez les anciens examens des entités et départements de l’Université d’État d’Haïti.", href: "/tchala-ueh", kind: "tchala", action: "Consulter les anciens examens", points: ["Toutes les entités répertoriées", "Départements et matières", "Archives d’examens passés"] },\n  { title: "EXAMEN BACCALAURÉAT", description: "Retrouvez les anciens sujets du baccalauréat haïtien classés par année, matière, série et session.", href: "/baccalaureat", kind: "bac", action: "Consulter les examens", points: ["Archives 2020–2026", "Recherche par matière et série", "Examens officiels et corrections disponibles"] }
 ];
 
 export default function HomePage() {
@@ -23,7 +23,7 @@ export default function HomePage() {
         <Link className="active" href="/">Accueil</Link>
         <Link href="/bibliotheque">SYNORA Bibliothèque</Link>
         <Link href="/ai">SYNORA AI</Link>
-        <Link href="/tchala-ueh">TCHALA UEH</Link>
+        <Link href="/tchala-ueh">TCHALA UEH</Link>\n        <Link href="/baccalaureat">EXAMEN BACCALAURÉAT</Link>
         <span aria-disabled="true">Mes documents <small>Bientôt</small></span>
         <span aria-disabled="true">Mon espace <small>Bientôt</small></span>
         <Link href="/a-propos">À propos</Link>
@@ -53,7 +53,7 @@ export default function HomePage() {
       <section className="modules" aria-label="Modules SYNORA">
         {modules.map(m => (
           <Link className={`module ${m.kind}-module redesigned-module`} href={m.href} key={m.href}>
-            <div className="module-topline"><span className="module-logo"><span className="module-emblem">{m.kind === "library" ? <LibraryLogo size={74}/> : m.kind === "ai" ? <AILogo size={74}/> : <span className="tchala-home-icon">UEH</span>}</span></span><span className="module-kicker">{m.kind === "library" ? "CENTRE DE DOCUMENTATION" : m.kind === "ai" ? "ASSISTANT INTELLIGENT" : "ARCHIVES D’EXAMENS"}</span></div>
+            <div className="module-topline"><span className="module-logo"><span className="module-emblem">{m.kind === "library" ? <LibraryLogo size={74}/> : m.kind === "ai" ? <AILogo size={74}/> : m.kind === "tchala" ? <span className="tchala-home-icon">UEH</span> : <span className="tchala-home-icon">BAC</span>}</span></span><span className="module-kicker">{m.kind === "library" ? "CENTRE DE DOCUMENTATION" : m.kind === "ai" ? "ASSISTANT INTELLIGENT" : m.kind === "tchala" ? "ARCHIVES UEH" : "ARCHIVES DU BACCALAURÉAT"}</span></div>
             <h2>{m.title}</h2><p>{m.description}</p>
             <ul>{m.points.map(point => <li key={point}><span>✓</span>{point}</li>)}</ul>
             <span className="arrow">{m.action} <b>↗</b></span>
