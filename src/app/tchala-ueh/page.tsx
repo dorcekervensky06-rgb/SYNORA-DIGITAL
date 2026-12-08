@@ -68,13 +68,13 @@ export default function TchalaUEHPage() {
       <header className="topbar">
         <Link className="brand" href="/">
           <span className="brand-mark"><LibraryLogo size={38} /></span>
-          <span>SYNORA <b>DIGITAL</b><small>TCHALA UEH · ARCHIVES D’EXAMENS</small></span>
+          <span>SYNORA <b>DIGITAL</b><small>SYNORA SYNORA TCHALA · ARCHIVES D’EXAMENS</small></span>
         </Link>
         <div style={{ display: "flex", gap: 12, alignItems: "center" }}><AuthActions /><Link className="back-link" href="/">← Accueil</Link></div>
       </header>
 
       <section className="tchala-hero">
-        <p className="eyebrow">SYNORA · TCHALA UEH</p>
+        <p className="eyebrow">SYNORA · SYNORA TCHALA</p>
         <h1>Retrouvez les <em>examens passés.</em></h1>
         <p>Choisissez une entité, puis le département ou la filière lorsqu’il y en a un, et enfin la matière pour consulter les anciens sujets disponibles.</p>
         <div className="tchala-rule">ENTITÉ <span>›</span> DÉPARTEMENT / FILIÈRE <span>›</span> MATIÈRE <span>›</span> ANCIENS EXAMENS</div>
@@ -139,7 +139,7 @@ export default function TchalaUEHPage() {
         </section>
       )}
 
-      <p className="tchala-footnote">TCHALA UEH est un catalogue d’anciens examens uniquement. Aucun cours ni leçon n’est proposé. Les sigles des entités sont conservés tels qu’ils ont été transmis; certaines dénominations restent à confirmer.</p>
+      <p className="tchala-footnote">SYNORA TCHALA est un catalogue d’anciens examens uniquement. Aucun cours ni leçon n’est proposé. Les sigles des entités sont conservés tels qu’ils ont été transmis; certaines dénominations restent à confirmer.</p>
     </main>
   );
 }
