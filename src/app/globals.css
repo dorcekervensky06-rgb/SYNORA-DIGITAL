@@ -76,3 +76,40 @@
 .admin-back{display:inline-flex;margin-top:12px;padding:11px 15px;border-radius:9px;background:#174d8b;font-size:12px;font-weight:700}
 @media(max-width:760px){.admin-hero{align-items:flex-start;flex-direction:column;padding:28px 22px}.admin-identity{width:100%}.admin-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-panel{padding:16px}.admin-section-heading{align-items:flex-start;flex-direction:column}}
 @media(max-width:420px){.admin-metrics{grid-template-columns:1fr 1fr;gap:8px}.admin-metric{padding:13px}.admin-metric strong{font-size:26px}.admin-metric span{font-size:9px}.admin-hero h1{font-size:38px}}
+
+
+/* TCHALA UEH — catalogue d'anciens examens */
+.tchala-shell{max-width:1120px}
+.tchala-hero{margin:28px 0 22px;padding:42px 38px;border:1px solid #315b8c;border-radius:22px;background:radial-gradient(ellipse at 82% 35%,#1c4776 0,#102b50 38%,#0c1d39 80%)}
+.tchala-hero h1{font-size:clamp(36px,5vw,58px);line-height:1.08;margin:12px 0}
+.tchala-hero h1 em{font-family:Georgia,serif;font-weight:400;color:var(--gold)}
+.tchala-hero>p:not(.eyebrow){max-width:720px;color:var(--muted);font-size:14px;line-height:1.8}
+.tchala-rule{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin-top:22px;color:#d7c18e;font-size:10px;font-weight:800;letter-spacing:.08em}
+.tchala-rule span{color:#8298b6}
+.tchala-panel{margin:18px 0;padding:24px;border:1px solid var(--line);border-radius:18px;background:#0e1d37}
+.tchala-heading{display:flex;justify-content:space-between;align-items:end;gap:12px;margin-bottom:17px}
+.tchala-heading h2,.tchala-archive h2{font-size:21px;margin:7px 0 0}
+.tchala-entities{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
+.tchala-choice,.tchala-option,.tchala-subject{font:inherit;text-align:left;color:#e8eff8;background:#102541;border:1px solid #345071;border-radius:12px;cursor:pointer;transition:.15s}
+.tchala-choice{display:flex;flex-direction:column;gap:7px;padding:15px}
+.tchala-choice strong{font-size:15px}
+.tchala-choice span{font-size:10px;color:#aebfd5}
+.tchala-choice:hover,.tchala-option:hover,.tchala-subject:hover,.tchala-choice.selected,.tchala-option.selected,.tchala-subject.selected{border-color:var(--gold);background:#19375b}
+.tchala-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tchala-option{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px;font-size:12px}
+.tchala-option span{color:var(--gold);font-size:19px}
+.tchala-subject-area{margin-top:24px;padding-top:20px;border-top:1px solid #29415f}
+.tchala-subjects{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tchala-subject{display:flex;flex-direction:column;gap:9px;padding:14px}
+.tchala-subject span{font-size:13px;font-weight:700}
+.tchala-subject b{font-size:10px;color:#e4bd60}
+.tchala-reset{border:1px solid #45668c;border-radius:8px;background:#142d4e;color:#dce8f8;padding:8px 11px;font-size:11px;cursor:pointer}
+.tchala-empty{margin-top:17px;padding:28px 18px;text-align:center;border:1px dashed #456080;border-radius:13px;background:#0a192d}
+.tchala-empty>span{display:block;color:var(--gold);font-size:30px;margin-bottom:9px}
+.tchala-empty strong{font-size:13px}
+.tchala-empty p,.tchala-footnote{color:var(--muted);font-size:11px;line-height:1.7}
+.tchala-footnote{margin:20px 2px}
+.tchala-home-icon{display:grid;place-items:center;width:74px;height:74px;border:1px solid #d9b65e66;border-radius:18px;background:#102744;color:#f0d18a;font-size:21px;font-weight:900;letter-spacing:.08em}
+.tchala-module{background:linear-gradient(140deg,#173b5c,#0c1b35);border-color:#55718c}
+.tchala-module .module-emblem{background:#0b2037;border-color:#d9b65e66}
+@media(max-width:700px){.tchala-hero{padding:30px 22px}.tchala-panel{padding:17px}.tchala-entities{grid-template-columns:repeat(2,minmax(0,1fr))}.tchala-options,.tchala-subjects{grid-template-columns:1fr}.tchala-heading{align-items:flex-start;flex-direction:column}}
