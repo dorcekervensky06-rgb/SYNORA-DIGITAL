@@ -60,12 +60,12 @@ export default function BaccalaureatPage() {
         <Link href="/bibliotheque">SYNORA Bibliothèque</Link>
         <Link href="/ai">SYNORA AI</Link>
         <Link href="/tchala-ueh">TCHALA UEH</Link>
-        <Link className="active" href="/baccalaureat">EXAMEN BACCALAURÉAT</Link>
+        <Link className="active" href="/baccalaureat">SYNORA BACCALAURÉAT</Link>
       </nav>
 
       <section className="bac-hero">
         <p className="eyebrow">ARCHIVES SCOLAIRES · HAÏTI</p>
-        <h1>EXAMEN <em>BACCALAURÉAT</em></h1>
+        <h1>SYNORA <em>BACCALAURÉAT</em></h1>
         <p>Retrouvez les anciens sujets du baccalauréat haïtien et consultez les documents disponibles selon l'année, la matière, la série et la session.</p>
         <div className="bac-hero-tags"><span>2020–2026</span><span>Examens passés</span><span>Corrections disponibles, le cas échéant</span></div>
       </section>
