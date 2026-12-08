@@ -113,3 +113,38 @@
 .tchala-module{background:linear-gradient(140deg,#173b5c,#0c1b35);border-color:#55718c}
 .tchala-module .module-emblem{background:#0b2037;border-color:#d9b65e66}
 @media(max-width:700px){.tchala-hero{padding:30px 22px}.tchala-panel{padding:17px}.tchala-entities{grid-template-columns:repeat(2,minmax(0,1fr))}.tchala-options,.tchala-subjects{grid-template-columns:1fr}.tchala-heading{align-items:flex-start;flex-direction:column}}
+
+
+/* SYNORA Baccalauréat catalog */
+.bac-shell{max-width:1180px}
+.bac-hero{margin:38px 0 28px;padding:42px;border:1px solid var(--line);border-radius:24px;background:linear-gradient(125deg,#122b50 0%,#0c1a33 58%,#172b4b 100%);box-shadow:0 20px 60px #0003}
+.bac-hero h1{font-size:clamp(30px,5vw,52px);line-height:1.08;margin:10px 0 14px;letter-spacing:-.04em}
+.bac-hero h1 em{color:var(--gold);font-style:normal}
+.bac-hero>p:not(.eyebrow){max-width:720px;color:var(--muted);font-size:16px;line-height:1.7}
+.bac-hero-tags{display:flex;flex-wrap:wrap;gap:9px;margin-top:24px}
+.bac-hero-tags span,.bac-doc-type{border:1px solid #45618a;background:#10294b;color:#e8d39a;border-radius:999px;padding:7px 12px;font-size:11px}
+.bac-search-panel,.bac-results,.bac-note{border:1px solid var(--line);border-radius:20px;background:#0d1c35;padding:25px;margin:22px 0}
+.bac-panel-heading,.bac-results-heading{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:20px}
+.bac-panel-heading h2,.bac-results-heading h2{font-size:23px;margin:5px 0}
+.bac-reset{border:1px solid #45618a;background:#142b4a;color:var(--text);border-radius:10px;padding:10px 14px;cursor:pointer}
+.bac-query{display:flex;align-items:center;gap:12px;border:1px solid #365276;background:#08162b;border-radius:12px;padding:0 14px;margin-bottom:18px}
+.bac-query span{font-size:25px;color:var(--gold)}
+.bac-query input{width:100%;min-width:0;background:transparent;border:0;outline:0;color:var(--text);padding:15px 0}
+.bac-filters{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.bac-filters label{display:flex;flex-direction:column;gap:8px;color:#d8e2f2;font-size:12px;font-weight:650}
+.bac-filters select{width:100%;min-width:0;background:#08162b;color:var(--text);border:1px solid #365276;border-radius:10px;padding:12px 9px;font-size:12px}
+.bac-results-heading>span{color:var(--muted);font-size:13px}
+.bac-empty{border:1px dashed #45618a;border-radius:16px;text-align:center;padding:48px 20px;margin-top:12px;background:#0a172b}
+.bac-empty-icon{font-size:34px;color:var(--gold)}
+.bac-empty h3{font-size:18px;margin:14px 0 8px}
+.bac-empty p{max-width:560px;margin:auto;color:var(--muted);font-size:13px;line-height:1.7}
+.bac-document-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.bac-document{border:1px solid var(--line);background:#10213d;border-radius:15px;padding:18px}
+.bac-document h3{font-size:16px;margin:18px 0 8px}
+.bac-document p,.bac-document small{color:var(--muted);font-size:12px}
+.bac-document a{display:inline-block;margin-top:18px;color:var(--gold);font-size:13px;font-weight:700}
+.bac-note b{color:var(--gold)}
+.bac-note p{color:var(--muted);font-size:13px;line-height:1.7;margin-bottom:0}
+.bac-module .module-emblem{font-size:22px}
+@media(max-width:900px){.bac-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.bac-document-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.bac-hero{padding:26px 20px;margin-top:24px}.bac-search-panel,.bac-results,.bac-note{padding:18px}.bac-filters,.bac-document-grid{grid-template-columns:1fr}.bac-panel-heading,.bac-results-heading{align-items:flex-start}.bac-hero h1{font-size:34px}}
