@@ -69,7 +69,7 @@ function normalize(value: string) {
   return cleanText(value).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 }
 
-async function isVerifiedPdf(value: string): Promise<boolean> {
+async function isVerifiedPdf(value: string, recordedPdfSignature = false): Promise<boolean> {
   try {
     const url = new URL(value);
     if (url.protocol !== "https:") return false;
@@ -79,7 +79,14 @@ async function isVerifiedPdf(value: string): Promise<boolean> {
       headers: { "User-Agent": "SYNORA-Digital/1.0" },
       next: { revalidate: 3600 }
     });
-    return response.ok && (response.headers.get("content-type") ?? "").toLowerCase().includes("application/pdf");
+    if (!response.ok) return false;
+
+    const contentType = (response.headers.get("content-type") ?? "").toLowerCase();
+    if (contentType.includes("application/pdf")) return true;
+
+    // Some verified repositories serve PDFs as application/octet-stream.
+    // Accept that header only when ingestion previously checked the PDF signature.
+    return recordedPdfSignature && contentType.includes("application/octet-stream");
   } catch {
     return false;
   }
@@ -266,16 +273,24 @@ export async function GET(request: NextRequest) {
     // Les PDF directs sont revérifiés; les notices sans PDF restent visibles
     // avec un statut bibliographique explicite dans l'interface.
     const verifiedInternalBooks = await Promise.all(internalBooks.map(async (book) => {
-      const valid = Boolean(book.access_url && await isVerifiedPdf(book.access_url));
+      const recordedPdfSignature = /PDF signature confirmed by automated check/i.test(book.rights_note ?? "");
+      const valid = Boolean(book.access_url && await isVerifiedPdf(book.access_url, recordedPdfSignature));
+      const title = cleanText(book.title) || "Titre non renseigné";
+      const sourceName = cleanText(book.source_name);
+      const authors = Array.isArray(book.authors) ? book.authors.map(cleanText).filter(Boolean) : [];
       return {
         ...book,
-        title: cleanText(book.title) || "Titre non renseigné",
+        title,
         subtitle: cleanText(book.subtitle),
-        authors: Array.isArray(book.authors) ? book.authors.map(cleanText).filter(Boolean) : [],
+        // Older Classiques imports sometimes copied the whole page title into
+        // the author field. Do not display that duplicate as a false author.
+        authors: sourceName === "Les Classiques des sciences sociales"
+          ? authors.filter((author) => normalize(author) !== normalize(title))
+          : authors,
         publisher: cleanText(book.publisher),
         description: cleanText(book.description),
         subjects: Array.isArray(book.subjects) ? book.subjects.map(cleanText).filter(Boolean) : [],
-        source_name: cleanText(book.source_name),
+        source_name: sourceName,
         rights_note: cleanText(book.rights_note),
         access_url: valid ? book.access_url : ""
       };
