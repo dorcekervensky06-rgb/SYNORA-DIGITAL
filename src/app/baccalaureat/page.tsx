@@ -25,14 +25,12 @@ function getSeriesForResource(resource: {
   source_verification_status: string | null;
 }): string[] {
   const sourceStatus = resource.source_verification_status ?? "";
-  // Les 129 liens ExamHaiti doivent être accessibles depuis chacune des quatre séries.
   if (sourceStatus.toLowerCase().includes("examhaiti")) return seriesOptions;
 
-  const raw = (resource.series_raw ?? "").toUpperCase();
-  const matched = seriesOptions.filter((series) =>
-    new RegExp(`(^|[^A-Z])${series}([^A-Z]|$)`).test(raw.replace(/[,/_-]+/g, " "))
+  const raw = (resource.series_raw ?? "").toUpperCase().replace(/[,/_-]+/g, " ");
+  return seriesOptions.filter((series) =>
+    new RegExp(`(^|[^A-Z])${series}([^A-Z]|$)`).test(raw)
   );
-  return matched;
 }
 
 export default function BaccalaureatPage() {
@@ -90,6 +88,16 @@ export default function BaccalaureatPage() {
     [...new Set(resources.map((resource) => resource.type))].sort(),
   [resources]);
 
+  const stats = useMemo(() => ({
+    total: resources.length,
+    bySeries: seriesOptions.map((series) => ({
+      series,
+      count: resources.filter((resource) => resource.series.includes(series)).length,
+    })),
+    subjects: new Set(resources.map((resource) => resource.subject).filter(Boolean)).size,
+    years: new Set(resources.map((resource) => resource.year).filter((value) => value !== "Année non précisée")).size,
+  }), [resources]);
+
   const filtered = useMemo(() => resources.filter((resource) =>
     (!year || resource.year === year) &&
     (!seriesValue || resource.series.includes(seriesValue)) &&
@@ -124,6 +132,16 @@ export default function BaccalaureatPage() {
         <h1>SYNORA <em>BACCALAURÉAT</em></h1>
         <p>Retrouvez les anciens examens NS4 selon la série, l’année et le type de document.</p>
         <div className="bac-hero-tags"><span>Archives NS4</span><span>Examens passés</span><span>Accès aux sources</span></div>
+      </section>
+
+      <section className="bac-results" aria-label="Statistiques du catalogue">
+        <div className="bac-results-heading"><div><p className="eyebrow">APERÇU DU CATALOGUE</p><h2>Statistiques des documents publiés</h2></div></div>
+        <div className="bac-document-grid">
+          <article className="bac-document"><span className="bac-doc-type">Total</span><h3>{loading ? "…" : stats.total}</h3><p>Document(s) accessible(s)</p></article>
+          <article className="bac-document"><span className="bac-doc-type">Années</span><h3>{loading ? "…" : stats.years}</h3><p>Années représentées</p></article>
+          <article className="bac-document"><span className="bac-doc-type">Matières</span><h3>{loading ? "…" : stats.subjects}</h3><p>Matières représentées</p></article>
+          {stats.bySeries.map((item) => <article className="bac-document" key={item.series}><span className="bac-doc-type">Série</span><h3>{loading ? "…" : item.count}</h3><p>{item.series}</p></article>)}
+        </div>
       </section>
 
       <section className="bac-search-panel">
