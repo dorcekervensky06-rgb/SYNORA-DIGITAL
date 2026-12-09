@@ -44,7 +44,7 @@ function tagValues(xml, localName) {
   return [...xml.matchAll(re)].map((m) => decodeXml(m[1].replace(/<[^>]+>/g, " ").trim())).filter(Boolean);
 }
 function clean(value = "") {
-  return value.replace(/\\s+/g, " ").trim();
+  return value.replace(/\s+/g, " ").trim();
 }
 function stableId(value) {
   const hex = createHash("sha256").update(value).digest("hex").slice(0, 32).split("");
@@ -69,19 +69,36 @@ async function verifyPdf(url) {
       signal: AbortSignal.timeout(20000),
       redirect: "follow"
     });
-    if (!(response.ok || response.status === 206)) {
+    if (!(response.ok || response.status === 206) || !response.body) {
       await response.body?.cancel();
       return false;
     }
-    const bytes = new Uint8Array(await response.arrayBuffer());
-    return new TextDecoder().decode(bytes.slice(0, 5)) === "%PDF-";
+    const reader = response.body.getReader();
+    const chunks = [];
+    let size = 0;
+    while (size < 5) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      chunks.push(value);
+      size += value.length;
+    }
+    await reader.cancel();
+    const first = new Uint8Array(Math.min(size, 5));
+    let offset = 0;
+    for (const chunk of chunks) {
+      const take = Math.min(chunk.length, first.length - offset);
+      first.set(chunk.slice(0, take), offset);
+      offset += take;
+      if (offset >= first.length) break;
+    }
+    return new TextDecoder().decode(first) === "%PDF-";
   } catch {
     return false;
   }
 }
 function parseRecord(xml) {
-  const header = xml.match(/<header\b[^>]*>([\\s\\S]*?)<\\/header>/i)?.[1] || "";
-  const metadata = xml.match(/<metadata\\b[^>]*>([\\s\\S]*?)<\\/metadata>/i)?.[1] || "";
+  const header = xml.match(/<header\b[^>]*>([\s\S]*?)<\/header>/i)?.[1] || "";
+  const metadata = xml.match(/<metadata\b[^>]*>([\s\S]*?)<\/metadata>/i)?.[1] || "";
   if (!metadata || /<header[^>]*status=["']deleted["']/.test(xml)) return null;
 
   const titles = tagValues(metadata, "title");
@@ -102,14 +119,14 @@ function parseRecord(xml) {
   if (!isMonograph) return null;
   const isPublicDomain = rights.some((v) => /domaine public|public domain/i.test(v));
   if (!isPublicDomain) return null;
-  if (!formats.some((v) => /application\\/pdf|pdf/i.test(v))) return null;
+  if (!formats.some((v) => /application\/pdf|pdf/i.test(v))) return null;
 
-  const arkValue = identifiers.find((v) => /ark:\\/12148\\//i.test(v)) || "";
-  const ark = arkValue.match(/ark:\\/12148\\/[A-Za-z0-9]+/i)?.[0];
+  const arkValue = identifiers.find((v) => /ark:\/12148\//i.test(v)) || "";
+  const ark = arkValue.match(/ark:\/12148\/[A-Za-z0-9]+/i)?.[0];
   if (!ark || !titles[0]) return null;
   const sourceUrl = `https://gallica.bnf.fr/${ark}`;
   const accessUrl = `${sourceUrl}.pdf`;
-  const yearMatch = dates.join(" ").match(/\\b(1[5-9]\\d{2}|20\\d{2})\\b/);
+  const yearMatch = dates.join(" ").match(/\b(1[5-9]\d{2}|20\d{2})\b/);
   return {
     id: stableId(accessUrl),
     title: clean(titles[0]).slice(0, 1000),
@@ -143,18 +160,18 @@ async function harvest() {
       url.searchParams.set("set", "gallica:typedoc:monographies");
     }
     const xml = await fetchXml(url);
-    if (/<error\\b/i.test(xml)) {
-      const message = xml.match(/<error[^>]*>([\\s\\S]*?)<\\/error>/i)?.[1] || "OAI-PMH error";
+    if (/<error\b/i.test(xml)) {
+      const message = xml.match(/<error[^>]*>([\s\S]*?)<\/error>/i)?.[1] || "OAI-PMH error";
       throw new Error(decodeXml(message.replace(/<[^>]+>/g, " ")));
     }
-    const blocks = [...xml.matchAll(/<record\\b[^>]*>[\\s\\S]*?<\\/record>/gi)].map((m) => m[0]);
+    const blocks = [...xml.matchAll(/<record\b[^>]*>[\s\S]*?<\/record>/gi)].map((m) => m[0]);
     for (const block of blocks) {
       const row = parseRecord(block);
       if (!row) continue;
       if (await verifyPdf(row.access_url)) records.push(row);
       if (records.length >= MAX_RECORDS) break;
     }
-    token = decodeXml(xml.match(/<resumptionToken\\b[^>]*>([\\s\\S]*?)<\\/resumptionToken>/i)?.[1] || "").trim();
+    token = decodeXml(xml.match(/<resumptionToken\b[^>]*>([\s\S]*?)<\/resumptionToken>/i)?.[1] || "").trim();
     page += 1;
     console.log(`Page OAI ${page}: ${blocks.length} notices lues; ${records.length} PDF français en domaine public vérifiés.`);
     if (!token) break;
