@@ -207,9 +207,16 @@ export async function GET(request: NextRequest) {
           { count: "exact" }
         )
         .eq("is_published", true)
-        .in("source_name", ["Les Classiques des sciences sociales", "DOAB", "OpenAlex", "NCBI Bookshelf"])
-        .not("access_url", "is", null)
-        .neq("access_url", "")
+        .in("source_name", [
+          "Les Classiques des sciences sociales",
+          "DOAB",
+          "OpenAlex",
+          "NCBI Bookshelf",
+          "BnF",
+          "WorldCat",
+          "Bibliographie",
+          "Catalogue bibliographique"
+        ])
         .order("title", { ascending: true })
         .limit(50);
 
@@ -235,9 +242,16 @@ export async function GET(request: NextRequest) {
             .from("books")
             .select("id,title,subtitle,authors,publisher,publication_year,language,isbn,description,subjects,document_type,source_name,source_url,rights_status,rights_note,access_url,cover_url")
             .eq("is_published", true)
-            .in("source_name", ["Les Classiques des sciences sociales", "DOAB", "OpenAlex", "NCBI Bookshelf"])
-            .not("access_url", "is", null)
-            .neq("access_url", "")
+            .in("source_name", [
+              "Les Classiques des sciences sociales",
+              "DOAB",
+              "OpenAlex",
+              "NCBI Bookshelf",
+              "BnF",
+              "WorldCat",
+              "Bibliographie",
+              "Catalogue bibliographique"
+            ])
             .or(`title.ilike.%${safeTerm}%,subtitle.ilike.%${safeTerm}%,description.ilike.%${safeTerm}%`)
             .order("title", { ascending: true })
             .limit(50);
@@ -248,8 +262,9 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    // Catalogue public SYNORA : uniquement les ressources importées des sources
-    // sélectionnées et dont le lien PDF direct est vérifié.
+    // Catalogue SYNORA : notices publiées des sources retenues.
+    // Les PDF directs sont revérifiés; les notices sans PDF restent visibles
+    // avec un statut bibliographique explicite dans l'interface.
     const verifiedInternalBooks = await Promise.all(internalBooks.map(async (book) => {
       const valid = Boolean(book.access_url && await isVerifiedPdf(book.access_url));
       return {
