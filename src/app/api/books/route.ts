@@ -231,7 +231,9 @@ export async function GET(request: NextRequest) {
       if (disciplineId) {
         requestBooks = requestBooks.eq("book_disciplines.discipline_id", disciplineId);
       }
-      if (language) {
+      if (language === "und") {
+        requestBooks = requestBooks.is("language", null);
+      } else if (language) {
         requestBooks = requestBooks.eq("language", language);
       }
       requestBooks = requestBooks.order("title", { ascending: true }).limit(50);
@@ -264,7 +266,9 @@ export async function GET(request: NextRequest) {
           if (disciplineId) {
             fallbackQuery = fallbackQuery.eq("book_disciplines.discipline_id", disciplineId);
           }
-          if (language) {
+          if (language === "und") {
+            fallbackQuery = fallbackQuery.is("language", null);
+          } else if (language) {
             fallbackQuery = fallbackQuery.eq("language", language);
           }
           const fallback = await fallbackQuery
