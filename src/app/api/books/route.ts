@@ -233,6 +233,8 @@ export async function GET(request: NextRequest) {
       }
       if (language === "und") {
         requestBooks = requestBooks.is("language", null);
+      } else if (language === "other") {
+        requestBooks = requestBooks.not("language", "in", '("fr","en","es","de","it","pt","nl","ar","zh","ja","ko","ru","tr","hi","sw","ca","da","no","sv","fi","pl","cs","el","he")');
       } else if (language) {
         requestBooks = requestBooks.eq("language", language);
       }
@@ -268,6 +270,8 @@ export async function GET(request: NextRequest) {
           }
           if (language === "und") {
             fallbackQuery = fallbackQuery.is("language", null);
+          } else if (language === "other") {
+            fallbackQuery = fallbackQuery.not("language", "in", '("fr","en","es","de","it","pt","nl","ar","zh","ja","ko","ru","tr","hi","sw","ca","da","no","sv","fi","pl","cs","el","he")');
           } else if (language) {
             fallbackQuery = fallbackQuery.eq("language", language);
           }
