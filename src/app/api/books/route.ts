@@ -207,25 +207,29 @@ export async function GET(request: NextRequest) {
         auth: { persistSession: false, autoRefreshToken: false }
       });
 
+      const categoryId = request.nextUrl.searchParams.get("category_id")?.trim() ?? "";
+      const disciplineId = request.nextUrl.searchParams.get("discipline_id")?.trim() ?? "";
+      const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+      if ((categoryId && !uuidPattern.test(categoryId)) || (disciplineId && !uuidPattern.test(disciplineId))) {
+        return NextResponse.json({ error: "Filtre de catégorie ou de discipline invalide." }, { status: 400 });
+      }
+
+      const hasLibraryFilters = Boolean(categoryId || disciplineId);
+      const bookFields = "id,title,subtitle,authors,publisher,publication_year,language,isbn,description,subjects,document_type,source_name,source_url,rights_status,rights_note,access_url,cover_url";
+      const filteredBookFields = `${bookFields},book_disciplines!inner(discipline_id,library_disciplines!inner(category_id))`;
+
       let requestBooks = supabase
         .from("books")
-        .select(
-          "id,title,subtitle,authors,publisher,publication_year,language,isbn,description,subjects,document_type,source_name,source_url,rights_status,rights_note,access_url,cover_url",
-          { count: "exact" }
-        )
-        .eq("is_published", true)
-        .in("source_name", [
-          "Les Classiques des sciences sociales",
-          "DOAB",
-          "OpenAlex",
-          "NCBI Bookshelf",
-          "BnF",
-          "WorldCat",
-          "Bibliographie",
-          "Catalogue bibliographique"
-        ])
-        .order("title", { ascending: true })
-        .limit(50);
+        .select(hasLibraryFilters ? filteredBookFields : bookFields, { count: "exact" })
+        .eq("is_published", true);
+
+      if (categoryId) {
+        requestBooks = requestBooks.eq("book_disciplines.library_disciplines.category_id", categoryId);
+      }
+      if (disciplineId) {
+        requestBooks = requestBooks.eq("book_disciplines.discipline_id", disciplineId);
+      }
+      requestBooks = requestBooks.order("title", { ascending: true }).limit(50);
 
       if (queryText) {
         requestBooks = requestBooks.textSearch("search_vector", queryText, {
@@ -245,20 +249,17 @@ export async function GET(request: NextRequest) {
       if (queryText.length >= 2 && (error || internalBooks.length === 0)) {
         const safeTerm = queryText.replace(/[,%()]/g, " ").trim();
         if (safeTerm) {
-          const fallback = await supabase
+          let fallbackQuery = supabase
             .from("books")
-            .select("id,title,subtitle,authors,publisher,publication_year,language,isbn,description,subjects,document_type,source_name,source_url,rights_status,rights_note,access_url,cover_url")
-            .eq("is_published", true)
-            .in("source_name", [
-              "Les Classiques des sciences sociales",
-              "DOAB",
-              "OpenAlex",
-              "NCBI Bookshelf",
-              "BnF",
-              "WorldCat",
-              "Bibliographie",
-              "Catalogue bibliographique"
-            ])
+            .select(hasLibraryFilters ? filteredBookFields : bookFields)
+            .eq("is_published", true);
+          if (categoryId) {
+            fallbackQuery = fallbackQuery.eq("book_disciplines.library_disciplines.category_id", categoryId);
+          }
+          if (disciplineId) {
+            fallbackQuery = fallbackQuery.eq("book_disciplines.discipline_id", disciplineId);
+          }
+          const fallback = await fallbackQuery
             .or(`title.ilike.%${safeTerm}%,subtitle.ilike.%${safeTerm}%,description.ilike.%${safeTerm}%`)
             .order("title", { ascending: true })
             .limit(50);
@@ -273,6 +274,7 @@ export async function GET(request: NextRequest) {
     // Les PDF directs sont revérifiés; les notices sans PDF restent visibles
     // avec un statut bibliographique explicite dans l'interface.
     const verifiedInternalBooks = await Promise.all(internalBooks.map(async (book) => {
+      delete book.book_disciplines;
       const recordedPdfSignature = /PDF signature confirmed by automated check/i.test(book.rights_note ?? "");
       const valid = Boolean(book.access_url && await isVerifiedPdf(book.access_url, recordedPdfSignature));
       const title = cleanText(book.title) || "Titre non renseigné";
