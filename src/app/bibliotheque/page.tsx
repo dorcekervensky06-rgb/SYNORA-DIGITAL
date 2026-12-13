@@ -200,7 +200,21 @@ export default function LibraryPage() {
               <option value="ar">العربية</option>
               <option value="zh">中文</option>
               <option value="ja">日本語</option>
+              <option value="ko">한국어</option>
               <option value="ru">Русский</option>
+              <option value="tr">Türkçe</option>
+              <option value="hi">हिन्दी</option>
+              <option value="sw">Kiswahili</option>
+              <option value="ca">Català</option>
+              <option value="da">Dansk</option>
+              <option value="no">Norsk</option>
+              <option value="sv">Svenska</option>
+              <option value="fi">Suomi</option>
+              <option value="pl">Polski</option>
+              <option value="cs">Čeština</option>
+              <option value="el">Ελληνικά</option>
+              <option value="he">עברית</option>
+              <option value="und">Langue non renseignée</option>
             </select>
           </label>
           <button
