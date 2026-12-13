@@ -39,6 +39,7 @@ export default function BaccalaureatPage() {
   const [loadError, setLoadError] = useState("");
   const [year, setYear] = useState("");
   const [seriesValue, setSeriesValue] = useState("");
+  const [subject, setSubject] = useState("");
   const [type, setType] = useState("");
 
   useEffect(() => {
@@ -84,6 +85,14 @@ export default function BaccalaureatPage() {
       .sort((a, b) => b.localeCompare(a, "fr", { numeric: true })),
   [resources]);
 
+  const subjects = useMemo(() => {
+    const available = resources.filter((resource) =>
+      (!seriesValue || resource.series.includes(seriesValue)) &&
+      (!year || resource.year === year)
+    );
+    return [...new Set(available.map((resource) => resource.subject?.trim()).filter((value): value is string => Boolean(value)))].sort((a, b) => a.localeCompare(b, "fr"));
+  }, [resources, seriesValue, year]);
+
   const types = useMemo(() =>
     [...new Set(resources.map((resource) => resource.type))].sort(),
   [resources]);
@@ -101,12 +110,14 @@ export default function BaccalaureatPage() {
   const filtered = useMemo(() => resources.filter((resource) =>
     (!year || resource.year === year) &&
     (!seriesValue || resource.series.includes(seriesValue)) &&
+    (!subject || resource.subject?.trim() === subject) &&
     (!type || resource.type === type)
-  ), [resources, year, seriesValue, type]);
+  ), [resources, year, seriesValue, subject, type]);
 
   const reset = () => {
     setYear("");
     setSeriesValue("");
+    setSubject("");
     setType("");
   };
 
@@ -130,7 +141,7 @@ export default function BaccalaureatPage() {
       <section className="bac-hero">
         <p className="eyebrow">ARCHIVES SCOLAIRES · HAÏTI</p>
         <h1>SYNORA <em>BACCALAURÉAT</em></h1>
-        <p>Retrouvez les anciens examens NS4 selon la série, l’année et le type de document.</p>
+        <p>Retrouvez les anciens examens NS4 selon la série, l’année, la matière et le type de document.</p>
         <div className="bac-hero-tags"><span>Archives NS4</span><span>Examens passés</span><span>Accès aux sources</span></div>
       </section>
 
@@ -148,7 +159,8 @@ export default function BaccalaureatPage() {
         <div className="bac-panel-heading"><div><p className="eyebrow">RECHERCHE DOCUMENTAIRE</p><h2>Filtrer les documents</h2></div><button type="button" className="bac-reset" onClick={reset}>Réinitialiser</button></div>
         <div className="bac-filters">
           <label>Série<select value={seriesValue} onChange={e => setSeriesValue(e.target.value)}><option value="">Choisir une série</option>{seriesOptions.map(v => <option key={v}>{v}</option>)}</select></label>
-          <label>Année<select value={year} onChange={e => setYear(e.target.value)}><option value="">Choisir une année</option>{years.map(v => <option key={v} value={v}>{v}</option>)}</select></label>
+          <label>Année<select value={year} onChange={e => { setYear(e.target.value); setSubject(""); }}><option value="">Choisir une année</option>{years.map(v => <option key={v} value={v}>{v}</option>)}</select></label>
+          <label>Matière<select value={subject} onChange={e => setSubject(e.target.value)}><option value="">Choisir une matière</option>{subjects.map(v => <option key={v} value={v}>{v}</option>)}</select></label>
           <label>Examen<select value={type} onChange={e => setType(e.target.value)}><option value="">Choisir un examen</option>{types.map(v => <option key={v} value={v}>{v}</option>)}</select></label>
         </div>
       </section>
