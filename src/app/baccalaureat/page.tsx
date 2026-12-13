@@ -7,7 +7,7 @@ import AuthActions from "@/components/AuthActions";
 import { createClient } from "@/lib/supabase/client";
 
 type Resource = {
-  id: number;
+  id: string;
   year: string;
   series: string[];
   type: string;
@@ -19,19 +19,6 @@ type Resource = {
 };
 
 const seriesOptions = ["SMP", "SES", "LLA", "SVT"];
-
-function getSeriesForResource(resource: {
-  series_raw: string | null;
-  source_verification_status: string | null;
-}): string[] {
-  const sourceStatus = resource.source_verification_status ?? "";
-  if (sourceStatus.toLowerCase().includes("examhaiti")) return seriesOptions;
-
-  const raw = (resource.series_raw ?? "").toUpperCase().replace(/[,/_-]+/g, " ");
-  return seriesOptions.filter((series) =>
-    new RegExp(`(^|[^A-Z])${series}([^A-Z]|$)`).test(raw)
-  );
-}
 
 export default function BaccalaureatPage() {
   const [resources, setResources] = useState<Resource[]>([]);
@@ -49,19 +36,21 @@ export default function BaccalaureatPage() {
       try {
         const supabase = createClient();
         const { data, error } = await supabase
-          .from("baccalaureat_resources")
-          .select("source_document_id, title, subject, exam_year_text, series_raw, exam_type_raw, file_format, access_url, source_verification_status, verification_status")
+          .from("baccalaureat_exams")
+          .select("original_document_id, title, subject, exam_year, series, exam_type, file_format, access_url, verification_status")
           .eq("is_published", true)
-          .order("exam_year_text", { ascending: false });
+          .gte("exam_year", 2020)
+          .lte("exam_year", 2026)
+          .order("exam_year", { ascending: false });
 
         if (error) throw error;
         if (!active) return;
 
         setResources((data ?? []).map((row) => ({
-          id: row.source_document_id,
-          year: row.exam_year_text || "Année non précisée",
-          series: getSeriesForResource(row),
-          type: row.exam_type_raw || "Type non précisé",
+          id: `${row.original_document_id}-${row.series}`,
+          year: String(row.exam_year),
+          series: row.series ? [row.series] : [],
+          type: row.exam_type || "Type non précisé",
           title: row.title,
           subject: row.subject,
           format: row.file_format,
@@ -80,10 +69,7 @@ export default function BaccalaureatPage() {
     return () => { active = false; };
   }, []);
 
-  const years = useMemo(() =>
-    [...new Set(resources.map((resource) => resource.year).filter((value) => value !== "Année non précisée"))]
-      .sort((a, b) => b.localeCompare(a, "fr", { numeric: true })),
-  [resources]);
+  const years = ["2026", "2025", "2024", "2023", "2022", "2021", "2020"];
 
   const subjects = useMemo(() => {
     const available = resources.filter((resource) =>
