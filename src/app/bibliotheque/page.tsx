@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { LibraryLogo } from "@/components/Logos";
 import AuthActions from "@/components/AuthActions";
@@ -57,6 +57,8 @@ export default function LibraryPage() {
   const [books, setBooks] = useState<Book[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [filtersError, setFiltersError] = useState("");
+  const searchSequence = useRef(0);
   const [searched, setSearched] = useState(false);
   const [total, setTotal] = useState(0);
   const [categories, setCategories] = useState<LibraryCategory[]>([]);
@@ -71,6 +73,7 @@ export default function LibraryPage() {
     filters: { categoryId: string; disciplineId: string; language: string } = { categoryId, disciplineId, language }
   ) {
     event?.preventDefault();
+    const requestId = ++searchSequence.current;
     setQuery(term);
     setLoading(true);
     setError("");
@@ -84,14 +87,16 @@ export default function LibraryPage() {
       const response = await fetch(`/api/books?${params.toString()}`);
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "La recherche n’a pas abouti.");
+      if (requestId !== searchSequence.current) return;
       setBooks(data.books ?? []);
       setTotal(data.total ?? 0);
     } catch (err) {
+      if (requestId !== searchSequence.current) return;
       setBooks([]);
       setTotal(0);
       setError(err instanceof Error ? err.message : "Erreur de recherche.");
     } finally {
-      setLoading(false);
+      if (requestId === searchSequence.current) setLoading(false);
     }
   }
 
@@ -107,7 +112,7 @@ export default function LibraryPage() {
         }
       })
       .catch(() => {
-        if (active) setError("Les filtres de la bibliothèque sont momentanément indisponibles.");
+        if (active) setFiltersError("Les filtres de la bibliothèque sont momentanément indisponibles.");
       });
 
     const initialQuery = new URLSearchParams(window.location.search).get("q") ?? "";
@@ -214,6 +219,7 @@ export default function LibraryPage() {
               <option value="cs">Čeština</option>
               <option value="el">Ελληνικά</option>
               <option value="he">עברית</option>
+              <option value="other">Autres langues</option>
               <option value="und">Langue non renseignée</option>
             </select>
           </label>
@@ -238,6 +244,7 @@ export default function LibraryPage() {
           {searched && <span className="result-count">{total} résultat(s)</span>}
         </div>
 
+        {filtersError && <p role="alert" className="error">{filtersError}</p>}
         {error && <p role="alert" className="error">{error}</p>}
         {searched && !loading && books.length === 0 && !error && (
           <div className="empty-state"><p>Aucune ressource trouvée. Essayez un autre mot-clé ou une discipline différente.</p></div>
