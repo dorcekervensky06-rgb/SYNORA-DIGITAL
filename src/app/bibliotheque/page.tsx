@@ -155,7 +155,7 @@ export default function LibraryPage() {
                 const nextCategoryId = event.target.value;
                 setCategoryId(nextCategoryId);
                 setDisciplineId("");
-                void search(undefined, query, { categoryId: nextCategoryId, disciplineId: "" });
+                void search(undefined, query, { categoryId: nextCategoryId, disciplineId: "", language });
               }}
             >
               <option value="">Toutes les catégories</option>
@@ -170,7 +170,7 @@ export default function LibraryPage() {
               onChange={(event) => {
                 const nextDisciplineId = event.target.value;
                 setDisciplineId(nextDisciplineId);
-                void search(undefined, query, { categoryId, disciplineId: nextDisciplineId });
+                void search(undefined, query, { categoryId, disciplineId: nextDisciplineId, language });
               }}
             >
               <option value="">Toutes les disciplines</option>
@@ -201,7 +201,6 @@ export default function LibraryPage() {
               <option value="zh">中文</option>
               <option value="ja">日本語</option>
               <option value="ru">Русский</option>
-              <option value="other">Autres langues</option>
             </select>
           </label>
           <button
