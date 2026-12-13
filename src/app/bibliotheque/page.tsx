@@ -24,16 +24,8 @@ type Book = {
   document_type?: string | null;
 };
 
-const topics = [
-  "Sociologie", "Science politique", "Philosophie", "Histoire", "Géographie",
-  "Anthropologie", "Psychologie", "Économie", "Droit", "Relations internationales",
-  "Développement", "Éducation", "Management", "Santé publique", "Médecine",
-  "Anatomie", "Pharmacologie", "Soins infirmiers", "Pédiatrie", "Épidémiologie",
-  "Sciences naturelles", "Mathématiques", "Statistiques", "Informatique",
-  "Intelligence artificielle", "Environnement", "Agriculture", "Urbanisme",
-  "Littérature", "Linguistique", "Arts", "Culture", "Communication",
-  "Sciences des religions", "Études haïtiennes", "Études caribéennes"
-];
+type LibraryCategory = { id: string; name: string; slug: string; description?: string | null };
+type LibraryDiscipline = { id: string; name: string; slug: string; category_id: string; description?: string | null };
 
 const rightsLabels: Record<string, string> = {
   public_domain_verified: "Domaine public vérifié",
@@ -67,15 +59,27 @@ export default function LibraryPage() {
   const [error, setError] = useState("");
   const [searched, setSearched] = useState(false);
   const [total, setTotal] = useState(0);
+  const [categories, setCategories] = useState<LibraryCategory[]>([]);
+  const [disciplines, setDisciplines] = useState<LibraryDiscipline[]>([]);
+  const [categoryId, setCategoryId] = useState("");
+  const [disciplineId, setDisciplineId] = useState("");
 
-  async function search(event?: React.FormEvent, term = query) {
+  async function search(
+    event?: React.FormEvent,
+    term = query,
+    filters: { categoryId: string; disciplineId: string } = { categoryId, disciplineId }
+  ) {
     event?.preventDefault();
     setQuery(term);
     setLoading(true);
     setError("");
     setSearched(true);
     try {
-      const response = await fetch(`/api/books?q=${encodeURIComponent(term.trim())}`);
+      const params = new URLSearchParams();
+      params.set("q", term.trim());
+      if (filters.categoryId) params.set("category_id", filters.categoryId);
+      if (filters.disciplineId) params.set("discipline_id", filters.disciplineId);
+      const response = await fetch(`/api/books?${params.toString()}`);
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "La recherche n’a pas abouti.");
       setBooks(data.books ?? []);
@@ -90,8 +94,23 @@ export default function LibraryPage() {
   }
 
   useEffect(() => {
+    let active = true;
+    fetch("/api/library-filters")
+      .then(async (response) => {
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Filtres indisponibles.");
+        if (active) {
+          setCategories(data.categories ?? []);
+          setDisciplines(data.disciplines ?? []);
+        }
+      })
+      .catch(() => {
+        if (active) setError("Les filtres de la bibliothèque sont momentanément indisponibles.");
+      });
+
     const initialQuery = new URLSearchParams(window.location.search).get("q") ?? "";
-    void search(undefined, initialQuery);
+    void search(undefined, initialQuery, { categoryId: "", disciplineId: "" });
+    return () => { active = false; };
   }, []);
 
   return (
@@ -125,9 +144,50 @@ export default function LibraryPage() {
           <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Titre, auteur, discipline, mot-clé…" aria-label="Rechercher dans le catalogue SYNORA" />
           <button disabled={loading}>{loading ? "Recherche…" : "Rechercher"}</button>
         </form>
-        <div className="topics">
-          <span>Explorer par discipline</span>
-          {topics.map((topic) => <button type="button" key={topic} onClick={() => search(undefined, topic)}>{topic}</button>)}
+        <div className="library-filters" aria-label="Filtres du catalogue">
+          <label className="library-filter">
+            <span>Catégorie</span>
+            <select
+              value={categoryId}
+              onChange={(event) => {
+                const nextCategoryId = event.target.value;
+                setCategoryId(nextCategoryId);
+                setDisciplineId("");
+                void search(undefined, query, { categoryId: nextCategoryId, disciplineId: "" });
+              }}
+            >
+              <option value="">Toutes les catégories</option>
+              {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+            </select>
+          </label>
+          <label className="library-filter">
+            <span>Discipline</span>
+            <select
+              value={disciplineId}
+              disabled={!categoryId}
+              onChange={(event) => {
+                const nextDisciplineId = event.target.value;
+                setDisciplineId(nextDisciplineId);
+                void search(undefined, query, { categoryId, disciplineId: nextDisciplineId });
+              }}
+            >
+              <option value="">Toutes les disciplines</option>
+              {disciplines.filter((discipline) => discipline.category_id === categoryId).map((discipline) => (
+                <option key={discipline.id} value={discipline.id}>{discipline.name}</option>
+              ))}
+            </select>
+          </label>
+          <button
+            className="filter-reset"
+            type="button"
+            onClick={() => {
+              setCategoryId("");
+              setDisciplineId("");
+              void search(undefined, query, { categoryId: "", disciplineId: "" });
+            }}
+          >
+            Réinitialiser les filtres
+          </button>
         </div>
       </section>
 
