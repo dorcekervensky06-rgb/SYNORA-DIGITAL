@@ -209,9 +209,11 @@ export async function GET(request: NextRequest) {
 
       const categoryId = request.nextUrl.searchParams.get("category_id")?.trim() ?? "";
       const disciplineId = request.nextUrl.searchParams.get("discipline_id")?.trim() ?? "";
+      const language = request.nextUrl.searchParams.get("language")?.trim().toLowerCase() ?? "";
       const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-      if ((categoryId && !uuidPattern.test(categoryId)) || (disciplineId && !uuidPattern.test(disciplineId))) {
-        return NextResponse.json({ error: "Filtre de catégorie ou de discipline invalide." }, { status: 400 });
+      const languagePattern = /^[a-z]{2,3}(?:-[a-z0-9]{2,8})?$/i;
+      if ((categoryId && !uuidPattern.test(categoryId)) || (disciplineId && !uuidPattern.test(disciplineId)) || (language && !languagePattern.test(language))) {
+        return NextResponse.json({ error: "Filtre de catégorie, discipline ou langue invalide." }, { status: 400 });
       }
 
       const hasLibraryFilters = Boolean(categoryId || disciplineId);
@@ -228,6 +230,9 @@ export async function GET(request: NextRequest) {
       }
       if (disciplineId) {
         requestBooks = requestBooks.eq("book_disciplines.discipline_id", disciplineId);
+      }
+      if (language) {
+        requestBooks = requestBooks.eq("language", language);
       }
       requestBooks = requestBooks.order("title", { ascending: true }).limit(50);
 
@@ -258,6 +263,9 @@ export async function GET(request: NextRequest) {
           }
           if (disciplineId) {
             fallbackQuery = fallbackQuery.eq("book_disciplines.discipline_id", disciplineId);
+          }
+          if (language) {
+            fallbackQuery = fallbackQuery.eq("language", language);
           }
           const fallback = await fallbackQuery
             .or(`title.ilike.%${safeTerm}%,subtitle.ilike.%${safeTerm}%,description.ilike.%${safeTerm}%`)
