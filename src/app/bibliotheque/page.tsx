@@ -63,11 +63,12 @@ export default function LibraryPage() {
   const [disciplines, setDisciplines] = useState<LibraryDiscipline[]>([]);
   const [categoryId, setCategoryId] = useState("");
   const [disciplineId, setDisciplineId] = useState("");
+  const [language, setLanguage] = useState("");
 
   async function search(
     event?: React.FormEvent,
     term = query,
-    filters: { categoryId: string; disciplineId: string } = { categoryId, disciplineId }
+    filters: { categoryId: string; disciplineId: string; language: string } = { categoryId, disciplineId, language }
   ) {
     event?.preventDefault();
     setQuery(term);
@@ -79,6 +80,7 @@ export default function LibraryPage() {
       params.set("q", term.trim());
       if (filters.categoryId) params.set("category_id", filters.categoryId);
       if (filters.disciplineId) params.set("discipline_id", filters.disciplineId);
+      if (filters.language) params.set("language", filters.language);
       const response = await fetch(`/api/books?${params.toString()}`);
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "La recherche n’a pas abouti.");
@@ -109,7 +111,7 @@ export default function LibraryPage() {
       });
 
     const initialQuery = new URLSearchParams(window.location.search).get("q") ?? "";
-    void search(undefined, initialQuery, { categoryId: "", disciplineId: "" });
+    void search(undefined, initialQuery, { categoryId: "", disciplineId: "", language: "" });
     return () => { active = false; };
   }, []);
 
@@ -177,13 +179,39 @@ export default function LibraryPage() {
               ))}
             </select>
           </label>
+          <label className="library-filter">
+            <span>Langue</span>
+            <select
+              value={language}
+              onChange={(event) => {
+                const nextLanguage = event.target.value;
+                setLanguage(nextLanguage);
+                void search(undefined, query, { categoryId, disciplineId, language: nextLanguage });
+              }}
+            >
+              <option value="">Toutes les langues</option>
+              <option value="fr">Français</option>
+              <option value="en">English</option>
+              <option value="es">Español</option>
+              <option value="de">Deutsch</option>
+              <option value="it">Italiano</option>
+              <option value="pt">Português</option>
+              <option value="nl">Nederlands</option>
+              <option value="ar">العربية</option>
+              <option value="zh">中文</option>
+              <option value="ja">日本語</option>
+              <option value="ru">Русский</option>
+              <option value="other">Autres langues</option>
+            </select>
+          </label>
           <button
             className="filter-reset"
             type="button"
             onClick={() => {
               setCategoryId("");
               setDisciplineId("");
-              void search(undefined, query, { categoryId: "", disciplineId: "" });
+              setLanguage("");
+              void search(undefined, query, { categoryId: "", disciplineId: "", language: "" });
             }}
           >
             Réinitialiser les filtres
