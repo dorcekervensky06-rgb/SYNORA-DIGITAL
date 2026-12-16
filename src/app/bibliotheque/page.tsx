@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { LibraryLogo } from "@/components/Logos";
 import AuthActions from "@/components/AuthActions";
@@ -24,16 +24,8 @@ type Book = {
   document_type?: string | null;
 };
 
-const topics = [
-  "Sociologie", "Science politique", "Philosophie", "Histoire", "Géographie",
-  "Anthropologie", "Psychologie", "Économie", "Droit", "Relations internationales",
-  "Développement", "Éducation", "Management", "Santé publique", "Médecine",
-  "Anatomie", "Pharmacologie", "Soins infirmiers", "Pédiatrie", "Épidémiologie",
-  "Sciences naturelles", "Mathématiques", "Statistiques", "Informatique",
-  "Intelligence artificielle", "Environnement", "Agriculture", "Urbanisme",
-  "Littérature", "Linguistique", "Arts", "Culture", "Communication",
-  "Sciences des religions", "Études haïtiennes", "Études caribéennes"
-];
+type LibraryCategory = { id: string; name: string; slug: string; description?: string | null };
+type LibraryDiscipline = { id: string; name: string; slug: string; category_id: string; description?: string | null };
 
 const rightsLabels: Record<string, string> = {
   public_domain_verified: "Domaine public vérifié",
@@ -65,33 +57,67 @@ export default function LibraryPage() {
   const [books, setBooks] = useState<Book[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [filtersError, setFiltersError] = useState("");
+  const searchSequence = useRef(0);
   const [searched, setSearched] = useState(false);
   const [total, setTotal] = useState(0);
+  const [categories, setCategories] = useState<LibraryCategory[]>([]);
+  const [disciplines, setDisciplines] = useState<LibraryDiscipline[]>([]);
+  const [categoryId, setCategoryId] = useState("");
+  const [disciplineId, setDisciplineId] = useState("");
+  const [language, setLanguage] = useState("");
 
-  async function search(event?: React.FormEvent, term = query) {
+  async function search(
+    event?: React.FormEvent,
+    term = query,
+    filters: { categoryId: string; disciplineId: string; language: string } = { categoryId, disciplineId, language }
+  ) {
     event?.preventDefault();
+    const requestId = ++searchSequence.current;
     setQuery(term);
     setLoading(true);
     setError("");
     setSearched(true);
     try {
-      const response = await fetch(`/api/books?q=${encodeURIComponent(term.trim())}`);
+      const params = new URLSearchParams();
+      params.set("q", term.trim());
+      if (filters.categoryId) params.set("category_id", filters.categoryId);
+      if (filters.disciplineId) params.set("discipline_id", filters.disciplineId);
+      if (filters.language) params.set("language", filters.language);
+      const response = await fetch(`/api/books?${params.toString()}`);
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "La recherche n’a pas abouti.");
+      if (requestId !== searchSequence.current) return;
       setBooks(data.books ?? []);
       setTotal(data.total ?? 0);
     } catch (err) {
+      if (requestId !== searchSequence.current) return;
       setBooks([]);
       setTotal(0);
       setError(err instanceof Error ? err.message : "Erreur de recherche.");
     } finally {
-      setLoading(false);
+      if (requestId === searchSequence.current) setLoading(false);
     }
   }
 
   useEffect(() => {
+    let active = true;
+    fetch("/api/library-filters")
+      .then(async (response) => {
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Filtres indisponibles.");
+        if (active) {
+          setCategories(data.categories ?? []);
+          setDisciplines(data.disciplines ?? []);
+        }
+      })
+      .catch(() => {
+        if (active) setFiltersError("Les filtres de la bibliothèque sont momentanément indisponibles.");
+      });
+
     const initialQuery = new URLSearchParams(window.location.search).get("q") ?? "";
-    void search(undefined, initialQuery);
+    void search(undefined, initialQuery, { categoryId: "", disciplineId: "", language: "" });
+    return () => { active = false; };
   }, []);
 
   return (
@@ -125,9 +151,90 @@ export default function LibraryPage() {
           <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Titre, auteur, discipline, mot-clé…" aria-label="Rechercher dans le catalogue SYNORA" />
           <button disabled={loading}>{loading ? "Recherche…" : "Rechercher"}</button>
         </form>
-        <div className="topics">
-          <span>Explorer par discipline</span>
-          {topics.map((topic) => <button type="button" key={topic} onClick={() => search(undefined, topic)}>{topic}</button>)}
+        <div className="library-filters" aria-label="Filtres du catalogue">
+          <label className="library-filter">
+            <span>Catégorie</span>
+            <select
+              value={categoryId}
+              onChange={(event) => {
+                const nextCategoryId = event.target.value;
+                setCategoryId(nextCategoryId);
+                setDisciplineId("");
+                void search(undefined, query, { categoryId: nextCategoryId, disciplineId: "", language });
+              }}
+            >
+              <option value="">Toutes les catégories</option>
+              {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+            </select>
+          </label>
+          <label className="library-filter">
+            <span>Discipline</span>
+            <select
+              value={disciplineId}
+              disabled={!categoryId}
+              onChange={(event) => {
+                const nextDisciplineId = event.target.value;
+                setDisciplineId(nextDisciplineId);
+                void search(undefined, query, { categoryId, disciplineId: nextDisciplineId, language });
+              }}
+            >
+              <option value="">Toutes les disciplines</option>
+              {disciplines.filter((discipline) => discipline.category_id === categoryId).map((discipline) => (
+                <option key={discipline.id} value={discipline.id}>{discipline.name}</option>
+              ))}
+            </select>
+          </label>
+          <label className="library-filter">
+            <span>Langue</span>
+            <select
+              value={language}
+              onChange={(event) => {
+                const nextLanguage = event.target.value;
+                setLanguage(nextLanguage);
+                void search(undefined, query, { categoryId, disciplineId, language: nextLanguage });
+              }}
+            >
+              <option value="">Toutes les langues</option>
+              <option value="fr">Français</option>
+              <option value="en">English</option>
+              <option value="es">Español</option>
+              <option value="de">Deutsch</option>
+              <option value="it">Italiano</option>
+              <option value="pt">Português</option>
+              <option value="nl">Nederlands</option>
+              <option value="ar">العربية</option>
+              <option value="zh">中文</option>
+              <option value="ja">日本語</option>
+              <option value="ko">한국어</option>
+              <option value="ru">Русский</option>
+              <option value="tr">Türkçe</option>
+              <option value="hi">हिन्दी</option>
+              <option value="sw">Kiswahili</option>
+              <option value="ca">Català</option>
+              <option value="da">Dansk</option>
+              <option value="no">Norsk</option>
+              <option value="sv">Svenska</option>
+              <option value="fi">Suomi</option>
+              <option value="pl">Polski</option>
+              <option value="cs">Čeština</option>
+              <option value="el">Ελληνικά</option>
+              <option value="he">עברית</option>
+              <option value="other">Autres langues</option>
+              <option value="und">Langue non renseignée</option>
+            </select>
+          </label>
+          <button
+            className="filter-reset"
+            type="button"
+            onClick={() => {
+              setCategoryId("");
+              setDisciplineId("");
+              setLanguage("");
+              void search(undefined, query, { categoryId: "", disciplineId: "", language: "" });
+            }}
+          >
+            Réinitialiser les filtres
+          </button>
         </div>
       </section>
 
@@ -137,6 +244,7 @@ export default function LibraryPage() {
           {searched && <span className="result-count">{total} résultat(s)</span>}
         </div>
 
+        {filtersError && <p role="alert" className="error">{filtersError}</p>}
         {error && <p role="alert" className="error">{error}</p>}
         {searched && !loading && books.length === 0 && !error && (
           <div className="empty-state"><p>Aucune ressource trouvée. Essayez un autre mot-clé ou une discipline différente.</p></div>

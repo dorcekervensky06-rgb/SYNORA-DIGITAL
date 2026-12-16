@@ -69,7 +69,7 @@ function normalize(value: string) {
   return cleanText(value).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 }
 
-async function isVerifiedPdf(value: string): Promise<boolean> {
+async function isVerifiedPdf(value: string, recordedPdfSignature = false): Promise<boolean> {
   try {
     const url = new URL(value);
     if (url.protocol !== "https:") return false;
@@ -79,7 +79,14 @@ async function isVerifiedPdf(value: string): Promise<boolean> {
       headers: { "User-Agent": "SYNORA-Digital/1.0" },
       next: { revalidate: 3600 }
     });
-    return response.ok && (response.headers.get("content-type") ?? "").toLowerCase().includes("application/pdf");
+    if (!response.ok) return false;
+
+    const contentType = (response.headers.get("content-type") ?? "").toLowerCase();
+    if (contentType.includes("application/pdf")) return true;
+
+    // Some verified repositories serve PDFs as application/octet-stream.
+    // Accept that header only when ingestion previously checked the PDF signature.
+    return recordedPdfSignature && contentType.includes("application/octet-stream");
   } catch {
     return false;
   }
@@ -200,18 +207,38 @@ export async function GET(request: NextRequest) {
         auth: { persistSession: false, autoRefreshToken: false }
       });
 
+      const categoryId = request.nextUrl.searchParams.get("category_id")?.trim() ?? "";
+      const disciplineId = request.nextUrl.searchParams.get("discipline_id")?.trim() ?? "";
+      const language = request.nextUrl.searchParams.get("language")?.trim().toLowerCase() ?? "";
+      const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+      const languagePattern = /^[a-z]{2,3}(?:-[a-z0-9]{2,8})?$/i;
+      if ((categoryId && !uuidPattern.test(categoryId)) || (disciplineId && !uuidPattern.test(disciplineId)) || (language && !languagePattern.test(language))) {
+        return NextResponse.json({ error: "Filtre de catégorie, discipline ou langue invalide." }, { status: 400 });
+      }
+
+      const hasLibraryFilters = Boolean(categoryId || disciplineId);
+      const bookFields = "id,title,subtitle,authors,publisher,publication_year,language,isbn,description,subjects,document_type,source_name,source_url,rights_status,rights_note,access_url,cover_url";
+      const filteredBookFields = `${bookFields},book_disciplines!inner(discipline_id,library_disciplines!inner(category_id))`;
+
       let requestBooks = supabase
         .from("books")
-        .select(
-          "id,title,subtitle,authors,publisher,publication_year,language,isbn,description,subjects,document_type,source_name,source_url,rights_status,rights_note,access_url,cover_url",
-          { count: "exact" }
-        )
-        .eq("is_published", true)
-        .in("source_name", ["Les Classiques des sciences sociales", "DOAB", "OpenAlex", "NCBI Bookshelf"])
-        .not("access_url", "is", null)
-        .neq("access_url", "")
-        .order("title", { ascending: true })
-        .limit(50);
+        .select(hasLibraryFilters ? filteredBookFields : bookFields, { count: "exact" })
+        .eq("is_published", true);
+
+      if (categoryId) {
+        requestBooks = requestBooks.eq("book_disciplines.library_disciplines.category_id", categoryId);
+      }
+      if (disciplineId) {
+        requestBooks = requestBooks.eq("book_disciplines.discipline_id", disciplineId);
+      }
+      if (language === "und") {
+        requestBooks = requestBooks.is("language", null);
+      } else if (language === "other") {
+        requestBooks = requestBooks.not("language", "in", '("fr","en","es","de","it","pt","nl","ar","zh","ja","ko","ru","tr","hi","sw","ca","da","no","sv","fi","pl","cs","el","he")');
+      } else if (language) {
+        requestBooks = requestBooks.eq("language", language);
+      }
+      requestBooks = requestBooks.order("title", { ascending: true }).limit(50);
 
       if (queryText) {
         requestBooks = requestBooks.textSearch("search_vector", queryText, {
@@ -231,13 +258,24 @@ export async function GET(request: NextRequest) {
       if (queryText.length >= 2 && (error || internalBooks.length === 0)) {
         const safeTerm = queryText.replace(/[,%()]/g, " ").trim();
         if (safeTerm) {
-          const fallback = await supabase
+          let fallbackQuery = supabase
             .from("books")
-            .select("id,title,subtitle,authors,publisher,publication_year,language,isbn,description,subjects,document_type,source_name,source_url,rights_status,rights_note,access_url,cover_url")
-            .eq("is_published", true)
-            .in("source_name", ["Les Classiques des sciences sociales", "DOAB", "OpenAlex", "NCBI Bookshelf"])
-            .not("access_url", "is", null)
-            .neq("access_url", "")
+            .select(hasLibraryFilters ? filteredBookFields : bookFields)
+            .eq("is_published", true);
+          if (categoryId) {
+            fallbackQuery = fallbackQuery.eq("book_disciplines.library_disciplines.category_id", categoryId);
+          }
+          if (disciplineId) {
+            fallbackQuery = fallbackQuery.eq("book_disciplines.discipline_id", disciplineId);
+          }
+          if (language === "und") {
+            fallbackQuery = fallbackQuery.is("language", null);
+          } else if (language === "other") {
+            fallbackQuery = fallbackQuery.not("language", "in", '("fr","en","es","de","it","pt","nl","ar","zh","ja","ko","ru","tr","hi","sw","ca","da","no","sv","fi","pl","cs","el","he")');
+          } else if (language) {
+            fallbackQuery = fallbackQuery.eq("language", language);
+          }
+          const fallback = await fallbackQuery
             .or(`title.ilike.%${safeTerm}%,subtitle.ilike.%${safeTerm}%,description.ilike.%${safeTerm}%`)
             .order("title", { ascending: true })
             .limit(50);
@@ -248,19 +286,29 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    // Catalogue public SYNORA : uniquement les ressources importées des sources
-    // sélectionnées et dont le lien PDF direct est vérifié.
+    // Catalogue SYNORA : notices publiées des sources retenues.
+    // Les PDF directs sont revérifiés; les notices sans PDF restent visibles
+    // avec un statut bibliographique explicite dans l'interface.
     const verifiedInternalBooks = await Promise.all(internalBooks.map(async (book) => {
-      const valid = Boolean(book.access_url && await isVerifiedPdf(book.access_url));
+      delete book.book_disciplines;
+      const recordedPdfSignature = /PDF signature confirmed by automated check/i.test(book.rights_note ?? "");
+      const valid = Boolean(book.access_url && await isVerifiedPdf(book.access_url, recordedPdfSignature));
+      const title = cleanText(book.title) || "Titre non renseigné";
+      const sourceName = cleanText(book.source_name);
+      const authors = Array.isArray(book.authors) ? book.authors.map(cleanText).filter(Boolean) : [];
       return {
         ...book,
-        title: cleanText(book.title) || "Titre non renseigné",
+        title,
         subtitle: cleanText(book.subtitle),
-        authors: Array.isArray(book.authors) ? book.authors.map(cleanText).filter(Boolean) : [],
+        // Older Classiques imports sometimes copied the whole page title into
+        // the author field. Do not display that duplicate as a false author.
+        authors: sourceName === "Les Classiques des sciences sociales"
+          ? authors.filter((author) => normalize(author) !== normalize(title))
+          : authors,
         publisher: cleanText(book.publisher),
         description: cleanText(book.description),
         subjects: Array.isArray(book.subjects) ? book.subjects.map(cleanText).filter(Boolean) : [],
-        source_name: cleanText(book.source_name),
+        source_name: sourceName,
         rights_note: cleanText(book.rights_note),
         access_url: valid ? book.access_url : ""
       };
