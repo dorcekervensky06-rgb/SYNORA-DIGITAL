@@ -49,7 +49,10 @@ async function json(url) {
     headers: { "User-Agent": UA, Accept: "application/json" },
     signal: AbortSignal.timeout(25000)
   });
-  if (!res.ok) throw new Error(`HTTP ${res.status} ${url}`);
+  if (!res.ok) {
+    const detail = (await res.text()).slice(0, 500);
+    throw new Error(`HTTP ${res.status} ${url} :: ${detail}`);
+  }
   return res.json();
 }
 async function verifyPdf(url) {
@@ -109,14 +112,13 @@ function extractAuthors(v) {
 async function openAlex() {
   const found = new Map();
   for (const term of TERMS) {
-    let cursor = "*";
-    let page = 0;
-    while (cursor && found.size < MAX_PER_SOURCE && page < 8) {
+    let page = 1;
+    while (found.size < MAX_PER_SOURCE && page <= 8) {
       const u = new URL("https://api.openalex.org/works");
       u.searchParams.set("search", term);
       u.searchParams.set("filter", "has_content.pdf:true");
       u.searchParams.set("per-page", "100");
-      u.searchParams.set("cursor", cursor);
+      // Use ordinary page pagination: cursor paging requires an OpenAlex API key.
       u.searchParams.set("select", "id,doi,title,publication_year,type,language,authorships,primary_location,best_oa_location,locations,open_access,abstract_inverted_index");
       const data = await json(u);
       for (const w of data.results || []) {
@@ -136,7 +138,7 @@ async function openAlex() {
         }));
         if (found.size >= MAX_PER_SOURCE) break;
       }
-      cursor = data.meta?.next_cursor || null;
+      if (!(data.results || []).length) break;
       page++;
       await sleep(180);
     }
@@ -249,7 +251,6 @@ async function crossrefCatalogue() {
       u.searchParams.set("query", term);
       u.searchParams.set("rows", "100");
       u.searchParams.set("offset", String(page * 100));
-      u.searchParams.set("select", "DOI,title,author,publisher,published,created,type,URL,abstract,language,link");
       const data = await json(u);
       for (const w of data.message?.items || []) {
         const title = clean(arr(w.title)[0]);
@@ -294,7 +295,7 @@ async function main() {
     urls.add(r.access_url); titles.add(title); return true;
   });
   console.log(JSON.stringify({
-    sources: { openalex: results[0].status, hal: results[1].status, openaire: results[2].status },
+    sources: { openalex: results[0].status, hal: results[1].status, openaire: results[2].status, crossref: results[3].status },
     verified_pdf_candidates: unique.filter(r => r.access_status === "full_text_pdf").length, catalogue_candidates: unique.filter(r => r.access_status === "catalogue_record").length, duplicates_skipped: unique.length - additions.length,
     ready_to_insert: additions.length, dry_run: DRY_RUN,
     published: 0, target: "10,000 total relevant records"
