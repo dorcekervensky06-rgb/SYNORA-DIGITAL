@@ -1,6 +1,11 @@
 name: SYNORA Eritaj — Haitian literary PDFs
 
 on:
+  push:
+    branches:
+      - research/eritaj-literary-collection
+    paths:
+      - '.github/workflows/trigger-literary-preview.txt'
   workflow_dispatch:
     inputs:
       max_authors:
@@ -34,7 +39,7 @@ jobs:
       MAX_AUTHORS: ${{ inputs.max_authors }}
       PER_AUTHOR: ${{ inputs.per_author }}
       MAX_TOTAL: ${{ inputs.max_total }}
-      DRY_RUN: ${{ inputs.dry_run }}
+      DRY_RUN: ${{ github.event_name == 'push' && 'true' || inputs.dry_run || 'true' }}
     steps:
       - uses: actions/checkout@v4
         with:
