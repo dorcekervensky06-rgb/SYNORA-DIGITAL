@@ -1,0 +1,43 @@
+name: SYNORA Eritaj — Haitian literary PDFs
+
+on:
+  workflow_dispatch:
+    inputs:
+      max_authors:
+        description: "Maximum Haitian authors to search (1–200)"
+        required: true
+        default: "200"
+      per_author:
+        description: "Maximum verified PDF works per author (1–5)"
+        required: true
+        default: "5"
+      dry_run:
+        description: "Preview only; do not insert into staging"
+        type: boolean
+        required: true
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  literary-pdf-harvest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      MAX_AUTHORS: ${{ inputs.max_authors }}
+      PER_AUTHOR: ${{ inputs.per_author }}
+      DRY_RUN: ${{ inputs.dry_run }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: research/eritaj-literary-collection
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Supabase client
+        run: npm install --no-save @supabase/supabase-js@2.49.1
+      - name: Discover authors and verify literary PDFs — staging only
+        run: node scripts/harvest-eritaj-literary-pdfs.mjs
