@@ -16,7 +16,7 @@ import { createClient } from "@supabase/supabase-js";
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
-const MAX_PER_SOURCE = Math.min(500, Math.max(1, Number(process.env.MAX_PER_SOURCE || 200)));
+const MAX_PER_SOURCE = Math.min(5000, Math.max(1, Number(process.env.MAX_PER_SOURCE || 5000)));
 const DRY_RUN = String(process.env.DRY_RUN || "false").toLowerCase() === "true";
 const EXPECTED_PROJECT = "xvrqejqwuhznfrfnszcl";
 
