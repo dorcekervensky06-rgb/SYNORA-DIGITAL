@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       max_per_source:
-        description: "Maximum verified PDFs per catalogue (1–500)"
+        description: "Maximum records per catalogue (1–5000)"
         required: true
-        default: "200"
+        default: "5000"
       dry_run:
         description: "Only report candidates; do not insert into staging"
         type: boolean
