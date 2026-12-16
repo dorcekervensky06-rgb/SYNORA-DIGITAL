@@ -21,8 +21,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      ERITAJ_STAGING_SUPABASE_URL: ${{ secrets.ERITAJ_STAGING_SUPABASE_URL }}
-      ERITAJ_STAGING_SERVICE_ROLE_KEY: ${{ secrets.ERITAJ_STAGING_SERVICE_ROLE_KEY }}
+      ERITAJ_STAGING_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      ERITAJ_STAGING_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       MAX_PER_SOURCE: ${{ inputs.max_per_source }}
       DRY_RUN: ${{ inputs.dry_run }}
     steps:
