@@ -17,7 +17,7 @@ import { createClient } from "@supabase/supabase-js";
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const MAX_PER_SOURCE = Math.min(5000, Math.max(4999, Number(process.env.MAX_PER_SOURCE || 5000)));
-const DRY_RUN = String(process.env.DRY_RUN || "false").toLowerCase() === "true";
+const DRY_RUN = String(process.env.DRY_RUN ?? "true").toLowerCase() === "true";
 const EXPECTED_PROJECT = "xvrqejqwuhznfrfnszcl";
 
 if (!SUPABASE_URL || !SERVICE_KEY) {
@@ -286,18 +286,25 @@ async function main() {
     return [];
   });
   const unique = [...new Map(candidates.map(r => [r.access_url, r])).values()];
-  const { data: existing, error } = await db.from("eritaj_academic_works").select("access_url,title").limit(10000);
+  const { data: existing, error } = await db.from("eritaj_academic_works").select("id,access_url,title").limit(10000);
   if (error) throw new Error("Cannot read staging academic table: " + error.message);
+  const ids = new Set((existing || []).map(x => x.id).filter(Boolean));
   const urls = new Set((existing || []).map(x => x.access_url).filter(Boolean));
   const titles = new Set((existing || []).map(x => clean(x.title).toLowerCase()));
-  const additions = unique.filter(r => {
+  const additions = [];
+  let idDuplicatesSkipped = 0;
+  for (const r of unique) {
     const title = clean(r.title).toLowerCase();
-    if (urls.has(r.access_url) || titles.has(title)) return false;
-    urls.add(r.access_url); titles.add(title); return true;
-  });
+    if (ids.has(r.id)) { idDuplicatesSkipped++; continue; }
+    if (urls.has(r.access_url) || titles.has(title)) continue;
+    ids.add(r.id);
+    urls.add(r.access_url);
+    titles.add(title);
+    additions.push(r);
+  }
   console.log(JSON.stringify({
     sources: { openalex: results[0].status, hal: results[1].status, openaire: results[2].status },
-    verified_pdf_candidates: unique.filter(r => r.access_status === "full_text_pdf").length, catalogue_candidates: 0, duplicates_skipped: unique.length - additions.length,
+    verified_pdf_candidates: unique.filter(r => r.access_status === "full_text_pdf").length, catalogue_candidates: 0, duplicates_skipped: unique.length - additions.length, id_duplicates_skipped: idDuplicatesSkipped,
     ready_to_insert: additions.length, dry_run: DRY_RUN,
     published: 0, target: "10,000 total relevant records"
   }, null, 2));
