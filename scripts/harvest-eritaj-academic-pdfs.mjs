@@ -1,7 +1,7 @@
 /**
  * SYNORA Eritaj Kiltirel — Academic PDF Harvester
- * Sources: OpenAlex, HAL, OpenAIRE Graph v3.
- * Writes only verified direct PDFs to public.eritaj_academic_works.
+ * Sources: OpenAlex, HAL, OpenAIRE Graph v3 (PDF records only).
+ * Writes only verified direct PDFs to public.eritaj_academic_works. Catalogue-only records are excluded.
  * It never downloads, mirrors, or republishes PDF files.
  *
  * Required env:
@@ -279,10 +279,10 @@ async function crossrefCatalogue() {
 
 async function main() {
   const started = Date.now();
-  const results = await Promise.allSettled([openAlex(), hal(), openAire(), crossrefCatalogue()]);
+  const results = await Promise.allSettled([openAlex(), hal(), openAire()]);
   const candidates = results.flatMap((r, i) => {
     if (r.status === "fulfilled") return r.value;
-    console.error(["OpenAlex", "HAL", "OpenAIRE", "Crossref"][i], r.reason);
+    console.error(["OpenAlex", "HAL", "OpenAIRE"][i], r.reason);
     return [];
   });
   const unique = [...new Map(candidates.map(r => [r.access_url, r])).values()];
@@ -296,8 +296,8 @@ async function main() {
     urls.add(r.access_url); titles.add(title); return true;
   });
   console.log(JSON.stringify({
-    sources: { openalex: results[0].status, hal: results[1].status, openaire: results[2].status, crossref: results[3].status },
-    verified_pdf_candidates: unique.filter(r => r.access_status === "full_text_pdf").length, catalogue_candidates: unique.filter(r => r.access_status === "catalogue_record").length, duplicates_skipped: unique.length - additions.length,
+    sources: { openalex: results[0].status, hal: results[1].status, openaire: results[2].status },
+    verified_pdf_candidates: unique.filter(r => r.access_status === "full_text_pdf").length, catalogue_candidates: 0, duplicates_skipped: unique.length - additions.length,
     ready_to_insert: additions.length, dry_run: DRY_RUN,
     published: 0, target: "10,000 total relevant records"
   }, null, 2));
