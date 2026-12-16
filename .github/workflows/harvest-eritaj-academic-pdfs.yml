@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       max_per_source:
-        description: "Maximum records per catalogue (1–5000)"
+        description: "Minimum 4999 and maximum 5000 records per catalogue"
         required: true
         default: "5000"
       dry_run:
