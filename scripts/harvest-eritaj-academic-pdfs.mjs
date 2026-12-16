@@ -5,8 +5,8 @@
  * It never downloads, mirrors, or republishes PDF files.
  *
  * Required env:
- *   ERITAJ_STAGING_SUPABASE_URL
- *   ERITAJ_STAGING_SERVICE_ROLE_KEY
+ *   SUPABASE_URL
+ *   SUPABASE_SERVICE_ROLE_KEY
  * Optional:
  *   MAX_PER_SOURCE=200
  *   DRY_RUN=true|false
@@ -14,14 +14,14 @@
 import { createHash } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 
-const SUPABASE_URL = process.env.ERITAJ_STAGING_SUPABASE_URL;
-const SERVICE_KEY = process.env.ERITAJ_STAGING_SERVICE_ROLE_KEY;
+const SUPABASE_URL = process.env.SUPABASE_URL;
+const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const MAX_PER_SOURCE = Math.min(500, Math.max(1, Number(process.env.MAX_PER_SOURCE || 200)));
 const DRY_RUN = String(process.env.DRY_RUN || "false").toLowerCase() === "true";
 const EXPECTED_PROJECT = "xvrqejqwuhznfrfnszcl";
 
 if (!SUPABASE_URL || !SERVICE_KEY) {
-  throw new Error("Missing ERITAJ_STAGING_SUPABASE_URL / ERITAJ_STAGING_SERVICE_ROLE_KEY.");
+  throw new Error("Missing SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY.");
 }
 const host = new URL(SUPABASE_URL).hostname;
 if (!host.startsWith(`${EXPECTED_PROJECT}.`)) {
