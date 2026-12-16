@@ -118,6 +118,7 @@ async function openAlex() {
       u.searchParams.set("search", term);
       u.searchParams.set("filter", "has_content.pdf:true");
       u.searchParams.set("per-page", "100");
+      u.searchParams.set("page", String(page));
       // Use ordinary page pagination: cursor paging requires an OpenAlex API key.
       u.searchParams.set("select", "id,doi,title,publication_year,type,language,authorships,primary_location,best_oa_location,locations,open_access,abstract_inverted_index");
       const data = await json(u);
