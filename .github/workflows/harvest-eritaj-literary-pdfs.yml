@@ -8,9 +8,13 @@ on:
         required: true
         default: "200"
       per_author:
-        description: "Maximum verified PDF works per author (1–5)"
+        description: "Maximum verified PDF works per author (1–8)"
         required: true
-        default: "5"
+        default: "8"
+      max_total:
+        description: "Absolute maximum number of verified PDFs to collect (1–1500)"
+        required: true
+        default: "1500"
       dry_run:
         description: "Preview only; do not insert into staging"
         type: boolean
@@ -29,6 +33,7 @@ jobs:
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       MAX_AUTHORS: ${{ inputs.max_authors }}
       PER_AUTHOR: ${{ inputs.per_author }}
+      MAX_TOTAL: ${{ inputs.max_total }}
       DRY_RUN: ${{ inputs.dry_run }}
     steps:
       - uses: actions/checkout@v4
