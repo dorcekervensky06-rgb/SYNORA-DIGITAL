@@ -221,12 +221,66 @@ async function openAire() {
   console.log(`OpenAIRE: ${found.size} PDF verified`);
   return [...found.values()];
 }
+
+function catalogueRecord({ title, author, institution, year, language, source, sourceUrl, type, abstract }) {
+  const c = classify(title, type, abstract);
+  const url = first(sourceUrl, `https://search.crossref.org/?q=${encodeURIComponent(title)}`);
+  return {
+    id: uuidFrom(url), title: clean(title).slice(0, 1500),
+    author: clean(author || "") || null,
+    institution: clean(institution || source),
+    degree_level: c.degree_level, category: c.category,
+    publication_year: Number.isInteger(Number(year)) && Number(year) >= 1900 && Number(year) <= 2100 ? Number(year) : null,
+    language: clean(language || "und").slice(0, 20),
+    source_name: source, source_url: url, access_url: url,
+    access_status: "catalogue_record",
+    rights_note: "Notice bibliographique uniquement. Aucun PDF intégral vérifié; consulter la source pour les conditions d'accès et de réutilisation.",
+    verification_note: "Métadonnées bibliographiques repérées; aucun fichier PDF direct vérifié.",
+    is_published: false
+  };
+}
+
+async function crossrefCatalogue() {
+  const found = new Map();
+  for (const term of TERMS) {
+    if (found.size >= MAX_PER_SOURCE) break;
+    for (let page = 0; page < 5 && found.size < MAX_PER_SOURCE; page++) {
+      const u = new URL("https://api.crossref.org/works");
+      u.searchParams.set("query", term);
+      u.searchParams.set("rows", "100");
+      u.searchParams.set("offset", String(page * 100));
+      u.searchParams.set("select", "DOI,title,author,publisher,published,created,type,URL,abstract,language,link");
+      const data = await json(u);
+      for (const w of data.message?.items || []) {
+        const title = clean(arr(w.title)[0]);
+        const abstract = clean(w.abstract || "");
+        if (!title || !relevant(`${title} ${abstract}`)) continue;
+        const doi = first(w.DOI);
+        const url = first(w.URL, doi ? `https://doi.org/${doi}` : null);
+        if (!url || found.has(url)) continue;
+        const dateParts = w.published?.["date-parts"]?.[0] || w.created?.["date-parts"]?.[0] || [];
+        const year = dateParts[0];
+        const authors = (w.author || []).map(a => [a.given, a.family].filter(Boolean).join(" ")).filter(Boolean).join("; ");
+        found.set(url, catalogueRecord({
+          title, author: authors, institution: w.publisher || "Crossref",
+          year, language: w.language || "und", source: "Crossref",
+          sourceUrl: url, type: w.type, abstract
+        }));
+        if (found.size >= MAX_PER_SOURCE) break;
+      }
+      await sleep(150);
+    }
+  }
+  console.log(`Crossref: ${found.size} catalogue records`);
+  return [...found.values()];
+}
+
 async function main() {
   const started = Date.now();
-  const results = await Promise.allSettled([openAlex(), hal(), openAire()]);
+  const results = await Promise.allSettled([openAlex(), hal(), openAire(), crossrefCatalogue()]);
   const candidates = results.flatMap((r, i) => {
     if (r.status === "fulfilled") return r.value;
-    console.error(["OpenAlex", "HAL", "OpenAIRE"][i], r.reason);
+    console.error(["OpenAlex", "HAL", "OpenAIRE", "Crossref"][i], r.reason);
     return [];
   });
   const unique = [...new Map(candidates.map(r => [r.access_url, r])).values()];
@@ -241,9 +295,9 @@ async function main() {
   });
   console.log(JSON.stringify({
     sources: { openalex: results[0].status, hal: results[1].status, openaire: results[2].status },
-    verified_pdf_candidates: unique.length, duplicates_skipped: unique.length - additions.length,
+    verified_pdf_candidates: unique.filter(r => r.access_status === "full_text_pdf").length, catalogue_candidates: unique.filter(r => r.access_status === "catalogue_record").length, duplicates_skipped: unique.length - additions.length,
     ready_to_insert: additions.length, dry_run: DRY_RUN,
-    published: 0, target: 500
+    published: 0, target: "10,000 total relevant records"
   }, null, 2));
   if (!DRY_RUN && additions.length) {
     for (let i = 0; i < additions.length; i += 50) {
