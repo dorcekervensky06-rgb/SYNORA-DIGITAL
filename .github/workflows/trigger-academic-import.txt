@@ -1,1 +1,2 @@
 Approved staging import for academic workload 7. Insert only verified, unpublished records into Supabase staging project xvrqejqwuhznfrfnszcl.
+Repair run 2026-12-17
