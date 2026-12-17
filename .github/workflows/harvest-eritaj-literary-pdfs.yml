@@ -19,12 +19,12 @@ on:
       max_total:
         description: "Absolute maximum number of verified PDFs to collect (1–1500)"
         required: true
-        default: "1500"
+        default: "94"
       dry_run:
         description: "Preview only; do not insert into staging"
         type: boolean
         required: true
-        default: true
+        default: false
 
 permissions:
   contents: read
