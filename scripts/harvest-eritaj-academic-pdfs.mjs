@@ -16,7 +16,7 @@ import { createClient } from "@supabase/supabase-js";
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
-const MAX_PER_SOURCE = Math.min(5000, Math.max(4999, Number(process.env.MAX_PER_SOURCE || 5000)));
+const MAX_PER_SOURCE = Math.min(5000, Math.max(1, Number(process.env.MAX_PER_SOURCE || 500)));
 const DRY_RUN = String(process.env.DRY_RUN ?? "true").toLowerCase() === "true";
 const EXPECTED_PROJECT = "xvrqejqwuhznfrfnszcl";
 
@@ -285,7 +285,12 @@ async function main() {
     console.error(["OpenAlex", "HAL", "OpenAIRE"][i], r.reason);
     return [];
   });
-  const unique = [...new Map(candidates.map(r => [r.access_url, r])).values()];
+  let unique = [...new Map(candidates.map(r => [r.access_url, r])).values()];
+  if (String(process.env.DEGREE_ONLY ?? "false").toLowerCase() === "true") {
+    unique = unique.filter(r => ["Master", "Licence", "Doctorat"].includes(r.degree_level));
+  }
+  const maxTotal = Math.max(1, Number(process.env.MAX_TOTAL || 500));
+  unique = unique.slice(0, maxTotal);
   const { data: existing, error } = await db.from("eritaj_academic_works").select("id,access_url,title").limit(10000);
   if (error) throw new Error("Cannot read staging academic table: " + error.message);
   const ids = new Set((existing || []).map(x => x.id).filter(Boolean));
@@ -304,7 +309,7 @@ async function main() {
   }
   console.log(JSON.stringify({
     sources: { openalex: results[0].status, hal: results[1].status, openaire: results[2].status },
-    verified_pdf_candidates: unique.filter(r => r.access_status === "full_text_pdf").length, catalogue_candidates: 0, duplicates_skipped: unique.length - additions.length, id_duplicates_skipped: idDuplicatesSkipped,
+    verified_pdf_candidates: unique.filter(r => r.access_status === "full_text_pdf").length, degree_levels: ["Master", "Licence", "Doctorat"], max_total: maxTotal, catalogue_candidates: 0, duplicates_skipped: unique.length - additions.length, id_duplicates_skipped: idDuplicatesSkipped,
     ready_to_insert: additions.length, dry_run: DRY_RUN,
     published: 0, target: "10,000 total relevant records"
   }, null, 2));
