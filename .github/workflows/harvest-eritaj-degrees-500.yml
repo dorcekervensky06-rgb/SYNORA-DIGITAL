@@ -1,0 +1,49 @@
+name: SYNORA Eritaj — 500 degree PDFs (Licence, Master, Doctorat)
+
+on:
+  push:
+    branches:
+      - research/academic-harvester
+    paths:
+      - '.github/workflows/trigger-degrees-500.txt'
+  workflow_dispatch:
+    inputs:
+      max_per_source:
+        description: "Maximum verified PDFs to inspect per source"
+        required: true
+        default: "500"
+      max_total:
+        description: "Maximum total degree records to stage"
+        required: true
+        default: "500"
+      dry_run:
+        description: "Only report candidates; do not insert"
+        type: boolean
+        required: true
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  harvest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      MAX_PER_SOURCE: ${{ github.event_name == 'push' && '500' || inputs.max_per_source || '500' }}
+      MAX_TOTAL: ${{ github.event_name == 'push' && '500' || inputs.max_total || '500' }}
+      DEGREE_ONLY: "true"
+      DRY_RUN: ${{ github.event_name == 'push' && 'false' || inputs.dry_run || 'true' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: research/academic-harvester
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Supabase client
+        run: npm install --no-save @supabase/supabase-js@2.49.1
+      - name: Harvest, verify and stage degree PDFs
+        run: node scripts/harvest-eritaj-academic-pdfs.mjs
