@@ -1,1 +1,1 @@
-Trigger a safe dry-run preview of the SYNORA Eritaj literary PDF collector. This event must never insert records.
+Approved action: collect up to 94 verified Haitian literary PDFs and insert unpublished records into SYNORA STAGING only. Production must never be accessed.
