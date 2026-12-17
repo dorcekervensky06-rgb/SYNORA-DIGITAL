@@ -5,7 +5,7 @@ on:
     branches:
       - research/academic-harvester
     paths:
-      - '.github/workflows/trigger-academic-preview.txt'
+      - '.github/workflows/trigger-academic-import.txt'
   workflow_dispatch:
     inputs:
       max_per_source:
@@ -29,7 +29,7 @@ jobs:
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       MAX_PER_SOURCE: ${{ inputs.max_per_source }}
-      DRY_RUN: ${{ github.event_name == 'push' && 'true' || inputs.dry_run || 'true' }}
+      DRY_RUN: ${{ github.event_name == 'push' && 'false' || inputs.dry_run || 'true' }}
     steps:
       - uses: actions/checkout@v4
         with:
