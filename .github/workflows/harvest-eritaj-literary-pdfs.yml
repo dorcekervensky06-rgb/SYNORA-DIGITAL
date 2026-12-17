@@ -36,10 +36,10 @@ jobs:
     env:
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-      MAX_AUTHORS: ${{ inputs.max_authors }}
-      PER_AUTHOR: ${{ inputs.per_author }}
-      MAX_TOTAL: ${{ inputs.max_total }}
-      DRY_RUN: ${{ github.event_name == 'push' && 'true' || inputs.dry_run || 'true' }}
+      MAX_AUTHORS: ${{ github.event_name == 'push' && '200' || inputs.max_authors || '200' }}
+      PER_AUTHOR: ${{ github.event_name == 'push' && '8' || inputs.per_author || '8' }}
+      MAX_TOTAL: ${{ github.event_name == 'push' && '94' || inputs.max_total || '1500' }}
+      DRY_RUN: ${{ github.event_name == 'push' && 'false' || inputs.dry_run || 'true' }}
     steps:
       - uses: actions/checkout@v4
         with:
