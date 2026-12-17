@@ -9,9 +9,9 @@ on:
   workflow_dispatch:
     inputs:
       max_per_source:
-        description: "Minimum 4999 and maximum 5000 records per catalogue"
+        description: "Maximum 1000 records per catalogue per run"
         required: true
-        default: "5000"
+        default: "1000"
       dry_run:
         description: "Only report candidates; do not insert into staging"
         type: boolean
@@ -24,11 +24,11 @@ permissions:
 jobs:
   harvest:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 180
     env:
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-      MAX_PER_SOURCE: ${{ inputs.max_per_source }}
+      MAX_PER_SOURCE: ${{ inputs.max_per_source || '1000' }}
       DRY_RUN: ${{ github.event_name == 'push' && 'false' || inputs.dry_run || 'true' }}
     steps:
       - uses: actions/checkout@v4
