@@ -1,2 +1,3 @@
 Approved action: collect up to 94 verified Haitian literary PDFs and insert unpublished records into SYNORA STAGING only. Production must never be accessed.
 Repair run 2026-12-17
+Retry after category constraint and creator validation fix.
