@@ -31,8 +31,9 @@ export default function HomePage() {
         <Link href="/eritaj-litere">SYNORA HÉRITAGE LITTÉRAIRE</Link>
         <Link href="/tchala-ueh">SYNORA TCHALA</Link>
         <Link href="/baccalaureat">SYNORA BACCALAURÉAT</Link>
-        <span aria-disabled="true">Mes documents <small>Bientôt</small></span>
-        <span aria-disabled="true">Mon espace <small>Bientôt</small></span>
+        <Link href="/mon-espace">Mon espace</Link>
+        <Link href="/notifications">Notifications</Link>
+        <Link href="/actualites">Annonces</Link>
         <Link href="/feedback">Feedback</Link>
         <Link href="/contact">Contact</Link>
         <Link href="/don">Faire un don</Link>
