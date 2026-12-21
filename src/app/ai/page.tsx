@@ -1,12 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { Fragment, useEffect, useState } from "react";
+import type { ChangeEvent, FormEvent } from "react";
 import Link from "next/link";
 import { AILogo } from "@/components/Logos";
 import AuthActions from "@/components/AuthActions";
 
 type Message = { role: "user" | "assistant"; content: string; image?: string };
 type AnalysisMode = "general" | "complex" | "research" | "project" | "data";
+type ConversationSummary = { id: string; title: string; updated_at: string };
+type StoredMessage = { id: string; role: "user" | "assistant"; content: string; created_at: string };
 
 const modes: { value: AnalysisMode; label: string; description: string }[] = [
   { value: "general", label: "Général", description: "Questions et explications courantes" },
@@ -39,7 +42,7 @@ function renderMessageContent(content: string) {
     if (lines.length && lines.every(line => /^\d+[.)]\s+/.test(line))) {
       return <ol key={index}>{lines.map((line, itemIndex) => <li key={itemIndex}>{inline(line.replace(/^\d+[.)]\s+/, ""))}</li>)}</ol>;
     }
-    return <p key={index}>{lines.map((line, lineIndex) => <React.Fragment key={lineIndex}>{lineIndex > 0 && <br />}{inline(line)}</React.Fragment>)}</p>;
+    return <p key={index}>{lines.map((line, lineIndex) => <Fragment key={lineIndex}>{lineIndex > 0 && <br />}{inline(line)}</React.Fragment>)}</p>;
   });
 }
 const MAX_IMAGE_SIZE = 3 * 1024 * 1024;
@@ -63,8 +66,54 @@ export default function AIPage() {
   const [error, setError] = useState("");
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [mode, setMode] = useState<AnalysisMode>("general");
+  const [history, setHistory] = useState<ConversationSummary[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
 
-  async function chooseImage(event: React.ChangeEvent<HTMLInputElement>) {
+  async function refreshHistory() {
+    setHistoryLoading(true);
+    try {
+      const response = await fetch("/api/ai", { method: "GET", cache: "no-store" });
+      if (!response.ok) return;
+      const data = await response.json();
+      setHistory(Array.isArray(data.conversations) ? data.conversations : []);
+    } catch {
+      // L’historique reste facultatif : une panne ici ne bloque pas le chat.
+    } finally {
+      setHistoryLoading(false);
+    }
+  }
+
+  useEffect(() => { void refreshHistory(); }, []);
+
+  async function openConversation(id: string) {
+    if (loading) return;
+    setError("");
+    try {
+      const response = await fetch(`/api/ai?conversationId=${encodeURIComponent(id)}`, { cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Impossible d’ouvrir cette conversation.");
+      const restored = (data.messages as StoredMessage[]).map(message => ({ role: message.role, content: message.content }));
+      setMessages(restored);
+      setConversationId(id);
+      setImage(null);
+      setImageName("");
+      setPrompt("");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Impossible d’ouvrir cette conversation.");
+    }
+  }
+
+  function startNewConversation() {
+    if (loading) return;
+    setMessages([]);
+    setConversationId(null);
+    setPrompt("");
+    setImage(null);
+    setImageName("");
+    setError("");
+  }
+
+  async function chooseImage(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
@@ -85,7 +134,7 @@ export default function AIPage() {
     }
   }
 
-  async function send(event?: React.FormEvent, starterText = prompt) {
+  async function send(event?: FormEvent, starterText = prompt) {
     event?.preventDefault();
     const question = starterText.trim() || (image ? "Analyse cette image et explique ce qu’elle contient." : "");
     if ((!question && !image) || loading) return;
@@ -119,6 +168,7 @@ export default function AIPage() {
       if (!response.ok) throw new Error(data.error || "Erreur de l’assistant.");
       setMessages([...next, { role: "assistant", content: data.reply }]);
       if (data.conversationId) setConversationId(data.conversationId);
+      void refreshHistory();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Une erreur est survenue.");
     } finally {
@@ -152,6 +202,12 @@ export default function AIPage() {
 
       <section className="chat-panel">
         <div className="chat-top"><span className="online-dot" /> SYNORA AI <small>Assistant de recherche et d’apprentissage · texte et images</small></div>
+        <div aria-label="Historique des conversations" style={{ display: "flex", alignItems: "center", gap: 8, overflowX: "auto", padding: "10px 14px", borderBottom: "1px solid var(--line, #e5e7eb)" }}>
+          <button type="button" onClick={startNewConversation} disabled={loading} style={{ flex: "0 0 auto", borderRadius: 9, padding: "8px 12px", fontWeight: 700 }}>＋ Nouvelle</button>
+          {historyLoading && <small style={{ opacity: 0.65 }}>Chargement…</small>}
+          {!historyLoading && history.length === 0 && <small style={{ opacity: 0.65 }}>Aucune conversation enregistrée</small>}
+          {history.map(item => <button key={item.id} type="button" onClick={() => void openConversation(item.id)} disabled={loading} title={item.title} style={{ flex: "0 0 auto", maxWidth: 210, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", borderRadius: 9, padding: "8px 10px", border: item.id === conversationId ? "1px solid var(--accent, #64748b)" : "1px solid var(--line, #e5e7eb)", background: item.id === conversationId ? "var(--surface, #f8fafc)" : "transparent" }}>{item.title || "Conversation sans titre"}</button>)}
+        </div>
         <div className="chat" aria-live="polite">
           {messages.length === 0 ? (
             <div className="chat-welcome">
