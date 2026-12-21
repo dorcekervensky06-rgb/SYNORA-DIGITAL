@@ -100,6 +100,16 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  try {
+    const supabase = await createSupabaseServerClient();
+    const { data: { user }, error } = await supabase.auth.getUser();
+    if (error || !user) {
+      return NextResponse.json({ error: "Connectez-vous pour utiliser SYNORA AI." }, { status: 401 });
+    }
+  } catch {
+    return NextResponse.json({ error: "Le service de compte est temporairement indisponible." }, { status: 503 });
+  }
+
   const key = process.env.OPENAI_API_KEY;
   if (!key) {
     return NextResponse.json(
