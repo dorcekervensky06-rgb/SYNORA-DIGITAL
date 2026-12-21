@@ -228,7 +228,9 @@ export default function AIPage() {
     setLoading(true);
     setError("");
 
-    const apiMessages = next.map(message => ({
+    // Keep the initial request plus the most recent context within the API limit.
+    const contextMessages = next.length > 20 ? [next[0], ...next.slice(-19)] : next;
+    const apiMessages = contextMessages.map(message => ({
       role: message.role,
       content: message.image
         ? [
