@@ -303,7 +303,7 @@ export async function GET(request: NextRequest) {
         // Older Classiques imports sometimes copied the whole page title into
         // the author field. Do not display that duplicate as a false author.
         authors: sourceName === "Les Classiques des sciences sociales"
-          ? authors.filter((author) => normalize(author) !== normalize(title))
+          ? authors.filter((author: string) => normalize(author) !== normalize(title))
           : authors,
         publisher: cleanText(book.publisher),
         description: cleanText(book.description),
