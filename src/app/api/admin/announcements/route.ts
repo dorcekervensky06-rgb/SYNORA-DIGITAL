@@ -21,10 +21,10 @@ export async function POST(request:NextRequest) {
   let notified=0;
   if(status==="published"){
    const {data:profiles,error:profileError}=await supabase.from("profiles").select("id"); if(profileError)throw profileError;
-   const recipients=(profiles||[]).filter(p=>p.id!==identity.user.id);
+   const recipients=(profiles||[]);
    for(let i=0;i<recipients.length;i+=400){
     const rows=recipients.slice(i,i+400).map(p=>({user_id:p.id,announcement_id:item.id,title:item.title,body:content.slice(0,1900),notification_type:"announcement"}));
-    if(rows.length){const {error:insertError}=await supabase.from("user_notifications").insert(rows);if(insertError)throw insertError;notified+=rows.length;}
+    if(rows.length){const {error:insertError}=await supabase.from("user_notifications").upsert(rows,{onConflict:"user_id,announcement_id",ignoreDuplicates:true});if(insertError)throw insertError;notified+=rows.length;}
    }
   }
   return NextResponse.json({item,notified},{status:201});
