@@ -7,13 +7,14 @@ import { AILogo } from "@/components/Logos";
 import AuthActions from "@/components/AuthActions";
 
 type Message = { role: "user" | "assistant"; content: string; image?: string };
-type AnalysisMode = "general" | "writing" | "complex" | "research" | "project" | "data";
+type AnalysisMode = "general" | "writing" | "editing" | "complex" | "research" | "project" | "data";
 type ConversationSummary = { id: string; title: string; updated_at: string };
 type StoredMessage = { id: string; role: "user" | "assistant"; content: string; created_at: string };
 
 const modes: { value: AnalysisMode; label: string; description: string }[] = [
   { value: "general", label: "Général", description: "Questions et explications courantes" },
   { value: "writing", label: "Rédaction approfondie", description: "Dissertations longues, essais, analyses critiques et rapports développés" },
+  { value: "editing", label: "Révision et amélioration", description: "Corriger, reformuler, restructurer et approfondir un texte complet" },
   { value: "complex", label: "Problèmes complexes", description: "Diagnostic, options, risques et plan d’action" },
   { value: "research", label: "Recherche scientifique", description: "Problématique, méthode et analyse scientifique" },
   { value: "project", label: "Gestion de projet", description: "Objectifs, activités, budget et suivi-évaluation" },
@@ -25,7 +26,8 @@ const starters = [
   "Aide-moi à structurer un travail de recherche",
   "Résume un texte que je vais partager",
   "Propose un plan de dissertation",
-  "Rédige une dissertation approfondie sur un sujet de mon choix"
+  "Rédige une dissertation approfondie sur un sujet de mon choix",
+  "Révise et améliore intégralement mon texte sans changer mes idées"
 ];
 function renderMessageContent(content: string) {
   const inline = (value: string) => value.split(/(\*\*[^*]+\*\*)/g).map((part, index) =>
