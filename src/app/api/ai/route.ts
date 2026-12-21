@@ -52,6 +52,49 @@ const MODE_INSTRUCTIONS: Record<AnalysisMode, string> = {
   data: `Tu es en mode analyse de données. Commence par identifier les données réellement disponibles, les variables, unités, période, population et limites. Explique les traitements nécessaires, contrôles de qualité, statistiques adaptées et interprétation. Ne fabrique aucune valeur, aucun tableau de résultats ni conclusion empirique. Si le fichier ou les données ne sont pas joints, demande-les ou fournis une méthode reproductible et un exemple clairement fictif.`
 };
 
+export async function GET(request: NextRequest) {
+  try {
+    const supabase = await createSupabaseServerClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return NextResponse.json({ error: "Connectez-vous pour consulter votre historique." }, { status: 401 });
+
+    const conversationId = request.nextUrl.searchParams.get("conversationId");
+    if (conversationId) {
+      const { data: conversation, error: conversationError } = await supabase
+        .from("conversations")
+        .select("id, title, updated_at")
+        .eq("id", conversationId)
+        .eq("user_id", user.id)
+        .eq("module", "ai")
+        .maybeSingle();
+      if (conversationError) throw conversationError;
+      if (!conversation) return NextResponse.json({ error: "Cette conversation est introuvable." }, { status: 404 });
+
+      const { data: messages, error: messagesError } = await supabase
+        .from("messages")
+        .select("id, role, content, created_at")
+        .eq("conversation_id", conversation.id)
+        .in("role", ["user", "assistant"])
+        .order("created_at", { ascending: true })
+        .limit(100);
+      if (messagesError) throw messagesError;
+      return NextResponse.json({ conversation, messages: messages ?? [] });
+    }
+
+    const { data: conversations, error } = await supabase
+      .from("conversations")
+      .select("id, title, updated_at")
+      .eq("user_id", user.id)
+      .eq("module", "ai")
+      .order("updated_at", { ascending: false })
+      .limit(30);
+    if (error) throw error;
+    return NextResponse.json({ conversations: conversations ?? [] });
+  } catch {
+    return NextResponse.json({ error: "Impossible de charger l’historique pour le moment." }, { status: 500 });
+  }
+}
+
 export async function POST(request: NextRequest) {
   const key = process.env.OPENAI_API_KEY;
   if (!key) {
