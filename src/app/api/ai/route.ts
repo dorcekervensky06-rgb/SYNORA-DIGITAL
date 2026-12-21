@@ -79,10 +79,10 @@ export async function GET(request: NextRequest) {
         .select("id, role, content, created_at")
         .eq("conversation_id", conversation.id)
         .in("role", ["user", "assistant"])
-        .order("created_at", { ascending: true })
+        .order("created_at", { ascending: false })
         .limit(100);
       if (messagesError) throw messagesError;
-      return NextResponse.json({ conversation, messages: messages ?? [] });
+      return NextResponse.json({ conversation, messages: (messages ?? []).reverse() });
     }
 
     const { data: conversations, error } = await supabase
