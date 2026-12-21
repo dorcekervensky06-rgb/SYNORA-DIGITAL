@@ -351,7 +351,7 @@ export default function AIPage() {
           <button disabled={loading || documentLoading || (!prompt.trim() && !image && !documentContext)}>Envoyer ↗</button>
         </form>
         <p className="privacy-note">
-          {conversationId ? "Conversation enregistrée dans votre espace SYNORA." : "Connectez-vous pour enregistrer vos conversations."}
+          {conversationId ? "Conversation enregistrée dans votre espace SYNORA." : "Connectez-vous à votre compte pour utiliser SYNORA AI et enregistrer vos conversations."}
           {" "}Les PDF et tableurs sont lus temporairement pour l’analyse ; les fichiers et leur contenu extrait ne sont pas archivés. Seuls les messages de la conversation sont enregistrés.
           {" "}Vérifiez les informations importantes à l’aide de sources fiables.
         </p>
