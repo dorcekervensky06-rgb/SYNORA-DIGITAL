@@ -29,7 +29,7 @@ type AnalysisMode = typeof analysisModes[number];
 const schema = z.object({
   messages: z.array(z.union([
     z.object({ role: z.literal("user"), content: userContent }),
-    z.object({ role: z.literal("assistant"), content: z.string().min(1).max(8000) })
+    z.object({ role: z.literal("assistant"), content: z.string().min(1).max(40_000) })
   ])).min(1).max(20),
   conversationId: z.string().uuid().nullable().optional(),
   mode: z.enum(analysisModes).default("general"),
