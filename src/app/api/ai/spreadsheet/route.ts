@@ -74,7 +74,13 @@ function summarizeRows(name: string, rows: string[][], truncatedRows: boolean, t
   const stats = nonEmpty.map(column => {
     const numeric = column.values.map(value => Number(value.replace(",", "."))).filter(Number.isFinite);
     const unique = new Set(column.values).size;
-    return `- ${column.name}: ${column.values.length} valeur(s) non vide(s), ${unique} valeur(s) distincte(s)${numeric.length ? `; ${numeric.length} numérique(s), min=${Math.min(...numeric)}, max=${Math.max(...numeric)}, moyenne=${(numeric.reduce((a,b)=>a+b,0)/numeric.length).toFixed(3)}` : ""}`;
+    const sorted = [...numeric].sort((a, b) => a - b);
+    const median = sorted.length ? (sorted.length % 2 ? sorted[(sorted.length - 1) / 2] : (sorted[sorted.length / 2 - 1] + sorted[sorted.length / 2]) / 2) : null;
+    const mean = numeric.length ? numeric.reduce((a, b) => a + b, 0) / numeric.length : null;
+    const frequencies = new Map<string, number>();
+    for (const value of column.values) frequencies.set(value, (frequencies.get(value) || 0) + 1);
+    const common = [...frequencies.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([value, count]) => `${value.slice(0, 60)} (${count})`).join(", ");
+    return `- ${column.name}: ${column.values.length} non vide(s), ${records.length - column.values.length} manquante(s), ${unique} distincte(s)${numeric.length ? `; ${numeric.length} numérique(s), min=${Math.min(...numeric)}, max=${Math.max(...numeric)}, moyenne=${mean?.toFixed(3)}, médiane=${median?.toFixed(3)}` : `; modalités fréquentes : ${common || "aucune"}`}`;
   });
   const preview = normalized.map(row => row.map(value => value.replace(/\s+/g, " ").slice(0, 180)).join(" | ")).join("\n");
   return [
