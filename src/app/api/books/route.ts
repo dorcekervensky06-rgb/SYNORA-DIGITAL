@@ -286,9 +286,9 @@ export async function GET(request: NextRequest) {
             .or(`title.ilike.%${safeTerm}%,subtitle.ilike.%${safeTerm}%,description.ilike.%${safeTerm}%`)
             .order("title", { ascending: true })
             .range(from, to);
-          if (!fallback.error && fallback.data?.length) {
-            internalBooks = fallback.data;
+          if (!fallback.error) {
             internalTotal = fallback.count ?? internalTotal;
+            if (fallback.data?.length) internalBooks = fallback.data;
           }
         }
       }
