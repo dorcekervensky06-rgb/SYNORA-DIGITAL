@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createRequire } from "node:module";
+import { createClient as createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
 
@@ -14,6 +15,12 @@ const MAX_EXTRACTED_CHARS = 36_000;
 
 export async function POST(request: NextRequest) {
   try {
+    const supabase = await createSupabaseServerClient();
+    const { data: { user }, error } = await supabase.auth.getUser();
+    if (error || !user) {
+      return NextResponse.json({ error: "Connectez-vous pour analyser un document avec SYNORA AI." }, { status: 401 });
+    }
+
     const form = await request.formData();
     const file = form.get("file");
 
