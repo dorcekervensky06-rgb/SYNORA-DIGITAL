@@ -75,6 +75,8 @@ export default function AIPage() {
   const [documentContext, setDocumentContext] = useState<string | null>(null);
   const [documentName, setDocumentName] = useState("");
   const [documentPageCount, setDocumentPageCount] = useState<number | null>(null);
+  const [documentType, setDocumentType] = useState<"PDF" | "tableur">("PDF");
+  const [spreadsheetSummary, setSpreadsheetSummary] = useState("");
   const [documentLoading, setDocumentLoading] = useState(false);
 
   async function refreshHistory() {
@@ -103,6 +105,10 @@ export default function AIPage() {
       const restored = (data.messages as StoredMessage[]).map(message => ({ role: message.role, content: message.content }));
       setMessages(restored);
       setConversationId(id);
+      setDocumentContext(null);
+      setDocumentName("");
+      setDocumentPageCount(null);
+      setSpreadsheetSummary("");
       setImage(null);
       setImageName("");
       setPrompt("");
@@ -120,6 +126,9 @@ export default function AIPage() {
     setImageName("");
     setDocumentContext(null);
     setDocumentName("");
+    setDocumentPageCount(null);
+    setSpreadsheetSummary("");
+    setDocumentType("PDF");
     setError("");
   }
 
@@ -141,10 +150,44 @@ export default function AIPage() {
       if (!response.ok) throw new Error(data.error || "Impossible de lire ce PDF.");
       setDocumentContext(data.text);
       setDocumentName(data.fileName || file.name);
+      setDocumentType("PDF");
+      setSpreadsheetSummary("");
       setDocumentPageCount(typeof data.pageCount === "number" ? data.pageCount : null);
       setError(data.truncated ? "Le PDF a été lu, mais le texte transmis est limité aux 36 000 premiers caractères." : "");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Impossible de lire ce PDF.");
+    } finally {
+      setDocumentLoading(false);
+    }
+  }
+
+  async function chooseSpreadsheet(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (file.size > 4 * 1024 * 1024) {
+      setError("Le fichier Excel/CSV dépasse 4 Mo. Choisissez un fichier plus léger.");
+      return;
+    }
+    setDocumentLoading(true);
+    setError("");
+    try {
+      const form = new FormData();
+      form.append("file", file);
+      const response = await fetch("/api/ai/spreadsheet", { method: "POST", body: form });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Impossible de lire ce tableur.");
+      setDocumentContext(data.text);
+      setDocumentName(data.fileName || file.name);
+      setDocumentType("tableur");
+      setDocumentPageCount(null);
+      const sheetDetails = Array.isArray(data.sheets)
+        ? data.sheets.map((sheet: { name: string; rows: number; columns: number }) => `${sheet.name}: ${sheet.rows} lignes × ${sheet.columns} colonnes`).join(" · ")
+        : "";
+      setSpreadsheetSummary(`${data.sheetCount ?? 1} feuille(s) · ${data.rowCount ?? 0} lignes · ${sheetDetails}`);
+      setError(data.truncated ? "Le tableur a été lu, mais l’aperçu transmis est limité (lignes, colonnes ou feuilles)." : "");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Impossible de lire ce tableur.");
     } finally {
       setDocumentLoading(false);
     }
@@ -173,7 +216,7 @@ export default function AIPage() {
 
   async function send(event?: FormEvent, starterText = prompt) {
     event?.preventDefault();
-    const question = starterText.trim() || (image ? "Analyse cette image et explique ce qu’elle contient." : documentContext ? "Analyse le document PDF joint. Présente son sujet, sa structure, ses idées principales et ses limites." : "");
+    const question = starterText.trim() || (image ? "Analyse cette image et explique ce qu’elle contient." : documentContext ? documentType === "PDF" ? "Analyse le document PDF joint. Présente son sujet, sa structure, ses idées principales et ses limites." : "Analyse ce tableur en détail. Identifie les variables, la structure, la qualité des données, les tendances descriptives, les anomalies éventuelles et les limites. Distingue les constats des hypothèses et ne fabrique aucun résultat." : "");
     if ((!question && !image && !documentContext) || loading || documentLoading) return;
 
     const previousMessages = image ? messages.map(message => message.image ? { ...message, image: undefined } : message) : messages;
@@ -269,8 +312,8 @@ export default function AIPage() {
         {documentContext && (
           <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 12px", borderTop: "1px solid var(--line)" }}>
             <span aria-hidden="true" style={{ fontSize: 24 }}>📄</span>
-            <span style={{ flex: 1, minWidth: 0, fontSize: 12, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{documentName} · {documentPageCount ?? "?"} page(s) · PDF prêt pour l’analyse</span>
-            <button type="button" onClick={() => { setDocumentContext(null); setDocumentName(""); setDocumentPageCount(null); }} aria-label="Retirer le PDF">Retirer</button>
+            <span style={{ flex: 1, minWidth: 0, fontSize: 12, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{documentName} · {documentType === "PDF" ? `${documentPageCount ?? "?"} page(s) · PDF prêt pour l’analyse` : spreadsheetSummary}</span>
+            <button type="button" onClick={() => { setDocumentContext(null); setDocumentName(""); setDocumentPageCount(null); setSpreadsheetSummary(""); }} aria-label="Retirer le PDF">Retirer</button>
           </div>
         )}
         {image && (
@@ -300,12 +343,14 @@ export default function AIPage() {
           <input id="synora-image-upload" type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={chooseImage} style={{ display: "none" }} />
           <label htmlFor="synora-pdf-upload" style={{ cursor: documentLoading ? "wait" : "pointer", display: "inline-flex", alignItems: "center", padding: "0 8px", whiteSpace: "nowrap", opacity: documentLoading ? 0.6 : 1 }}>{documentLoading ? "Lecture…" : "＋ PDF"}</label>
           <input id="synora-pdf-upload" type="file" accept="application/pdf,.pdf" onChange={chooseDocument} disabled={documentLoading || loading} style={{ display: "none" }} />
+          <label htmlFor="synora-sheet-upload" style={{ cursor: documentLoading ? "wait" : "pointer", display: "inline-flex", alignItems: "center", padding: "0 8px", whiteSpace: "nowrap", opacity: documentLoading ? 0.6 : 1 }}>＋ Excel/CSV</label>
+          <input id="synora-sheet-upload" type="file" accept=".xlsx,.xlsm,.csv" onChange={chooseSpreadsheet} disabled={documentLoading || loading} style={{ display: "none" }} />
           <input value={prompt} onChange={event => setPrompt(event.target.value)} placeholder="Écrivez votre question ici…" aria-label="Votre question" />
           <button disabled={loading || documentLoading || (!prompt.trim() && !image && !documentContext)}>Envoyer ↗</button>
         </form>
         <p className="privacy-note">
           {conversationId ? "Conversation enregistrée dans votre espace SYNORA." : "Connectez-vous pour enregistrer vos conversations."}
-          {" "}Les PDF sont lus temporairement pour l’analyse ; leur fichier et leur texte ne sont pas archivés. Seuls les messages de la conversation sont enregistrés.
+          {" "}Les PDF et tableurs sont lus temporairement pour l’analyse ; les fichiers et leur contenu extrait ne sont pas archivés. Seuls les messages de la conversation sont enregistrés.
           {" "}Vérifiez les informations importantes à l’aide de sources fiables.
         </p>
       </section>
