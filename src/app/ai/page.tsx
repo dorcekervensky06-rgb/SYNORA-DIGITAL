@@ -70,6 +70,7 @@ export default function AIPage() {
   const [historyLoading, setHistoryLoading] = useState(false);
   const [documentContext, setDocumentContext] = useState<string | null>(null);
   const [documentName, setDocumentName] = useState("");
+  const [documentPageCount, setDocumentPageCount] = useState<number | null>(null);
   const [documentLoading, setDocumentLoading] = useState(false);
 
   async function refreshHistory() {
@@ -136,6 +137,7 @@ export default function AIPage() {
       if (!response.ok) throw new Error(data.error || "Impossible de lire ce PDF.");
       setDocumentContext(data.text);
       setDocumentName(data.fileName || file.name);
+      setDocumentPageCount(typeof data.pageCount === "number" ? data.pageCount : null);
       setError(data.truncated ? "Le PDF a été lu, mais le texte transmis est limité aux 36 000 premiers caractères." : "");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Impossible de lire ce PDF.");
@@ -263,8 +265,8 @@ export default function AIPage() {
         {documentContext && (
           <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 12px", borderTop: "1px solid var(--line)" }}>
             <span aria-hidden="true" style={{ fontSize: 24 }}>📄</span>
-            <span style={{ flex: 1, minWidth: 0, fontSize: 12, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{documentName} · PDF prêt pour l’analyse</span>
-            <button type="button" onClick={() => { setDocumentContext(null); setDocumentName(""); }} aria-label="Retirer le PDF">Retirer</button>
+            <span style={{ flex: 1, minWidth: 0, fontSize: 12, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{documentName} · {documentPageCount ?? "?"} page(s) · PDF prêt pour l’analyse</span>
+            <button type="button" onClick={() => { setDocumentContext(null); setDocumentName(""); setDocumentPageCount(null); }} aria-label="Retirer le PDF">Retirer</button>
           </div>
         )}
         {image && (
@@ -299,7 +301,7 @@ export default function AIPage() {
         </form>
         <p className="privacy-note">
           {conversationId ? "Conversation enregistrée dans votre espace SYNORA." : "Connectez-vous pour enregistrer vos conversations."}
-          {" "}Une seule image est conservée à la fois pour l’analyse ; seul le texte de la conversation est enregistré dans l’historique.
+          {" "}Les PDF sont lus temporairement pour l’analyse ; leur fichier et leur texte ne sont pas archivés. Seuls les messages de la conversation sont enregistrés.
           {" "}Vérifiez les informations importantes à l’aide de sources fiables.
         </p>
       </section>
