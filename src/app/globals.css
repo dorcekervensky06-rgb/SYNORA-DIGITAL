@@ -269,3 +269,18 @@ body{background:linear-gradient(180deg,#e8f6ff 0,#f8fcff 360px,#fff 100%)!import
 .tchala-empty>span,.bac-empty-icon,.eritaj-empty-icon{color:#168bd0!important}
 footer{border-color:#cfe5f5!important;color:#55758b!important}
 @media(max-width:700px){.home-hero-panel{background:linear-gradient(145deg,#e1f4ff,#f8fcff)!important}}
+
+/* PWA — installation et mode hors connexion */
+.pwa-install-panel{display:flex;align-items:center;justify-content:space-between;gap:18px;margin:18px 0 8px;padding:16px 18px;border:1px solid #b9def4;border-radius:16px;background:linear-gradient(100deg,#e8f6ff,#fff)}
+.pwa-install-copy{display:flex;align-items:center;gap:13px;min-width:0}
+.pwa-install-icon{display:grid;place-items:center;width:42px;height:42px;flex:0 0 42px;border-radius:12px;background:#d7efff;color:#087fbd;font-size:25px;font-weight:800}
+.pwa-install-copy strong{font-size:13px;color:#15364d}
+.pwa-install-copy p{margin:4px 0 0;color:#55758b;font-size:11px;line-height:1.5}
+.pwa-install-button,.pwa-offline button{border:0;border-radius:10px;background:linear-gradient(120deg,#4bb9ed,#168bd0);color:#fff;padding:12px 16px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap}
+.pwa-ios-help{flex-basis:100%;padding:12px;border-radius:10px;background:#fff8e9;border:1px solid #f1d69a;color:#725316;font-size:12px;line-height:1.6}
+.pwa-installed{margin:18px 0 8px;padding:10px 14px;border-radius:10px;background:#e8f8ef;color:#197447;font-size:12px}
+.pwa-offline{min-height:75vh;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:16px}
+.pwa-offline h1{font-size:clamp(34px,6vw,58px);margin:0;color:#15364d}
+.pwa-offline p{max-width:560px;color:#55758b;line-height:1.8}
+.pwa-offline a{color:#087fbd;font-weight:700}
+@media(max-width:620px){.pwa-install-panel{align-items:stretch;flex-direction:column}.pwa-install-button{width:100%}}
