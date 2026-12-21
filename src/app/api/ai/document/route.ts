@@ -9,7 +9,7 @@ const pdfParse = require("pdf-parse") as (buffer: Buffer) => Promise<{
   numpages?: number;
 }>;
 
-const MAX_PDF_BYTES = 8 * 1024 * 1024;
+const MAX_PDF_BYTES = 4 * 1024 * 1024;
 const MAX_EXTRACTED_CHARS = 36_000;
 
 export async function POST(request: NextRequest) {
@@ -21,7 +21,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Choisissez un fichier PDF." }, { status: 400 });
     }
     if (file.size === 0 || file.size > MAX_PDF_BYTES) {
-      return NextResponse.json({ error: "Le PDF doit peser entre 1 octet et 8 Mo." }, { status: 413 });
+      return NextResponse.json({ error: "Le PDF doit peser entre 1 octet et 4 Mo." }, { status: 413 });
     }
     if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
       return NextResponse.json({ error: "Format non pris en charge. Joignez un fichier PDF." }, { status: 415 });
