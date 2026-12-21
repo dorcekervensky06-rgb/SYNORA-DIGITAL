@@ -321,14 +321,12 @@ export async function GET(request: NextRequest) {
         access_url: valid ? book.access_url : ""
       };
     }));
-    const combined = verifiedInternalBooks;
-    const seen = new Set<string>();
-    const books = combined.filter((book: any) => {
-      const key = normalize(`${book.title} ${(book.authors ?? []).join(" ")}`);
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    });
+    // Keep the exact paginated rows returned by Supabase. Deduplicating only
+    // after range(from, to) made pages shorter than page_size while total_pages
+    // still described the full database result set. Repeated title/author pairs
+    // are retained here because they can represent distinct editions or records;
+    // duplicate review belongs in a separate, explicit data-cleaning workflow.
+    const books = verifiedInternalBooks;
 
     if (!url || !anonKey) {
       return NextResponse.json({ books, total: books.length, sources: ["Les Classiques des sciences sociales · PDF directs vérifiés", "DOAB · PDF directs vérifiés", "NCBI Bookshelf · PDF directs vérifiés"] });
