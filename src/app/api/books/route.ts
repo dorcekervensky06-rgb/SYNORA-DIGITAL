@@ -191,6 +191,13 @@ async function searchExternalCatalogs(query: string) {
 
 export async function GET(request: NextRequest) {
   const queryText = request.nextUrl.searchParams.get("q")?.trim() ?? "";
+  const page = Number(request.nextUrl.searchParams.get("page") ?? "1");
+  const pageSize = Number(request.nextUrl.searchParams.get("page_size") ?? "24");
+  if (!Number.isInteger(page) || page < 1 || page > 10000 || !Number.isInteger(pageSize) || pageSize < 1 || pageSize > 50) {
+    return NextResponse.json({ error: "Paramètres de pagination invalides." }, { status: 400 });
+  }
+  const from = (page - 1) * pageSize;
+  const to = from + pageSize - 1;
   if (queryText.length > 180) {
     return NextResponse.json({ error: "Recherche trop longue." }, { status: 400 });
   }
@@ -238,7 +245,7 @@ export async function GET(request: NextRequest) {
       } else if (language) {
         requestBooks = requestBooks.eq("language", language);
       }
-      requestBooks = requestBooks.order("title", { ascending: true }).limit(50);
+      requestBooks = requestBooks.order("title", { ascending: true }).range(from, to);
 
       if (queryText) {
         requestBooks = requestBooks.textSearch("search_vector", queryText, {
@@ -260,7 +267,7 @@ export async function GET(request: NextRequest) {
         if (safeTerm) {
           let fallbackQuery = supabase
             .from("books")
-            .select(hasLibraryFilters ? filteredBookFields : bookFields)
+            .select(hasLibraryFilters ? filteredBookFields : bookFields, { count: "exact" })
             .eq("is_published", true);
           if (categoryId) {
             fallbackQuery = fallbackQuery.eq("book_disciplines.library_disciplines.category_id", categoryId);
@@ -278,9 +285,10 @@ export async function GET(request: NextRequest) {
           const fallback = await fallbackQuery
             .or(`title.ilike.%${safeTerm}%,subtitle.ilike.%${safeTerm}%,description.ilike.%${safeTerm}%`)
             .order("title", { ascending: true })
-            .limit(50);
+            .range(from, to);
           if (!fallback.error && fallback.data?.length) {
             internalBooks = fallback.data;
+            internalTotal = fallback.count ?? internalTotal;
           }
         }
       }
@@ -320,7 +328,7 @@ export async function GET(request: NextRequest) {
       if (seen.has(key)) return false;
       seen.add(key);
       return true;
-    }).slice(0, 100);
+    });
 
     if (!url || !anonKey) {
       return NextResponse.json({ books, total: books.length, sources: ["Les Classiques des sciences sociales · PDF directs vérifiés", "DOAB · PDF directs vérifiés", "NCBI Bookshelf · PDF directs vérifiés"] });
@@ -328,7 +336,10 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({
       books,
-      total: internalTotal || books.length,
+      total: internalTotal, 
+      page,
+      page_size: pageSize,
+      total_pages: Math.ceil(internalTotal / pageSize),
       sources: ["Les Classiques des sciences sociales · PDF directs vérifiés", "DOAB · PDF directs vérifiés", "NCBI Bookshelf · PDF directs vérifiés"]
     });
   } catch {
