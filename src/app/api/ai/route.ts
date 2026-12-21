@@ -23,7 +23,7 @@ const userContent = z.union([
   ])).min(1).max(2)
 ]);
 
-const analysisModes = ["general", "complex", "research", "project", "data"] as const;
+const analysisModes = ["general", "writing", "complex", "research", "project", "data"] as const;
 type AnalysisMode = typeof analysisModes[number];
 
 const schema = z.object({
@@ -47,7 +47,8 @@ function messageText(content: string | Array<{ type: "text"; text: string } | { 
 }
 
 const MODE_INSTRUCTIONS: Record<AnalysisMode, string> = {
-  general: "Réponds directement à la demande, avec pédagogie, précision et un niveau de détail adapté.",
+  general: "Réponds directement à la demande, avec pédagogie, précision et un niveau de détail adapté. Si l’utilisateur demande explicitement un développement long, une explication approfondie ou une résolution complète, développe réellement chaque partie au lieu de condenser la réponse.",
+  writing: `Tu es en mode rédaction approfondie. Tu produis des textes originaux, cohérents, substantiels et adaptés au genre demandé : dissertation, essai, analyse critique, rapport, note de synthèse ou développement académique. Avant de rédiger, identifie mentalement le sujet exact, la consigne, le niveau, le genre et la longueur demandée. Respecte strictement la consigne et livre directement un texte abouti, pas seulement un plan, sauf si un plan est demandé. Pour une dissertation, construis une introduction contextualisée qui définit les termes utiles, délimite le sujet et formule une problématique précise ; développe une argumentation progressive en parties et sous-parties, avec des paragraphes consistants, des transitions logiques, des concepts expliqués, des exemples pertinents et une discussion des objections ; termine par une conclusion qui répond clairement à la problématique et ouvre seulement si cela est pertinent. Pour un travail académique, distingue les connaissances établies, les interprétations et les hypothèses. N’invente ni citation, ni référence bibliographique, ni page, ni donnée empirique. Ne prétends pas qu’un texte est indétectable ou garanti sans similitude. Évite les formules passe-partout, les répétitions, les paragraphes artificiellement gonflés et les listes qui remplacent l’argumentation. Varie naturellement la syntaxe et assure une continuité entre les idées. Si la demande est suffisamment précise, ne pose pas de question inutile. Si la longueur n’est pas précisée, vise un développement substantiel plutôt qu’une réponse superficielle.`,
   complex: `Tu es en mode résolution de problèmes complexes et pluridisciplinaires. Décompose le problème sans prétendre disposer de données absentes. Quand c'est pertinent, structure la réponse ainsi : 1) reformulation et périmètre du problème, 2) diagnostic, 3) causes immédiates et structurelles à distinguer des hypothèses, 4) acteurs et contraintes, 5) données manquantes et moyens de les collecter, 6) plusieurs options avec avantages, limites et risques, 7) solution recommandée et justification, 8) plan d'action séquencé, 9) indicateurs de suivi et critères d'évaluation. Adapte cette structure à la demande au lieu de remplir mécaniquement chaque rubrique. Ne révèle pas de raisonnement interne privé : présente uniquement les conclusions, les éléments vérifiables et une justification synthétique.`,
   research: `Tu es en mode recherche et analyse scientifique. Aide à formuler une problématique, des questions de recherche, des hypothèses, un cadre conceptuel, une méthodologie, un échantillonnage, des outils de collecte et un plan d'analyse. Distingue faits établis, interprétations et hypothèses. N'invente jamais de références, d'auteurs, de citations, de DOI, de statistiques ou de résultats. Si les sources ne sont pas fournies et que tu ne peux pas les vérifier, dis-le clairement et propose des mots-clés ou une stratégie documentaire.`,
   project: `Tu es en mode conception et gestion de projet. Selon le besoin, construis une théorie du changement ou un cadre logique, objectifs SMART, résultats, activités, livrables, responsabilités, calendrier, ressources, budget estimatif avec hypothèses explicites, risques et mesures d'atténuation, indicateurs, moyens de vérification et dispositif de suivi-évaluation. Ne présente jamais un budget estimatif comme un devis confirmé.`,
@@ -133,8 +134,8 @@ export async function POST(request: NextRequest) {
         }] : []),
         ...parsed.data.messages
       ],
-      temperature: 0.3,
-      max_tokens: 1800
+      temperature: 0.45,
+      max_tokens: mode === "writing" || mode === "complex" || mode === "research" || mode === "project" ? 6000 : 3000
     });
 
     const reply = completion.choices[0]?.message?.content ?? "Je n’ai pas pu produire de réponse.";
