@@ -106,9 +106,10 @@ export default function AdminDashboard() {
         <div className="admin-section-heading"><div><p className="eyebrow">TRAÇABILITÉ</p><h2>Journal des actions administratives</h2></div><span className="admin-count">{auditLogs.length} entrée(s)</span></div>
         {auditLogs.length === 0 ? <p className="admin-muted">Aucune action administrative enregistrée.</p> : (
           <div className="admin-table-wrap"><table className="admin-table">
-            <thead><tr><th>Action</th><th>Compte concerné</th><th>Rôle précédent</th><th>Nouveau rôle</th><th>Date</th></tr></thead>
+            <thead><tr><th>Action</th><th>Effectuée par</th><th>Compte concerné</th><th>Rôle précédent</th><th>Nouveau rôle</th><th>Date</th></tr></thead>
             <tbody>{auditLogs.map(log => <tr key={log.id}>
               <td>{auditLabel(log.action)}</td>
+              <td><small>{log.actor_user_id || "Compte supprimé"}</small></td>
               <td><small>{log.target_user_id || "Compte supprimé"}</small></td>
               <td>{log.previous_role || "—"}</td><td>{log.new_role || "—"}</td>
               <td>{new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(log.created_at))}</td>
