@@ -25,6 +25,7 @@ export default function BaccalaureatPage() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [yearOptions, setYearOptions] = useState<string[]>([]);
+  const [archiveTotal, setArchiveTotal] = useState(0);
   const [year, setYear] = useState("");
   const [seriesValue, setSeriesValue] = useState("");
   const [subject, setSubject] = useState("");
@@ -36,7 +37,7 @@ export default function BaccalaureatPage() {
     async function loadResources() {
       try {
         const supabase = createClient();
-        const [{ data, error }, { data: yearRows, error: yearError }] = await Promise.all([
+        const [{ data, error }, { data: yearRows, error: yearError }, { count: archiveCount, error: countError }] = await Promise.all([
           supabase
             .from("baccalaureat_exams")
             .select("original_document_id, title, subject, exam_year, series, exam_type, file_format, access_url, verification_status")
@@ -46,12 +47,17 @@ export default function BaccalaureatPage() {
             .from("baccalaureat_exams")
             .select("exam_year")
             .not("exam_year", "is", null),
+          supabase
+            .from("baccalaureat_exams")
+            .select("*", { count: "exact", head: true }),
         ]);
 
         if (error) throw error;
         if (yearError) throw yearError;
+        if (countError) throw countError;
         if (!active) return;
 
+        setArchiveTotal(archiveCount ?? 0);
         setYearOptions([...new Set((yearRows ?? []).map((row) => String(row.exam_year)))].sort((a, b) => Number(b) - Number(a)));
         setResources((data ?? []).map((row) => ({
           id: `${row.original_document_id}-${row.series}`,
@@ -135,6 +141,8 @@ export default function BaccalaureatPage() {
         <p>Retrouvez les anciens examens NS4 selon la série, l’année, la matière et le type de document.</p>
         <div className="bac-hero-tags"><span>Archives NS4</span><span>Examens passés</span><span>Accès aux sources</span></div>
       </section>
+
+      <aside className="bac-note" aria-live="polite"><b>État des archives</b><p>{loading ? "Vérification des archives…" : `${archiveTotal} notice(s) recensée(s) dans la base ; ${stats.total} document(s) actuellement publié(s) et consultable(s).` } Les examens non publiés ne sont pas affichés dans le catalogue public.</p></aside>
 
       <section className="bac-results" aria-label="Statistiques du catalogue">
         <div className="bac-results-heading"><div><p className="eyebrow">APERÇU DU CATALOGUE</p><h2>Statistiques des documents publiés</h2></div></div>
