@@ -30,6 +30,7 @@ export default function HomePage() {
         <Link href="/baccalaureat">SYNORA BACCALAURÉAT</Link>
         <span aria-disabled="true">Mes documents <small>Bientôt</small></span>
         <span aria-disabled="true">Mon espace <small>Bientôt</small></span>
+        <Link href="/feedback">Feedback</Link>
         <Link href="/a-propos">À propos</Link>
       </nav>
 
