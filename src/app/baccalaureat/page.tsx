@@ -40,6 +40,7 @@ export default function BaccalaureatPage() {
           .from("baccalaureat_exams")
           .select("original_document_id, title, subject, exam_year, series, exam_type, file_format, access_url, verification_status")
           .eq("is_published", true)
+          .not("subject", "ilike", "%NS3%")
           .order("exam_year", { ascending: false });
 
         if (error) throw error;
