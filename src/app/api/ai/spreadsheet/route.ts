@@ -14,7 +14,7 @@ function csvRows(source: string, delimiter: string): string[][] {
   let row: string[] = [];
   let field = "";
   let quoted = false;
-  for (let i = 0; i < source.length; i++) {
+  for (let i = 0; i < source.length && rows.length <= MAX_ROWS_PER_SHEET; i++) {
     const char = source[i];
     if (quoted) {
       if (char === '"' && source[i + 1] === '"') { field += '"'; i++; }
@@ -118,7 +118,7 @@ export async function POST(request: NextRequest) {
       sheets = workbook.worksheets.slice(0, MAX_SHEETS).map(worksheet => {
         const rows: string[][] = [];
         worksheet.eachRow({ includeEmpty: false }, row => {
-          rows.push(Array.from({ length: Math.min(worksheet.columnCount, MAX_COLUMNS) }, (_, index) => cellText(row.getCell(index + 1).value)));
+          if (rows.length <= MAX_ROWS_PER_SHEET) rows.push(Array.from({ length: Math.min(worksheet.columnCount, MAX_COLUMNS) }, (_, index) => cellText(row.getCell(index + 1).value)));
         });
         return { name: worksheet.name, rows: rows.slice(0, MAX_ROWS_PER_SHEET), truncatedRows: rows.length > MAX_ROWS_PER_SHEET, truncatedColumns: worksheet.columnCount > MAX_COLUMNS };
       });
