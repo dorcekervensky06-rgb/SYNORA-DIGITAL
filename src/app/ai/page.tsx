@@ -22,6 +22,26 @@ const starters = [
   "Résume un texte que je vais partager",
   "Propose un plan de dissertation"
 ];
+function renderMessageContent(content: string) {
+  const inline = (value: string) => value.split(/(\\*\\*[^*]+\\*\\*)/g).map((part, index) =>
+    part.startsWith("**") && part.endsWith("**")
+      ? <strong key={index}>{part.slice(2, -2)}</strong>
+      : part
+  );
+
+  return content.trim().split(/\\n{2,}/).filter(Boolean).map((block, index) => {
+    const lines = block.split("\\n").map(line => line.trim()).filter(Boolean);
+    const heading = lines.length === 1 ? lines[0].match(/^#{1,3}\\s+(.+)$/) : null;
+    if (heading) return <h3 key={index}>{inline(heading[1])}</h3>;
+    if (lines.length && lines.every(line => /^[-*•]\\s+/.test(line))) {
+      return <ul key={index}>{lines.map((line, itemIndex) => <li key={itemIndex}>{inline(line.replace(/^[-*•]\\s+/, ""))}</li>)}</ul>;
+    }
+    if (lines.length && lines.every(line => /^\\d+[.)]\\s+/.test(line))) {
+      return <ol key={index}>{lines.map((line, itemIndex) => <li key={itemIndex}>{inline(line.replace(/^\\d+[.)]\\s+/, ""))}</li>)}</ol>;
+    }
+    return <p key={index}>{lines.map((line, lineIndex) => <React.Fragment key={lineIndex}>{lineIndex > 0 && <br />}{inline(line)}</React.Fragment>)}</p>;
+  });
+}
 const MAX_IMAGE_SIZE = 3 * 1024 * 1024;
 const ACCEPTED_IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"];
 
@@ -145,7 +165,7 @@ export default function AIPage() {
           ) : messages.map((message, index) => (
             <article className={"message " + message.role} key={index}>
               <b>{message.role === "user" ? "Vous" : "SYNORA AI"}</b>
-              {message.content && <p>{message.content}</p>}
+              {message.content && <div className="ai-message-content">{renderMessageContent(message.content)}</div>}
               {message.image && <img src={message.image} alt="Image envoyée pour analyse" style={{ display: "block", maxWidth: "min(100%, 360px)", maxHeight: 280, objectFit: "contain", borderRadius: 12, marginTop: 8 }} />}
             </article>
           ))}
