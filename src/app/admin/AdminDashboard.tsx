@@ -75,6 +75,7 @@ export default function AdminDashboard() {
         <Link className="brand" href="/"><span>SYNORA <b>DIGITAL</b><small>CONSOLE D’ADMINISTRATION</small></span></Link>
         <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
           <Link className="admin-action" href="/admin/feedback">Feedback et réclamations</Link>
+          <Link className="admin-action" href="/admin/annonces">Annonces et notifications</Link>
           <button className="admin-action" onClick={() => void loadDashboard()} disabled={loading}>Actualiser</button>
           <button className="admin-action" onClick={() => void logout()}>Se déconnecter</button>
           <Link className="back-link" href="/">← Plateforme</Link>
