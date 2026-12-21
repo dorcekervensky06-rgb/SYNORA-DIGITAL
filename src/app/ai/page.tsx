@@ -252,8 +252,13 @@ export default function AIPage() {
       if (data.conversationId) setConversationId(data.conversationId);
       void refreshHistory();
     } catch (err) {
-      // Preserve the request so the user can retry after a network or API failure.
+      // Roll back the optimistic message and restore its input for a clean retry.
+      setMessages(previousMessages);
       setPrompt(question);
+      if (image) {
+        setImage(image);
+        setImageName(imageName);
+      }
       setError(err instanceof Error ? err.message : "Une erreur est survenue.");
     } finally {
       setLoading(false);
