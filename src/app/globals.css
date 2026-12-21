@@ -175,3 +175,12 @@
 .eritaj-doc-type{align-self:flex-start;border:1px solid #45618a;background:#142b4a;color:#e8d39a;border-radius:999px;padding:6px 10px;font-size:10px}
 @media(max-width:900px){.eritaj-category-grid,.eritaj-document-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.eritaj-category-grid,.eritaj-document-grid{grid-template-columns:1fr}.eritaj-results{padding:18px}.eritaj-results-heading{align-items:flex-start;flex-direction:column}.eritaj-search{flex-direction:column}.eritaj-search button{padding:12px}}
+
+/* SYNORA AI — lisibilité des réponses */
+.ai-message-content{font-size:14px;line-height:1.75;overflow-wrap:anywhere}
+.ai-message-content p{margin:7px 0;white-space:normal}
+.ai-message-content h3{font-size:15px;line-height:1.4;margin:14px 0 7px;color:var(--text)}
+.ai-message-content ul,.ai-message-content ol{margin:8px 0;padding-left:22px}
+.ai-message-content li{padding:2px 0;line-height:1.65}
+.ai-message-content strong{font-weight:750;color:inherit}
+.ai-message-content p:first-child,.ai-message-content h3:first-child{margin-top:7px}
