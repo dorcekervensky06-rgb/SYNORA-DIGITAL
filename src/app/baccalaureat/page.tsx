@@ -143,11 +143,12 @@ export default function BaccalaureatPage() {
       <section className="bac-search-panel">
         <div className="bac-panel-heading"><div><p className="eyebrow">RECHERCHE DOCUMENTAIRE</p><h2>Filtrer les documents</h2></div><button type="button" className="bac-reset" onClick={reset}>Réinitialiser</button></div>
         <div className="bac-filters">
-          <label>Série<select value={seriesValue} onChange={e => { setSeriesValue(e.target.value); setSubject(""); }}><option value="">Choisir une série</option>{seriesOptions.map(v => <option key={v}>{v}</option>)}</select></label>
-          <label>Année<select value={year} onChange={e => { setYear(e.target.value); setSubject(""); }}><option value="">Choisir une année</option>{yearOptions.map(v => <option key={v} value={v}>{v}</option>)}</select></label>
-          <label>Matière<select value={subject} onChange={e => setSubject(e.target.value)}><option value="">Choisir une matière</option>{subjects.map(v => <option key={v} value={v}>{v}</option>)}</select></label>
-          <label>Examen<select value={type} onChange={e => setType(e.target.value)}><option value="">Choisir un examen</option>{types.map(v => <option key={v} value={v}>{v}</option>)}</select></label>
+          <label>Série<select value={seriesValue} disabled={loading || resources.length === 0} onChange={e => { setSeriesValue(e.target.value); setSubject(""); }}><option value="">Choisir une série</option>{seriesOptions.map(v => <option key={v}>{v}</option>)}</select></label>
+          <label>Année<select value={year} disabled={loading || resources.length === 0} onChange={e => { setYear(e.target.value); setSubject(""); }}><option value="">Choisir une année</option>{yearOptions.map(v => <option key={v} value={v}>{v}</option>)}</select></label>
+          <label>Matière<select value={subject} disabled={loading || resources.length === 0} onChange={e => setSubject(e.target.value)}><option value="">Choisir une matière</option>{subjects.map(v => <option key={v} value={v}>{v}</option>)}</select></label>
+          <label>Examen<select value={type} disabled={loading || resources.length === 0} onChange={e => setType(e.target.value)}><option value="">Choisir un examen</option>{types.map(v => <option key={v} value={v}>{v}</option>)}</select></label>
         </div>
+        {!loading && resources.length === 0 && <p className="bac-filter-hint">Les filtres seront activés dès la publication des premiers examens.</p>}
       </section>
 
       <section className="bac-results">
