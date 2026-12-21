@@ -184,3 +184,10 @@
 .ai-message-content li{padding:2px 0;line-height:1.65}
 .ai-message-content strong{font-weight:750;color:inherit}
 .ai-message-content p:first-child,.ai-message-content h3:first-child{margin-top:7px}
+
+
+/* SYNORA Bibliothèque — pagination des résultats */
+.library-pagination{display:flex;justify-content:center;align-items:center;gap:14px;margin:22px 0 8px;color:#c7d7ec;font-size:12px}
+.library-pagination .filter-reset{min-width:112px}
+.library-pagination .filter-reset:disabled{opacity:.4;cursor:not-allowed}
+@media(max-width:480px){.library-pagination{gap:8px;flex-wrap:wrap}.library-pagination .filter-reset{min-width:0;flex:1}}
