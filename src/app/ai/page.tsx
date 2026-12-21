@@ -23,21 +23,21 @@ const starters = [
   "Propose un plan de dissertation"
 ];
 function renderMessageContent(content: string) {
-  const inline = (value: string) => value.split(/(\\*\\*[^*]+\\*\\*)/g).map((part, index) =>
+  const inline = (value: string) => value.split(/(\*\*[^*]+\*\*)/g).map((part, index) =>
     part.startsWith("**") && part.endsWith("**")
       ? <strong key={index}>{part.slice(2, -2)}</strong>
       : part
   );
 
-  return content.trim().split(/\\n{2,}/).filter(Boolean).map((block, index) => {
-    const lines = block.split("\\n").map(line => line.trim()).filter(Boolean);
-    const heading = lines.length === 1 ? lines[0].match(/^#{1,3}\\s+(.+)$/) : null;
+  return content.trim().split(/\n{2,}/).filter(Boolean).map((block, index) => {
+    const lines = block.split("\n").map(line => line.trim()).filter(Boolean);
+    const heading = lines.length === 1 ? lines[0].match(/^#{1,3}\s+(.+)$/) : null;
     if (heading) return <h3 key={index}>{inline(heading[1])}</h3>;
-    if (lines.length && lines.every(line => /^[-*•]\\s+/.test(line))) {
-      return <ul key={index}>{lines.map((line, itemIndex) => <li key={itemIndex}>{inline(line.replace(/^[-*•]\\s+/, ""))}</li>)}</ul>;
+    if (lines.length && lines.every(line => /^[-*•]\s+/.test(line))) {
+      return <ul key={index}>{lines.map((line, itemIndex) => <li key={itemIndex}>{inline(line.replace(/^[-*•]\s+/, ""))}</li>)}</ul>;
     }
-    if (lines.length && lines.every(line => /^\\d+[.)]\\s+/.test(line))) {
-      return <ol key={index}>{lines.map((line, itemIndex) => <li key={itemIndex}>{inline(line.replace(/^\\d+[.)]\\s+/, ""))}</li>)}</ol>;
+    if (lines.length && lines.every(line => /^\d+[.)]\s+/.test(line))) {
+      return <ol key={index}>{lines.map((line, itemIndex) => <li key={itemIndex}>{inline(line.replace(/^\d+[.)]\s+/, ""))}</li>)}</ol>;
     }
     return <p key={index}>{lines.map((line, lineIndex) => <React.Fragment key={lineIndex}>{lineIndex > 0 && <br />}{inline(line)}</React.Fragment>)}</p>;
   });
