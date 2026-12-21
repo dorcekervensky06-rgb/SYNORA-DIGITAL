@@ -25,9 +25,7 @@ export default function PwaManager() {
     window.addEventListener("beforeinstallprompt", onPrompt);
     window.addEventListener("appinstalled", onInstalled);
     if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.register("/sw.js").catch((error) => console.error("Service worker SYNORA:", error));
-      }, { once: true });
+      navigator.serviceWorker.register("/sw.js").catch((error) => console.error("Service worker SYNORA:", error));
     }
     return () => {
       window.removeEventListener("beforeinstallprompt", onPrompt);
