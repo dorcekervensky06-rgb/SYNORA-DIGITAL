@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feat/admin-dashboard
+      - staging/synora-digital
   pull_request:
     branches:
       - main
