@@ -24,6 +24,7 @@ export default function BaccalaureatPage() {
   const [resources, setResources] = useState<Resource[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
+  const [yearOptions, setYearOptions] = useState<string[]>([]);
   const [year, setYear] = useState("");
   const [seriesValue, setSeriesValue] = useState("");
   const [subject, setSubject] = useState("");
@@ -35,17 +36,23 @@ export default function BaccalaureatPage() {
     async function loadResources() {
       try {
         const supabase = createClient();
-        const { data, error } = await supabase
-          .from("baccalaureat_exams")
-          .select("original_document_id, title, subject, exam_year, series, exam_type, file_format, access_url, verification_status")
-          .eq("is_published", true)
-          .gte("exam_year", 2020)
-          .lte("exam_year", 2026)
-          .order("exam_year", { ascending: false });
+        const [{ data, error }, { data: yearRows, error: yearError }] = await Promise.all([
+          supabase
+            .from("baccalaureat_exams")
+            .select("original_document_id, title, subject, exam_year, series, exam_type, file_format, access_url, verification_status")
+            .eq("is_published", true)
+            .order("exam_year", { ascending: false }),
+          supabase
+            .from("baccalaureat_exams")
+            .select("exam_year")
+            .not("exam_year", "is", null),
+        ]);
 
         if (error) throw error;
+        if (yearError) throw yearError;
         if (!active) return;
 
+        setYearOptions([...new Set((yearRows ?? []).map((row) => String(row.exam_year)))].sort((a, b) => Number(b) - Number(a)));
         setResources((data ?? []).map((row) => ({
           id: `${row.original_document_id}-${row.series}`,
           year: String(row.exam_year),
@@ -68,8 +75,6 @@ export default function BaccalaureatPage() {
     loadResources();
     return () => { active = false; };
   }, []);
-
-  const years = ["2026", "2025", "2024", "2023", "2022", "2021", "2020"];
 
   const subjects = useMemo(() => {
     const available = resources.filter((resource) =>
@@ -145,7 +150,7 @@ export default function BaccalaureatPage() {
         <div className="bac-panel-heading"><div><p className="eyebrow">RECHERCHE DOCUMENTAIRE</p><h2>Filtrer les documents</h2></div><button type="button" className="bac-reset" onClick={reset}>Réinitialiser</button></div>
         <div className="bac-filters">
           <label>Série<select value={seriesValue} onChange={e => { setSeriesValue(e.target.value); setSubject(""); }}><option value="">Choisir une série</option>{seriesOptions.map(v => <option key={v}>{v}</option>)}</select></label>
-          <label>Année<select value={year} onChange={e => { setYear(e.target.value); setSubject(""); }}><option value="">Choisir une année</option>{years.map(v => <option key={v} value={v}>{v}</option>)}</select></label>
+          <label>Année<select value={year} onChange={e => { setYear(e.target.value); setSubject(""); }}><option value="">Choisir une année</option>{yearOptions.map(v => <option key={v} value={v}>{v}</option>)}</select></label>
           <label>Matière<select value={subject} onChange={e => setSubject(e.target.value)}><option value="">Choisir une matière</option>{subjects.map(v => <option key={v} value={v}>{v}</option>)}</select></label>
           <label>Examen<select value={type} onChange={e => setType(e.target.value)}><option value="">Choisir un examen</option>{types.map(v => <option key={v} value={v}>{v}</option>)}</select></label>
         </div>
