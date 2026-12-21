@@ -286,3 +286,27 @@ footer{border-color:#cfe5f5!important;color:#55758b!important}
 @media(max-width:620px){.pwa-install-panel{align-items:stretch;flex-direction:column}.pwa-install-button{width:100%}}
 
 .admin-feedback-panel{margin-top:24px}.admin-feedback-list{display:grid;gap:16px}.admin-feedback-item{padding:20px;border:1px solid #cfe5f5;border-radius:15px;background:#f8fcff}.admin-feedback-meta{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.admin-feedback-item h3{margin:14px 0 8px;color:#15364d}.admin-feedback-message{white-space:pre-wrap;color:#365d75;line-height:1.7;font-size:13px}.admin-feedback-label{display:grid;gap:7px;margin-top:14px;color:#365d75;font-size:12px;font-weight:700}.admin-feedback-label select,.admin-feedback-label textarea{width:100%;border:1px solid #b9def4;border-radius:9px;background:#fff;color:#15364d;padding:11px;font:inherit;font-weight:400}.admin-feedback-save{margin-top:14px}.admin-success{padding:12px;border-radius:10px;background:#e8f8ef;color:#197447;font-size:13px}
+
+/* Espace personnel, annonces et notifications */
+.synora-account-panel{max-width:900px;margin:42px auto;padding:clamp(20px,4vw,38px)}
+.synora-profile-card{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:26px 0}
+.synora-profile-card>div{display:grid;gap:7px;padding:15px;border:1px solid #cfe5f5;border-radius:12px;background:#f8fcff;min-width:0}
+.synora-profile-card span{font-size:10px;letter-spacing:.08em;color:#64849a;font-weight:800}
+.synora-profile-card strong{font-size:13px;overflow-wrap:anywhere;color:#15364d}
+.synora-account-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:20px}
+.synora-account-grid a{display:grid;gap:7px;padding:16px;border:1px solid #cfe5f5;border-radius:12px;background:#fff;text-decoration:none}
+.synora-account-grid a strong{color:#087fbd;font-size:14px}.synora-account-grid a span{color:#55758b;font-size:12px;line-height:1.5}
+.synora-notification-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:22px 0;color:#55758b;font-size:12px}
+.synora-notification-list{display:grid;gap:12px}
+.synora-notification{padding:17px;border:1px solid #cfe5f5;border-radius:13px;background:#fff}
+.synora-notification.unread{border-left:4px solid #168bd0;background:#f5fbff}
+.synora-notification>div{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.synora-notification-type{font-size:10px;letter-spacing:.08em;color:#168bd0;font-weight:800}
+.synora-notification time,.admin-feedback-item time{font-size:11px;color:#7896a9}
+.synora-notification h2{font-size:16px;color:#15364d;margin:12px 0 7px}
+.synora-notification p{font-size:13px;color:#55758b;line-height:1.65;white-space:pre-wrap}
+.admin-announcement-form{display:grid;gap:14px;margin:20px 0 32px}
+.admin-announcement-form>label{display:grid;gap:7px;font-size:12px;font-weight:750;color:#365d75}
+.admin-announcement-form input:not([type=checkbox]),.admin-announcement-form textarea{width:100%;padding:12px;border:1px solid #b9def4;border-radius:10px;background:#fff;color:#15364d;font:inherit;font-weight:400}
+.admin-announcement-form .admin-publish-toggle{display:flex;align-items:center;gap:9px;font-weight:500}
+@media(max-width:620px){.synora-profile-card,.synora-account-grid{grid-template-columns:1fr}.synora-notification-toolbar{align-items:flex-start;flex-direction:column}}
