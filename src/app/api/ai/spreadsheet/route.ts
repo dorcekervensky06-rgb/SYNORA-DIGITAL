@@ -140,7 +140,7 @@ export async function POST(request: NextRequest) {
       if (buffer.subarray(0, 2).toString("hex") !== "504b") return NextResponse.json({ error: "Le fichier Excel ne semble pas être un classeur XLSX valide." }, { status: 400 });
       const workbook = new ExcelJS.Workbook();
       // ExcelJS still declares the pre-generic Node Buffer type; the runtime value is a valid Buffer.
-      await workbook.xlsx.load(buffer as unknown as Buffer);
+      await workbook.xlsx.load(buffer as unknown as Parameters<typeof workbook.xlsx.load>[0]);
       if (!workbook.worksheets.length) return NextResponse.json({ error: "Aucune feuille de calcul trouvée." }, { status: 422 });
       omittedSheets = workbook.worksheets.length > MAX_SHEETS;
       sheets = workbook.worksheets.slice(0, MAX_SHEETS).map(worksheet => {
