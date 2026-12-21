@@ -147,6 +147,7 @@ export async function POST(request: NextRequest) {
               .select("id")
               .eq("id", conversationId)
               .eq("user_id", user.id)
+              .eq("module", "ai")
               .maybeSingle();
             if (!ownedConversation) conversationId = null;
           }
@@ -165,10 +166,17 @@ export async function POST(request: NextRequest) {
           if (conversationId) {
             const latestUserMessage = [...parsed.data.messages].reverse().find(message => message.role === "user");
             if (latestUserMessage) {
-              await supabase.from("messages").insert([
+              const { error: messageSaveError } = await supabase.from("messages").insert([
                 { conversation_id: conversationId, role: "user", content: messageText(latestUserMessage.content) },
                 { conversation_id: conversationId, role: "assistant", content: reply }
               ]);
+              if (!messageSaveError) {
+                await supabase.from("conversations")
+                  .update({ updated_at: new Date().toISOString() })
+                  .eq("id", conversationId)
+                  .eq("user_id", user.id)
+                  .eq("module", "ai");
+              }
             }
           }
         }
