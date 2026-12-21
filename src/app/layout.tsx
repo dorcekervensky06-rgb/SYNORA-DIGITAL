@@ -1,9 +1,24 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "SYNORA DIGITAL",
-  description: "Bibliothèque numérique et assistant intelligent"
+  title: { default: "SYNORA DIGITAL", template: "%s | SYNORA DIGITAL" },
+  description: "Plateforme éducative haïtienne : bibliothèque numérique, patrimoine littéraire, assistant intelligent et archives d’examens.",
+  applicationName: "SYNORA DIGITAL",
+  manifest: "/manifest.webmanifest",
+  appleWebApp: { capable: true, title: "SYNORA", statusBarStyle: "default" },
+  icons: {
+    icon: [{ url: "/synora-app-icon.svg", type: "image/svg+xml" }],
+    apple: [{ url: "/synora-app-icon.svg", type: "image/svg+xml" }]
+  },
+  formatDetection: { telephone: false }
+};
+
+export const viewport: Viewport = {
+  themeColor: "#168bd0",
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover"
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
