@@ -122,8 +122,8 @@ export default function AIPage() {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
-    if (file.size > 8 * 1024 * 1024) {
-      setError("Le PDF dépasse 8 Mo. Choisissez un fichier plus léger.");
+    if (file.size > 4 * 1024 * 1024) {
+      setError("Le PDF dépasse 4 Mo. Choisissez un fichier plus léger.");
       return;
     }
     setDocumentLoading(true);
