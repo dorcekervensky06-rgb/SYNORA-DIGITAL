@@ -191,3 +191,81 @@
 .library-pagination .filter-reset{min-width:112px}
 .library-pagination .filter-reset:disabled{opacity:.4;cursor:not-allowed}
 @media(max-width:480px){.library-pagination{gap:8px;flex-wrap:wrap}.library-pagination .filter-reset{min-width:0;flex:1}}
+
+
+
+/* SYNORA TECH — identité claire bleu ciel et blanc */
+:root{color-scheme:light;--bg:#f2f9ff;--panel:#ffffff;--line:#cfe5f5;--text:#15364d;--muted:#55758b;--gold:#168bd0}
+html,body{background:#f2f9ff!important;color:#15364d!important}
+body{background:linear-gradient(180deg,#e8f6ff 0,#f8fcff 360px,#fff 100%)!important}
+.shell{color:#15364d}
+.topbar{border-color:#cfe5f5!important}
+.brand{color:#15364d!important}
+.brand b{color:#168bd0!important}
+.brand small{color:#64849a!important}
+.status,.intro,footer,.home-user,.home-section-title>span{color:#55758b!important}
+.eyebrow,.module-kicker{color:#168bd0!important}
+.hero h1 em,.library-banner h1 em,.ai-heading h1 em,.admin-hero h1 em,.bac-hero h1 em,.tchala-hero h1 em{color:#168bd0!important}
+.home-nav{border-color:#cfe5f5!important}
+.home-nav a,.home-nav>span{color:#365d75!important}
+.home-nav a:hover,.home-nav a.active{background:#dff2ff!important;color:#0879bd!important}
+.launch-indicator{background:#e7f5ff!important;border-color:#b9def4!important;color:#276181!important}
+.launch-indicator i{background:#20a0df!important;box-shadow:0 0 8px #20a0df!important}
+.user-avatar,.admin-avatar{background:linear-gradient(135deg,#8bd2f5,#238bc8)!important;border-color:#fff!important;color:#fff!important}
+.home-hero-panel,.library-banner,.admin-hero,.bac-hero,.tchala-hero{background:linear-gradient(115deg,#dff3ff 0%,#f5fbff 65%,#e8f6ff 100%)!important;border-color:#b9def4!important;box-shadow:0 14px 36px #3c91bd12!important}
+.home-hero-panel h1,.library-banner h1,.admin-hero h1,.bac-hero h1,.tchala-hero h1{color:#15364d!important}
+.home-hero-art{color:#168bd0}
+.hero-orbit{border-color:#78bde3!important}
+.hero-book div{background:linear-gradient(145deg,#fff,#bde8ff)!important;border-color:#fff!important}
+.hero-ai{background:linear-gradient(145deg,#65c5f1,#168bd0)!important;border-color:#fff!important;box-shadow:0 0 30px #48b6ec55!important}
+.hero-star{color:#168bd0!important}
+.modules .module,.module{background:#fff!important;border:1px solid #cfe5f5!important;color:#15364d!important;box-shadow:0 8px 24px #246b9410!important}
+.module:hover{border-color:#65bce9!important;box-shadow:0 16px 36px #246b9420!important}
+.module p,.redesigned-module li{color:#55758b!important}
+.module-emblem,.tchala-home-icon{background:#e8f6ff!important;border-color:#b9def4!important;color:#168bd0!important}
+.ai-module .module-emblem{background:#e8f6ff!important;border-color:#b9def4!important}
+.module-kicker,.arrow,.redesigned-module li span{color:#168bd0!important}
+.home-stats .stat-card,.stat-card,.admin-metric{background:#fff!important;border-color:#cfe5f5!important}
+.stat-card>span,.admin-metric span{color:#55758b!important}
+.stat-card strong,.admin-metric strong{color:#168bd0!important}
+.home-note,.rights-note,.catalog-partners,.admin-panel,.tchala-panel,.bac-search-panel,.bac-results,.bac-note,.eritaj-results,.catalog-panel,.catalog-results,.chat-panel{background:#fff!important;border-color:#cfe5f5!important;color:#15364d!important}
+.home-note p,.rights-note p,.tchala-footnote,.bac-note p,.eritaj-status,.eritaj-document p,.eritaj-document small{color:#55758b!important}
+.note-icon{color:#168bd0!important}
+.search,.chat-form,.home-search,.bac-query,.eritaj-search input{background:#f4faff!important;border-color:#b9def4!important}
+.search input,.chat-form input,.home-search input,.bac-query input,.eritaj-search input{color:#15364d!important}
+.search input::placeholder,.chat-form input::placeholder,.home-search input::placeholder{color:#7896a9!important}
+.search button,.chat-form button,.home-search button{background:linear-gradient(120deg,#4bb9ed,#168bd0)!important;color:#fff!important}
+.library-filter,.bac-filters label{color:#365d75!important}
+.library-filter select,.bac-filters select{background:#f4faff!important;border-color:#b9def4!important;color:#15364d!important}
+.filter-reset,.bac-reset,.tchala-reset,.admin-action{background:#e8f6ff!important;border-color:#b9def4!important;color:#176e9f!important}
+.filter-reset:hover,.bac-reset:hover,.tchala-reset:hover,.admin-action:hover{border-color:#168bd0!important}
+.topics button,.starter-grid button,.tchala-choice,.tchala-option,.tchala-subject{background:#f3faff!important;border-color:#cfe5f5!important;color:#244c65!important}
+.topics button:hover,.starter-grid button:hover,.tchala-choice:hover,.tchala-option:hover,.tchala-subject:hover,.tchala-choice.selected,.tchala-option.selected,.tchala-subject.selected{background:#e1f3ff!important;border-color:#168bd0!important;color:#126d9e!important}
+.source-pill,.result-count,.admin-count,.bac-hero-tags span,.bac-doc-type,.eritaj-doc-type,.resource-type{background:#e8f6ff!important;border-color:#b9def4!important;color:#176e9f!important}
+.book{background:#fff!important;border-color:#d7eaf6!important}
+.book-cover-generated{background:linear-gradient(155deg,#dff3ff,#a9ddf7 58%,#eaf7ff)!important;border-color:#9ed4f1!important;color:#174867!important}
+.book-cover-generated .cover-brand,.book-cover-generated .cover-year{color:#168bd0!important}
+.book-cover-generated .cover-rule{background:#168bd0!important}
+.book-cover-generated .cover-author{color:#55758b!important}
+.book h3,.bac-document h3,.eritaj-document h3,.admin-table td strong{color:#15364d!important}
+.book p,.book small,.book-no-link,.catalog-return-hint,.bac-document p,.bac-document small,.admin-muted,.admin-table td,.admin-table th{color:#55758b!important}
+.book-consult,.bac-document a,.eritaj-document a,.partner-links b{color:#087fbd!important}
+.partner-links a,.bac-document,.eritaj-document{background:#f8fcff!important;border-color:#cfe5f5!important;color:#15364d!important}
+.partner-links span{color:#55758b!important}
+.chat-top{border-color:#cfe5f5!important;color:#15364d!important}
+.chat{background:#f7fbff!important}
+.chat-welcome h2,.message b{color:#15364d!important}
+.chat-welcome p,.privacy-note,.typing{color:#55758b!important}
+.message{background:#e7f3fb!important;color:#15364d!important}
+.message.user{background:#d7efff!important}
+.message p{color:#15364d!important}
+.online-dot{background:#22ad7b!important;box-shadow:0 0 8px #22ad7b55!important}
+.admin-identity{background:#f4faff!important;border-color:#cfe5f5!important}
+.admin-table th,.admin-table td{border-color:#dcecf6!important}
+.admin-role{border-color:#cfe5f5!important;color:#365d75!important}
+.admin-warning{background:#fff8e9!important;border-color:#f1d69a!important;color:#805c16!important}
+.empty-state,.tchala-empty,.bac-empty,.eritaj-empty{background:#f7fbff!important;border-color:#cfe5f5!important;color:#55758b!important}
+.empty-state h3,.tchala-empty strong,.bac-empty h3,.eritaj-empty h3{color:#15364d!important}
+.tchala-empty>span,.bac-empty-icon,.eritaj-empty-icon{color:#168bd0!important}
+footer{border-color:#cfe5f5!important;color:#55758b!important}
+@media(max-width:700px){.home-hero-panel{background:linear-gradient(145deg,#e1f4ff,#f8fcff)!important}}
