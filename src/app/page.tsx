@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { LibraryLogo, AILogo } from "@/components/Logos";
 import AuthActions from "@/components/AuthActions";
+import PwaManager from "@/components/PwaManager";
 
 const modules = [
   { title: "SYNORA Bibliothèque", description: "Recherchez des livres, des articles scientifiques, des mémoires et des ressources documentaires.", href: "/bibliotheque", kind: "library", action: "Accéder à la bibliothèque", points: ["Recherche documentaire", "Ressources et notices", "Favoris et lecture"] },
@@ -20,6 +21,8 @@ export default function HomePage() {
         </Link>
         <div className="home-user"><span className="launch-indicator"><i/> Plateforme en lancement</span><AuthActions /></div>
       </header>
+
+      <PwaManager />
 
       <nav className="home-nav" aria-label="Navigation principale">
         <Link className="active" href="/">Accueil</Link>
