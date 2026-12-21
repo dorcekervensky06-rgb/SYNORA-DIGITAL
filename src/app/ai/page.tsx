@@ -167,7 +167,7 @@ export default function AIPage() {
 
   async function send(event?: FormEvent, starterText = prompt) {
     event?.preventDefault();
-    const question = starterText.trim() || (image ? "Analyse cette image et explique ce qu’elle contient." : "");
+    const question = starterText.trim() || (image ? "Analyse cette image et explique ce qu’elle contient." : documentContext ? "Analyse le document PDF joint. Présente son sujet, sa structure, ses idées principales et ses limites." : "");
     if ((!question && !image && !documentContext) || loading || documentLoading) return;
 
     const previousMessages = image ? messages.map(message => message.image ? { ...message, image: undefined } : message) : messages;
