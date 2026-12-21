@@ -42,7 +42,7 @@ function renderMessageContent(content: string) {
     if (lines.length && lines.every(line => /^\d+[.)]\s+/.test(line))) {
       return <ol key={index}>{lines.map((line, itemIndex) => <li key={itemIndex}>{inline(line.replace(/^\d+[.)]\s+/, ""))}</li>)}</ol>;
     }
-    return <p key={index}>{lines.map((line, lineIndex) => <Fragment key={lineIndex}>{lineIndex > 0 && <br />}{inline(line)}</React.Fragment>)}</p>;
+    return <p key={index}>{lines.map((line, lineIndex) => <Fragment key={lineIndex}>{lineIndex > 0 && <br />}{inline(line)}</Fragment>)}</p>;
   });
 }
 const MAX_IMAGE_SIZE = 3 * 1024 * 1024;
