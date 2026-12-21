@@ -7,7 +7,7 @@ type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Pro
 export default function PwaManager() {
   const [installEvent, setInstallEvent] = useState<InstallPromptEvent | null>(null);
   const [installed, setInstalled] = useState(false);
-  const [iosHelp, setIosHelp] = useState(false);
+  const [installHelp, setInstallHelp] = useState("");
 
   useEffect(() => {
     if (window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone) {
@@ -20,7 +20,7 @@ export default function PwaManager() {
     const onInstalled = () => {
       setInstalled(true);
       setInstallEvent(null);
-      setIosHelp(false);
+      setInstallHelp("");
     };
     window.addEventListener("beforeinstallprompt", onPrompt);
     window.addEventListener("appinstalled", onInstalled);
@@ -35,7 +35,11 @@ export default function PwaManager() {
 
   async function install() {
     if (!installEvent) {
-      setIosHelp(true);
+      const ua = navigator.userAgent;
+      const isAppleMobile = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      setInstallHelp(isAppleMobile
+        ? "Sur iPhone ou iPad : ouvrez cette page dans Safari, touchez « Partager », puis « Sur l’écran d’accueil » et confirmez."
+        : "Ouvrez le menu de votre navigateur, puis choisissez « Installer l’application » ou « Ajouter à l’écran d’accueil » si cette option est proposée.");
       return;
     }
     await installEvent.prompt();
@@ -53,7 +57,7 @@ export default function PwaManager() {
         <div><strong>Emportez SYNORA avec vous</strong><p>Installez l’application sur votre appareil pour y accéder rapidement.</p></div>
       </div>
       <button type="button" className="pwa-install-button" onClick={install}>Installer l’application</button>
-      {iosHelp && <div className="pwa-ios-help" role="status"><strong>Sur iPhone ou iPad :</strong> ouvrez cette page dans Safari, touchez « Partager », puis « Sur l’écran d’accueil » et confirmez.</div>}
+      {installHelp && <div className="pwa-ios-help" role="status">{installHelp}</div>}
     </section>
   );
 }
