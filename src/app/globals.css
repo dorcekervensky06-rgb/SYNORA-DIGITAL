@@ -132,7 +132,7 @@
 .bac-query input{width:100%;min-width:0;background:transparent;border:0;outline:0;color:var(--text);padding:15px 0}
 .bac-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .bac-filters label{display:flex;flex-direction:column;gap:8px;color:#d8e2f2;font-size:12px;font-weight:650}
-.bac-filters select{width:100%;min-width:0;background:#08162b;color:var(--text);border:1px solid #365276;border-radius:10px;padding:12px 9px;font-size:12px}
+.bac-filters select{width:100%;min-width:0;background:#08162b;color:var(--text);border:1px solid #365276;border-radius:10px;padding:12px 9px;font-size:12px}.bac-filters select:disabled{opacity:.55;cursor:not-allowed}.bac-filter-hint{margin:14px 0 0;color:var(--muted);font-size:12px;line-height:1.6}
 .bac-results-heading>span{color:var(--muted);font-size:13px}
 .bac-empty{border:1px dashed #45618a;border-radius:16px;text-align:center;padding:48px 20px;margin-top:12px;background:#0a172b}
 .bac-empty-icon{font-size:34px;color:var(--gold)}
