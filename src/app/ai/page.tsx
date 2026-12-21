@@ -252,6 +252,8 @@ export default function AIPage() {
       if (data.conversationId) setConversationId(data.conversationId);
       void refreshHistory();
     } catch (err) {
+      // Preserve the request so the user can retry after a network or API failure.
+      setPrompt(question);
       setError(err instanceof Error ? err.message : "Une erreur est survenue.");
     } finally {
       setLoading(false);
@@ -351,7 +353,7 @@ export default function AIPage() {
           <button disabled={loading || documentLoading || (!prompt.trim() && !image && !documentContext)}>Envoyer ↗</button>
         </form>
         <p className="privacy-note">
-          {conversationId ? "Conversation enregistrée dans votre espace SYNORA." : "Connectez-vous à votre compte pour utiliser SYNORA AI et enregistrer vos conversations."}
+          Connexion requise pour utiliser SYNORA AI et enregistrer vos conversations. Les échanges réussis sont conservés dans votre espace SYNORA.
           {" "}Les PDF et tableurs sont lus temporairement pour l’analyse ; les fichiers et leur contenu extrait ne sont pas archivés. Seuls les messages de la conversation sont enregistrés.
           {" "}Vérifiez les informations importantes à l’aide de sources fiables.
         </p>
