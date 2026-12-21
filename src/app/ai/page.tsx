@@ -68,6 +68,9 @@ export default function AIPage() {
   const [mode, setMode] = useState<AnalysisMode>("general");
   const [history, setHistory] = useState<ConversationSummary[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
+  const [documentContext, setDocumentContext] = useState<string | null>(null);
+  const [documentName, setDocumentName] = useState("");
+  const [documentLoading, setDocumentLoading] = useState(false);
 
   async function refreshHistory() {
     setHistoryLoading(true);
@@ -110,7 +113,35 @@ export default function AIPage() {
     setPrompt("");
     setImage(null);
     setImageName("");
+    setDocumentContext(null);
+    setDocumentName("");
     setError("");
+  }
+
+  async function chooseDocument(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (file.size > 8 * 1024 * 1024) {
+      setError("Le PDF dépasse 8 Mo. Choisissez un fichier plus léger.");
+      return;
+    }
+    setDocumentLoading(true);
+    setError("");
+    try {
+      const form = new FormData();
+      form.append("file", file);
+      const response = await fetch("/api/ai/document", { method: "POST", body: form });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Impossible de lire ce PDF.");
+      setDocumentContext(data.text);
+      setDocumentName(data.fileName || file.name);
+      setError(data.truncated ? "Le PDF a été lu, mais le texte transmis est limité aux 36 000 premiers caractères." : "");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Impossible de lire ce PDF.");
+    } finally {
+      setDocumentLoading(false);
+    }
   }
 
   async function chooseImage(event: ChangeEvent<HTMLInputElement>) {
@@ -137,7 +168,7 @@ export default function AIPage() {
   async function send(event?: FormEvent, starterText = prompt) {
     event?.preventDefault();
     const question = starterText.trim() || (image ? "Analyse cette image et explique ce qu’elle contient." : "");
-    if ((!question && !image) || loading) return;
+    if ((!question && !image && !documentContext) || loading || documentLoading) return;
 
     const previousMessages = image ? messages.map(message => message.image ? { ...message, image: undefined } : message) : messages;
     const next: Message[] = [...previousMessages, { role: "user", content: question, ...(image ? { image } : {}) }];
@@ -162,7 +193,7 @@ export default function AIPage() {
       const response = await fetch("/api/ai", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: apiMessages, conversationId, mode })
+        body: JSON.stringify({ messages: apiMessages, conversationId, mode, documentContext: documentContext || undefined, documentName: documentName || undefined })
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Erreur de l’assistant.");
@@ -229,6 +260,13 @@ export default function AIPage() {
         </div>
 
         {error && <p role="alert" className="error">{error}</p>}
+        {documentContext && (
+          <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 12px", borderTop: "1px solid var(--line)" }}>
+            <span aria-hidden="true" style={{ fontSize: 24 }}>📄</span>
+            <span style={{ flex: 1, minWidth: 0, fontSize: 12, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{documentName} · PDF prêt pour l’analyse</span>
+            <button type="button" onClick={() => { setDocumentContext(null); setDocumentName(""); }} aria-label="Retirer le PDF">Retirer</button>
+          </div>
+        )}
         {image && (
           <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 12px" }}>
             <img src={image} alt="Aperçu de l’image à envoyer" style={{ width: 64, height: 64, objectFit: "cover", borderRadius: 8 }} />
@@ -252,10 +290,12 @@ export default function AIPage() {
         </div>
 
         <form className="chat-form" onSubmit={send}>
-          <label htmlFor="synora-image-upload" style={{ cursor: "pointer", display: "inline-flex", alignItems: "center", padding: "0 12px", whiteSpace: "nowrap" }}>＋ Image</label>
+          <label htmlFor="synora-image-upload" style={{ cursor: "pointer", display: "inline-flex", alignItems: "center", padding: "0 8px", whiteSpace: "nowrap" }}>＋ Image</label>
           <input id="synora-image-upload" type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={chooseImage} style={{ display: "none" }} />
+          <label htmlFor="synora-pdf-upload" style={{ cursor: documentLoading ? "wait" : "pointer", display: "inline-flex", alignItems: "center", padding: "0 8px", whiteSpace: "nowrap", opacity: documentLoading ? 0.6 : 1 }}>{documentLoading ? "Lecture…" : "＋ PDF"}</label>
+          <input id="synora-pdf-upload" type="file" accept="application/pdf,.pdf" onChange={chooseDocument} disabled={documentLoading || loading} style={{ display: "none" }} />
           <input value={prompt} onChange={event => setPrompt(event.target.value)} placeholder="Écrivez votre question ici…" aria-label="Votre question" />
-          <button disabled={loading || (!prompt.trim() && !image)}>Envoyer ↗</button>
+          <button disabled={loading || documentLoading || (!prompt.trim() && !image && !documentContext)}>Envoyer ↗</button>
         </form>
         <p className="privacy-note">
           {conversationId ? "Conversation enregistrée dans votre espace SYNORA." : "Connectez-vous pour enregistrer vos conversations."}
