@@ -37,9 +37,23 @@ function csvRows(source: string, delimiter: string): string[][] {
 function detectDelimiter(source: string): string {
   const firstLine = source.split(/\r?\n/, 1)[0] || "";
   const candidates = [",", ";", "\t"];
-  return candidates.sort((a, b) =>
-    firstLine.split(b).length - firstLine.split(a).length
-  )[0];
+  const counts = new Map(candidates.map(delimiter => [delimiter, 0]));
+  let quoted = false;
+
+  for (let index = 0; index < firstLine.length; index++) {
+    const char = firstLine[index];
+    if (char === '"' && quoted && firstLine[index + 1] === '"') {
+      index++;
+    } else if (char === '"') {
+      quoted = !quoted;
+    } else if (!quoted && counts.has(char)) {
+      counts.set(char, (counts.get(char) || 0) + 1);
+    }
+  }
+
+  return candidates.reduce((best, delimiter) =>
+    (counts.get(delimiter) || 0) > (counts.get(best) || 0) ? delimiter : best
+  , ",");
 }
 
 function cellText(value: ExcelJS.CellValue | undefined): string {
