@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { Suspense, useMemo } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
@@ -14,7 +14,7 @@ function documentEmbedUrl(raw: string) {
   return parsed.toString();
 }
 
-export default function DocumentReaderPage() {
+function DocumentReaderContent() {
   const params = useSearchParams();
   const rawUrl = params.get("url") ?? "";
   const title = params.get("title") ?? "Document";
@@ -46,4 +46,8 @@ export default function DocumentReaderPage() {
       </section>
     </main>
   );
+}
+
+export default function DocumentReaderPage() {
+  return <Suspense fallback={<main className="shell section-shell"><p>Ouverture du document…</p></main>}><DocumentReaderContent /></Suspense>;
 }
