@@ -23,13 +23,9 @@ type EritajResource = {
 };
 
 const categories = [
-  { title: "Roman", value: "Roman", description: "Romans haïtiens et internationaux.", icon: "R" },
-  { title: "Littérature", value: "Littérature", description: "Poésie, théâtre, nouvelles et autres œuvres littéraires.", icon: "L" },
-  { title: "Travail scientifique", value: "Travail scientifique", description: "Recherches, études et publications scientifiques.", icon: "T" },
-  { title: "Articles", value: "Articles", description: "Articles académiques et de recherche.", icon: "A" },
-  { title: "Mémoires de licence", value: "Mémoires de licence", description: "Mémoires universitaires de fin de cycle licence.", icon: "M" },
-  { title: "Textes de loi", value: "Textes de loi", description: "Constitutions, lois, décrets, codes et archives juridiques.", icon: "J" },
-  { title: "Autres", value: "Autres", description: "Autres documents et ressources patrimoniales.", icon: "+" }
+  { title: "Œuvres haïtiennes", value: "Œuvres haïtiennes", description: "Romans, poésie, essais et autres œuvres liées à Haïti, quelle que soit l’origine de l’auteur.", icon: "book" },
+  { title: "Travaux scientifiques", value: "Travaux scientifiques", description: "Articles, mémoires, travaux de licence, masters, thèses et doctorats.", icon: "research" },
+  { title: "Textes juridiques", value: "Textes juridiques", description: "Constitutions, lois, décrets, codes et autres textes officiels.", icon: "law" }
 ];
 
 export default function EritajLiterePage() {
@@ -81,7 +77,7 @@ export default function EritajLiterePage() {
       <header className="topbar">
         <Link className="brand" href="/">
           <span className="brand-mark"><LibraryLogo size={38} /></span>
-          <span>SYNORA <b>DIGITAL</b><small>SYNORA ERITAJ LITERÈ</small></span>
+          <span>SYNORA <b>DIGITAL</b><small>SYNORA HÉRITAGE LITTÉRAIRE</small></span>
         </Link>
         <div style={{ display: "flex", gap: 12, alignItems: "center" }}><AuthActions /><Link className="back-link" href="/">← Accueil</Link></div>
       </header>
@@ -89,7 +85,7 @@ export default function EritajLiterePage() {
       <section className="library-banner">
         <div>
           <p className="eyebrow">SYNORA · PATRIMOINE LITTÉRAIRE ET SCIENTIFIQUE</p>
-          <h1>SYNORA <em>ERITAJ LITERÈ</em></h1>
+          <h1>SYNORA <em>HÉRITAGE LITTÉRAIRE</em></h1>
           <p className="intro">Un espace consacré à la conservation, au classement et à la consultation des œuvres littéraires, des recherches, des publications académiques et des textes juridiques.</p>
         </div>
         <div className="banner-art"><LibraryLogo size={130} /><span>PRÉSERVER · CLASSER · TRANSMETTRE</span></div>
@@ -98,12 +94,12 @@ export default function EritajLiterePage() {
       <section className="catalog-panel">
         <div className="section-heading">
           <div><span className="eyebrow">STRUCTURE DU CATALOGUE</span><h2>Explorer les collections</h2></div>
-          <span className="source-pill">7 catégories principales</span>
+          <span className="source-pill">3 grandes collections</span>
         </div>
-        <p className="intro">Choisissez une catégorie pour consulter les ressources publiées. Les notices en préparation restent dans Staging et ne sont pas exposées au public.</p>
+        <p className="intro">Choisissez une collection pour consulter les ressources publiées depuis les tables SYNORA correspondantes. Les notices non publiées restent protégées.</p>
       </section>
 
-      <section className="eritaj-category-grid" aria-label="Catégories SYNORA ERITAJ LITERÈ">
+      <section className="eritaj-category-grid" aria-label="Catégories SYNORA HÉRITAGE LITTÉRAIRE">
         {categories.map((category) => (
           <button
             className={`module redesigned-module eritaj-category-card ${selectedCategory === category.value ? "selected" : ""}`}
@@ -113,7 +109,7 @@ export default function EritajLiterePage() {
             onClick={() => { setSelectedCategory(category.value); setQuery(""); setAppliedQuery(""); }}
           >
             <span className="module-topline">
-              <span className="module-logo"><span className="module-emblem"><span className="tchala-home-icon">{category.icon}</span></span></span>
+              <span className="module-logo"><span className="module-emblem heritage-collection-icon" aria-hidden="true">{category.icon === "book" ? "📚" : category.icon === "research" ? "🔬" : "⚖️"}</span></span>
               <span className="module-kicker">COLLECTION ERITAJ LITERÈ</span>
             </span>
             <h2>{category.title}</h2>
@@ -138,7 +134,7 @@ export default function EritajLiterePage() {
           {!loading && !error && resources.length === 0 && (
             <div className="eritaj-empty">
               <span className="eritaj-empty-icon">◇</span>
-              <h3>Aucune ressource publiée dans cette collection pour le moment.</h3>
+              <h3>Aucune ressource validée et publiée dans cette collection pour le moment.</h3>
               <p>Les notices déjà préparées restent en Staging. Elles ne seront affichées ici qu’après vérification des sources, des droits et validation de leur publication.</p>
             </div>
           )}
