@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import PwaRegister from "./pwa-register";
+import { getAdminSession } from "@/lib/admin-session";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "SYNORA Parameters | Control Center",
-  description: "Portail public de consultation et de fréquentation de SYNORA Parameters.",
+  title: "SYNORA Parameters | Centre de contrôle",
+  description: "Espace administratif privé de SYNORA Digital, réservé aux administrateurs autorisés.",
   applicationName: "SYNORA Parameters",
   manifest: "/manifest.webmanifest",
   themeColor: "#080d17",
@@ -15,6 +18,15 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return <html lang="fr"><body><PwaRegister />{children}<footer className="pwa-footer"><span>© SYNORA Parameters — Control Center</span><a href="/manifest.webmanifest">Application installable</a></footer></body></html>;
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const isAdmin = Boolean(await getAdminSession());
+  return (
+    <html lang="fr">
+      <body>
+        {isAdmin && <PwaRegister />}
+        {children}
+        {isAdmin && <footer className="pwa-footer"><span>© SYNORA Parameters — Espace administratif sécurisé</span></footer>}
+      </body>
+    </html>
+  );
 }
