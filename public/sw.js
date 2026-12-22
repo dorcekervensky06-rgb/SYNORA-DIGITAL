@@ -1,6 +1,6 @@
-const CACHE_NAME = "synora-shell-v1";
+const CACHE_NAME = "synora-shell-v2";
 const OFFLINE_URL = "/hors-ligne";
-const PRECACHE = [OFFLINE_URL, "/synora-app-icon.svg"];
+const PRECACHE = [OFFLINE_URL, "/synora-app-icon.svg", "/manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE)));
