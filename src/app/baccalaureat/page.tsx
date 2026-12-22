@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { LibraryLogo } from "@/components/Logos";
 import AuthActions from "@/components/AuthActions";
+import CatalogueStatus from "@/components/CatalogueStatus";
+import CatalogueStatus from "@/components/CatalogueStatus";
 import { createClient } from "@/lib/supabase/client";
 
 type Resource = {
@@ -130,6 +132,7 @@ export default function BaccalaureatPage() {
         <div className="bac-hero-tags"><span>Archives NS4</span><span>Examens passés</span><span>Accès aux sources</span></div>
       </section>
 
+      <CatalogueStatus module="baccalaureat" />
       <section className="bac-results" aria-label="Statistiques du catalogue">
         <div className="bac-results-heading"><div><p className="eyebrow">APERÇU DU CATALOGUE</p><h2>Statistiques des documents publiés</h2></div></div>
         <div className="bac-document-grid">
