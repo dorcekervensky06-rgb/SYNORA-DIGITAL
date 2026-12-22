@@ -310,3 +310,20 @@ footer{border-color:#cfe5f5!important;color:#55758b!important}
 .admin-announcement-form input:not([type=checkbox]),.admin-announcement-form textarea{width:100%;padding:12px;border:1px solid #b9def4;border-radius:10px;background:#fff;color:#15364d;font:inherit;font-weight:400}
 .admin-announcement-form .admin-publish-toggle{display:flex;align-items:center;gap:9px;font-weight:500}
 @media(max-width:620px){.synora-profile-card,.synora-account-grid{grid-template-columns:1fr}.synora-notification-toolbar{align-items:flex-start;flex-direction:column}}
+
+
+/* SYNORA Digital — vraies photos des cinq espaces et raccourcis communautaires */
+.module-photo{display:block;width:100%;height:148px;object-fit:cover;border-radius:13px;margin:0 0 15px;background:#e8f6ff}
+.redesigned-module .module-topline{margin-bottom:10px}
+.home-quick-links{margin:34px 0 28px;padding:26px;border:1px solid #cfe5f5;border-radius:20px;background:#fff}
+.home-quick-links h2{margin:5px 0 0;color:#15364d;font-size:clamp(21px,3vw,28px)}
+.home-quick-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:20px}
+.home-quick-grid a{display:grid;gap:7px;padding:16px;border:1px solid #cfe5f5;border-radius:13px;background:#f7fbff;text-decoration:none;transition:transform .18s,border-color .18s}
+.home-quick-grid a:hover{transform:translateY(-2px);border-color:#168bd0}
+.home-quick-grid strong{color:#087fbd;font-size:13px}
+.home-quick-grid span{color:#55758b;font-size:11px;line-height:1.55}
+.heritage-collection-icon{display:grid;place-items:center;width:74px;height:74px;border:1px solid #b9def4;border-radius:18px;background:#e8f6ff;font-size:29px}
+.catalogue-status-note{margin-top:14px;padding:15px 17px;border:1px solid #b9def4;border-radius:12px;background:#f1f9ff;color:#365d75;font-size:12px;line-height:1.7}
+.catalogue-status-note strong{color:#087fbd}
+@media(max-width:800px){.home-quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.home-quick-links{padding:18px}.home-quick-grid{grid-template-columns:1fr}.module-photo{height:132px}}
