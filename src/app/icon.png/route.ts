@@ -26,5 +26,5 @@ export async function GET(request: Request) {
     style: { objectFit: "contain" }
   }));
 
-  return new ImageResponse(content, { width: 512, height: CANVAS });
+  return new ImageResponse(content, { width: 512, height: 512 });
 }
