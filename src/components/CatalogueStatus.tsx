@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 type StatusData = {
-  tchala: { total: number; verified: number; published: number };
+  tchala: { total: number; verified: number; rightsPending: number; published: number };
   baccalaureat: { total: number; fileVerified: number; catalogueVerified: number; published: number };
   heritage: {
     academicTotal: number; academicPublished: number;
@@ -31,7 +31,7 @@ export default function CatalogueStatus({ module }: { module: "tchala" | "baccal
 
   if (module === "tchala") {
     return <aside className="catalogue-status-note" aria-live="polite">
-      <strong>Catalogue connecté à la base SYNORA :</strong> {data.tchala.total} examens enregistrés, dont {data.tchala.verified} vérifiés. {data.tchala.published} sont actuellement publiés. Les autres restent masqués pendant le contrôle des droits et des liens.
+      <strong>Catalogue connecté à la base SYNORA :</strong> {data.tchala.total} examens enregistrés, dont {data.tchala.verified} vérifiés. {data.tchala.rightsPending} attendent encore le contrôle des droits. {data.tchala.published} sont publiés.
     </aside>;
   }
 
