@@ -30,7 +30,7 @@ export default function ParametersPwa() {
     window.addEventListener("beforeinstallprompt", onPrompt);
     window.addEventListener("appinstalled", onInstalled);
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/sw.js", { scope: "/" })
+      navigator.serviceWorker.register("/parameters/sw.js", { scope: "/parameters/" })
         .catch(() => setStatus("L’installation hors ligne sera disponible après vérification du service worker."));
     }
     return () => {
