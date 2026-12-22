@@ -57,7 +57,6 @@ export default function TchalaUEHPage() {
           .from("tchala_ueh_exams")
           .select("id,institution_name,institution_code,subject_name,title,exam_years,year_label,source_name,access_url,verification_status,rights_status,tchala_ueh_exam_entities(institution_code,institution_name)")
           .eq("is_published", true)
-          .eq("verification_status", "verified")
           .order("institution_name", { ascending: true })
           .order("subject_name", { ascending: true })
           .order("title", { ascending: true });
