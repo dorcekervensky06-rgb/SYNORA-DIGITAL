@@ -280,21 +280,19 @@ export default function LibraryPage() {
               <BookCover book={book} />
               <div className="book-info">
                 <span className="resource-type">{documentTypeLabel(book.document_type)}</span>
-                <h3>{book.access_url ? <a href={book.access_url} target="_blank" rel="noopener noreferrer" aria-label={`Ouvrir le PDF de ${book.title}`}>{book.title}</a> : book.title}</h3>
+                <h3>{(book.access_url || book.source_url) ? <Link href={`/lecteur-document?url=${encodeURIComponent(book.access_url || book.source_url || "")}&title=${encodeURIComponent(book.title)}&retour=${encodeURIComponent("/bibliotheque")}`} aria-label={`Ouvrir le document ${book.title}`}>{book.title}</Link> : book.title}</h3>
                 {book.subtitle && <p>{book.subtitle}</p>}
                 <p className="book-authors">{book.authors?.join(", ") || "Auteur non renseigné"}</p>
                 <small>{[book.publication_year, book.publisher, book.language?.toUpperCase()].filter(Boolean).join(" · ")}</small>
                 {book.subjects?.length ? <small className="book-subjects">{book.subjects.slice(0, 3).join(" · ")}</small> : null}
                 <small className="book-source">Source : {book.source_name || "Source à préciser"}</small>
                 <small>{rightsLabels[book.rights_status] ?? "Statut des droits à vérifier"}</small>
-                {book.access_url ? (
-                  <a className="arrow book-consult" href={book.access_url} target="_blank" rel="noopener noreferrer">
-                    Ouvrir le document ↗
-                  </a>
+                {(book.access_url || book.source_url) ? (
+                  <Link className="arrow book-consult" href={`/lecteur-document?url=${encodeURIComponent(book.access_url || book.source_url || "")}&title=${encodeURIComponent(book.title)}&retour=${encodeURIComponent("/bibliotheque")}`}>
+                    Ouvrir dans le lecteur SYNORA →
+                  </Link>
                 ) : (
-                  <span className="book-no-link">
-                    Aucun PDF direct vérifié sur la source — cette ressource n’est pas cliquable.
-                  </span>
+                  <span className="book-no-link">Aucun lien source enregistré pour cette notice.</span>
                 )}
                 {book.rights_note && <small>{book.rights_note}</small>}
               </div>
