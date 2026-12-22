@@ -20,7 +20,8 @@ type AuditLog = {
   action: "owner_bootstrapped" | "admin_appointed" | "admin_revoked";
   previous_role: string | null; new_role: string | null; created_at: string;
 };
-type CurrentUser = { email: string | undefined; displayName: string; role: "owner" | "admin" };\ntype CommunitySummary = { feedbackReceived: number; feedbackInProgress: number; publishedAnnouncements: number };
+type CurrentUser = { email: string | undefined; displayName: string; role: "owner" | "admin" };
+type CommunitySummary = { feedbackReceived: number; feedbackInProgress: number; publishedAnnouncements: number };
 
 const platformModules = [
   { title: "SYNORA Bibliothèque", description: "Catalogue documentaire et ressources.", href: "/bibliotheque", status: "Accès au module" },
@@ -44,7 +45,8 @@ export default function AdminDashboard() {
   const [overview, setOverview] = useState<Overview | null>(null);
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
-  const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null);\n  const [community, setCommunity] = useState<CommunitySummary>({ feedbackReceived: 0, feedbackInProgress: 0, publishedAnnouncements: 0 });
+  const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null);
+  const [community, setCommunity] = useState<CommunitySummary>({ feedbackReceived: 0, feedbackInProgress: 0, publishedAnnouncements: 0 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -64,7 +66,8 @@ export default function AdminDashboard() {
       setCurrentUser(payload.currentUser);
       setOverview(payload.overview);
       setUsers(payload.users || []);
-      setAuditLogs(payload.auditLogs || []);\n      setCommunity(payload.community || { feedbackReceived: 0, feedbackInProgress: 0, publishedAnnouncements: 0 });
+      setAuditLogs(payload.auditLogs || []);
+      setCommunity(payload.community || { feedbackReceived: 0, feedbackInProgress: 0, publishedAnnouncements: 0 });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Une erreur est survenue.");
     } finally {
