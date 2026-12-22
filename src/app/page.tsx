@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { LibraryLogo, AILogo } from "@/components/Logos";
+import { LibraryLogo } from "@/components/Logos";
 import AuthActions from "@/components/AuthActions";
 import PwaManager from "@/components/PwaManager";
 
