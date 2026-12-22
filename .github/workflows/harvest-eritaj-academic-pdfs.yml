@@ -1,0 +1,38 @@
+name: SYNORA Eritaj — harvest academic PDFs
+
+on:
+  workflow_dispatch:
+    inputs:
+      max_per_source:
+        description: "Maximum verified PDFs per catalogue (1–500)"
+        required: true
+        default: "200"
+      dry_run:
+        description: "Only report candidates; do not insert into staging"
+        type: boolean
+        required: true
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  harvest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      ERITAJ_STAGING_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      ERITAJ_STAGING_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      MAX_PER_SOURCE: ${{ inputs.max_per_source }}
+      DRY_RUN: ${{ inputs.dry_run }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: research/academic-harvester
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Supabase client
+        run: npm install --no-save @supabase/supabase-js@2.49.1
+      - name: Harvest, verify and stage academic PDFs
+        run: node scripts/harvest-eritaj-academic-pdfs.mjs
