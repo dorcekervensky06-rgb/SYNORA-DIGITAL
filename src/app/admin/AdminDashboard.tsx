@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import AdminUsersTable from "./AdminUsersTable";
+import { LibraryLogo } from "@/components/Logos";
 
 type Overview = {
   total_users: number; total_books: number; published_books: number; pending_books: number;
@@ -80,7 +81,7 @@ export default function AdminDashboard() {
   return (
     <main className="shell section-shell admin-shell">
       <header className="topbar">
-        <Link className="brand" href="/"><span>SYNORA <b>DIGITAL</b><small>CENTRAL ADMIN · 2027</small></span></Link>
+        <Link className="brand" href="/"><LibraryLogo size={36}/><span>SYNORA <b>DIGITAL</b><small>CENTRAL ADMIN · 2027</small></span></Link>
         <div className="admin-toolbar">
           <Link className="admin-action" href="/admin/feedback">Feedback</Link>
           <Link className="admin-action" href="/admin/annonces">Annonces</Link>
