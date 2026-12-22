@@ -327,3 +327,57 @@ footer{border-color:#cfe5f5!important;color:#55758b!important}
 .catalogue-status-note strong{color:#087fbd}
 @media(max-width:800px){.home-quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.home-quick-links{padding:18px}.home-quick-grid{grid-template-columns:1fr}.module-photo{height:132px}}
+
+
+/* Navigation compacte et pied de page unifié */
+.home-user{margin-left:auto}
+.synora-menu{position:relative;z-index:80}
+.synora-menu-trigger{display:inline-flex;align-items:center;gap:9px;padding:10px 15px;border:1px solid #3c6b96;border-radius:12px;background:#102b4b;color:#f4f8ff;font-size:13px;font-weight:800;cursor:pointer}
+.synora-menu-trigger:hover,.synora-menu-trigger[aria-expanded="true"]{border-color:#58b9eb;background:#153a60}
+.synora-menu-glyph{display:grid;gap:4px;width:17px}
+.synora-menu-glyph i{display:block;height:2px;border-radius:2px;background:#9cddff;transition:transform .18s,opacity .18s}
+.synora-menu-glyph.is-open i:first-child{transform:translateY(6px) rotate(45deg)}
+.synora-menu-glyph.is-open i:nth-child(2){opacity:0}
+.synora-menu-glyph.is-open i:last-child{transform:translateY(-6px) rotate(-45deg)}
+.synora-menu-panel{position:absolute;right:0;top:calc(100% + 12px);width:min(390px,calc(100vw - 36px));max-height:min(78vh,720px);overflow:auto;padding:20px;border:1px solid #345b82;border-radius:18px;background:#0b1b33;box-shadow:0 24px 70px #0009}
+.synora-menu-heading{display:flex;justify-content:space-between;align-items:center;padding-bottom:14px;border-bottom:1px solid #29456d}
+.synora-menu-heading small{display:block;color:#7fcaf2;font-size:9px;letter-spacing:.2em;font-weight:800}
+.synora-menu-heading strong{display:block;margin-top:5px;color:#fff;font-size:17px}
+.synora-menu-heading button{width:34px;height:34px;border:1px solid #35577b;border-radius:9px;background:#132b4b;color:#fff;font-size:22px;cursor:pointer}
+.synora-menu-group{padding:14px 0;border-bottom:1px solid #203a5a}
+.synora-menu-group h3{margin:0 0 8px;color:#8dcdf1;font-size:10px;letter-spacing:.15em;text-transform:uppercase}
+.synora-menu-group a{display:flex;justify-content:space-between;gap:12px;padding:9px 8px;border-radius:8px;color:#e5eefb;font-size:13px}
+.synora-menu-group a:hover{background:#16365a;color:#fff}
+.synora-menu-group a span{color:#70c7f5}
+.synora-menu-login{display:block;margin-top:15px;padding:12px;border-radius:10px;background:linear-gradient(120deg,#168bd0,#2861b2);text-align:center;color:white;font-size:12px;font-weight:800}
+.synora-footer{margin:70px 24px 0!important;padding:0!important;border:1px solid #27466d!important;border-radius:22px 22px 0 0;background:linear-gradient(145deg,#0e2342,#09172c);color:#dce8f7!important;overflow:hidden}
+.synora-footer-main{max-width:1180px;margin:auto;padding:38px 28px 30px;display:grid;grid-template-columns:1.5fr repeat(3,minmax(130px,1fr));gap:32px}
+.synora-footer-brand p{max-width:290px;color:#a9bdd7;font-size:12px;line-height:1.8}
+.synora-footer-logo{display:flex;align-items:center;gap:12px;color:#fff;font-size:16px;letter-spacing:.12em;font-weight:800}
+.synora-footer-logo b{color:#7bcaf3}
+.synora-footer-column{display:flex;flex-direction:column;gap:10px}
+.synora-footer-column h3{margin:5px 0 7px;color:#83d0f5;font-size:11px;letter-spacing:.15em;text-transform:uppercase}
+.synora-footer-column a{color:#bdcce0;font-size:12px;line-height:1.5}
+.synora-footer-column a:hover,.synora-footer-contact a:hover{color:#fff;text-decoration:underline}
+.synora-footer-contact{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding:16px 28px;border-top:1px solid #27466d;border-bottom:1px solid #27466d;background:#0b1c34;color:#b9cbe0;font-size:11px}
+.synora-footer-contact a{color:#8dd7fb}
+.synora-donate-link{padding:9px 13px;border-radius:9px;background:#147fc0;color:white!important;font-weight:800;text-decoration:none!important}
+.synora-footer-bottom{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:15px 28px;color:#8da4c0;font-size:10px}
+.synora-legal-content{max-width:900px;margin:24px auto 40px;padding:clamp(20px,4vw,38px);color:#d6e3f4;line-height:1.8}
+.synora-legal-content h2{margin:27px 0 8px;color:#8bd6fa;font-size:19px}
+.synora-legal-content p,.synora-legal-content li{color:#c1d0e4;font-size:14px}
+.synora-legal-content a{color:#8bd6fa;text-decoration:underline}
+.synora-legal-content ul{padding-left:22px}
+.synora-about-intro{padding:clamp(20px,4vw,34px)}
+.synora-about-brand{display:flex;align-items:center;gap:18px}
+.synora-about-brand h2{margin:7px 0;font-size:clamp(20px,3vw,28px)}
+.synora-about-intro>p{max-width:900px;color:#c1d0e4;line-height:1.8}
+.synora-about-grid{grid-template-columns:repeat(2,minmax(0,1fr));margin:24px 0}
+.synora-about-number{color:#80cbed;font-size:12px;font-weight:900;letter-spacing:.2em}
+.pwa-install-panel{flex-wrap:wrap;box-shadow:0 12px 30px #061a2c22}
+.pwa-install-copy{flex:1 1 250px}
+.pwa-install-button{min-height:46px;box-shadow:0 6px 16px #168bd044}
+.pwa-install-button:focus-visible,.synora-menu-trigger:focus-visible,.synora-menu-panel a:focus-visible{outline:3px solid #8bd6fa;outline-offset:3px}
+.pwa-ios-help{flex:1 1 100%}
+@media(max-width:850px){.synora-footer-main{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}.synora-footer-brand{grid-column:1/-1}}
+@media(max-width:600px){.home-topbar{align-items:flex-start;gap:12px}.home-user{gap:8px}.synora-menu-trigger{padding:9px 11px}.synora-menu-panel{right:-6px}.pwa-install-panel{align-items:stretch}.pwa-install-button{width:100%}.synora-footer{margin:48px 12px 0!important}.synora-footer-main{grid-template-columns:1fr 1fr;padding:28px 18px;gap:22px 14px}.synora-footer-brand{grid-column:1/-1}.synora-footer-contact{align-items:flex-start;flex-direction:column;padding:16px 18px}.synora-footer-bottom{padding:14px 18px;flex-direction:column}.synora-about-grid{grid-template-columns:1fr}.synora-about-brand{align-items:flex-start;flex-direction:column}.synora-legal-content{padding:20px;margin-top:18px}}
