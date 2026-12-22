@@ -7,7 +7,7 @@ export const dynamic="force-dynamic";
 export const revalidate=0;
 const modules=[["Bibliothèque numérique","Catalogue, notices et consultations"],["SYNORA AI","Utilisation et demandes IA"],["SYNORA Héritage","Ressources et archives culturelles"],["SYNORA Baccalauréat","Ressources et examens du bac"],["TCHALA UEH","Examens et ressources universitaires"],["Comptes et authentification","Inscription, connexion et profils"],["Feedback et réclamations","Retours et demandes utilisateurs"],["Annonces et notifications","Communications de la plateforme"]];
 const managementAreas=["Centre de contrôle","Analytique et suivi des utilisateurs","Centre de sécurité","Gestion de projets","Gestion financière et commerciale","Support et communication","Infrastructure et bases de données","Ressources humaines","Relation utilisateurs (CRM)","Marketing","Gestion de l’intelligence artificielle","Centre documentaire","Rapports et exportations","Centre de notifications"];
-const activeAreas=new Set(["Centre de contrôle","Analytique et suivi des utilisateurs","Centre de sécurité","Support et communication","Rapports et exportations","Centre de notifications"]);
+const activeAreas=new Set(["Centre de contrôle","Analytique et suivi des utilisateurs","Centre de sécurité","Gestion financière et commerciale","Support et communication","Rapports et exportations","Centre de notifications"]);
 function n(v:unknown){if(v===null||v===undefined||v==="")return "—";const x=Number(v);return Number.isFinite(x)?x.toLocaleString("fr-FR"):"—";}
 function s(v:unknown){return v===null||v===undefined||v===""?"—":String(v);}
 function userLabel(id:unknown,users:Record<string,unknown>[]){const found=users.find((entry)=>String(entry.user_id)===String(id));return found?s(found.display_name):s(id);}
