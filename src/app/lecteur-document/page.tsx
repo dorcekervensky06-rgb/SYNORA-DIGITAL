@@ -49,7 +49,7 @@ function DocumentReaderContent() {
     catch { return { url: "", embedUrl: "", externalOnly: false, error: "Le lien de ce document est absent ou invalide." }; }
   }, [rawUrl]);
 
-  if (authState !== "authenticated") return <main className="shell section-shell"><section className="catalog-panel"><p className="eyebrow">ACCÈS RÉSERVÉ AUX MEMBRES</p><h1>Connexion requise</h1><p>Connectez-vous ou créez un compte SYNORA pour consulter les documents.</p><Link className="pwa-install-button" href={"/connexion?next=" + encodeURIComponent("/lecteur-document" + window.location.search)}>Se connecter</Link></section></main>;
+  if (authState !== "authenticated") return <main className="shell section-shell"><section className="catalog-panel"><p className="eyebrow">ACCÈS RÉSERVÉ AUX MEMBRES</p><h1>Connexion requise</h1><p>Connectez-vous ou créez un compte SYNORA pour consulter les documents.</p><Link className="pwa-install-button" href="/connexion?next=%2Flecteur-document">Se connecter</Link></section></main>;
 
   return (
     <main className="shell section-shell" style={{ minHeight: "80vh" }}>
