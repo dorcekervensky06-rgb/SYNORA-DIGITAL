@@ -5,7 +5,6 @@ export const runtime = "nodejs";
 
 const categories = new Set(["Œuvres haïtiennes", "Travaux scientifiques", "Textes juridiques"]);
 const academicCategories = ["Articles", "Doctorat", "Licence", "Master", "Thèses"];
-const allowedRights = ["public_domain_verified", "open_access_licensed", "free_access_authorized"];
 const isPdfLink = (value: unknown) => {
   if (typeof value !== "string" || !value) return false;
   try { return new URL(value).pathname.toLowerCase().endsWith(".pdf"); } catch { return false; }
@@ -14,8 +13,6 @@ const isEpubLink = (value: unknown) => {
   if (typeof value !== "string" || !value) return false;
   try { return new URL(value).pathname.toLowerCase().endsWith(".epub"); } catch { return false; }
 };
-const safeSourceUrl = (value: unknown, rightsAllowed: boolean) =>
-  typeof value === "string" && (!(isPdfLink(value) || isEpubLink(value)) || rightsAllowed) ? value : "";
 const formatOf = (a: unknown, b: unknown) =>
   isPdfLink(a) || isPdfLink(b) ? "PDF" : isEpubLink(a) || isEpubLink(b) ? "EPUB" : "Non confirmé";
 
@@ -53,17 +50,16 @@ export async function GET(request: NextRequest) {
       const { data, error, count } = await query;
       if (error) throw error;
       const resources = ((data ?? []) as unknown as Record<string, any>[]).map((item) => {
-        const rightsAllowed = allowedRights.includes(item.rights_status);
         const hasPdf = isPdfLink(item.access_url) || isPdfLink(item.source_url);
         const hasEpub = isEpubLink(item.access_url) || isEpubLink(item.source_url);
         return {
           id: item.id, title: item.title, author: item.author, year: item.publication_year,
           language: item.language, source_name: item.source_name,
-          source_url: isMember ? safeSourceUrl(item.source_url, rightsAllowed) : "",
-          access_url: isMember && rightsAllowed && isPdfLink(item.access_url) ? item.access_url : "",
+          source_url: isMember ? (item.source_url || "") : "",
+          access_url: isMember ? (item.access_url || item.source_url || "") : "",
           has_pdf_link: hasPdf, has_epub_link: hasEpub,
           document_format: formatOf(item.access_url, item.source_url),
-          access_status: hasPdf || hasEpub ? (rightsAllowed ? "format_and_rights_authorized" : "source_a_confirmer") : "notice_only",
+          access_status: hasPdf || hasEpub ? "link_available" : "source_link_available",
           rights_note: item.rights_note, verification_note: item.verification_note,
           document_type: "literary"
         };
@@ -88,10 +84,10 @@ export async function GET(request: NextRequest) {
           id: item.id, title: item.title, author: item.issuing_authority,
           institution: item.instrument_type, year: item.publication_year,
           language: item.language, source_name: item.source_name,
-          source_url: isMember ? safeSourceUrl(item.source_url, false) : "",
-          access_url: "", has_pdf_link: hasPdf, has_epub_link: hasEpub,
+          source_url: isMember ? (item.source_url || "") : "",
+          access_url: isMember ? (item.access_url || item.source_url || "") : "", has_pdf_link: hasPdf, has_epub_link: hasEpub,
           document_format: formatOf(item.access_url, item.source_url),
-          access_status: hasPdf || hasEpub ? "source_a_confirmer" : "notice_only",
+          access_status: hasPdf || hasEpub ? "link_available" : "source_link_available",
           legal_status: item.legal_status, rights_note: item.rights_note,
           verification_note: item.verification_note, document_type: "legal"
         };
@@ -116,10 +112,10 @@ export async function GET(request: NextRequest) {
         id: item.id, title: item.title, author: item.author,
         institution: item.institution || item.faculty_department || item.degree_level || item.category,
         year: item.publication_year, language: item.language, source_name: item.source_name,
-        source_url: isMember ? safeSourceUrl(item.source_url, false) : "",
-        access_url: "", has_pdf_link: hasPdf, has_epub_link: hasEpub,
+        source_url: isMember ? (item.source_url || "") : "",
+        access_url: isMember ? (item.access_url || item.source_url || "") : "", has_pdf_link: hasPdf, has_epub_link: hasEpub,
         document_format: formatOf(item.access_url, item.source_url),
-        access_status: hasPdf || hasEpub ? "source_a_confirmer" : (item.access_status === "catalogue_record" ? "catalogue_record" : "notice_only"),
+        access_status: hasPdf || hasEpub ? "link_available" : "source_link_available",
         rights_note: item.rights_note, verification_note: item.verification_note,
         document_type: "academic"
       };
