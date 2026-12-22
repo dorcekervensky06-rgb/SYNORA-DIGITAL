@@ -1,19 +1,21 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
-import { createServiceRoleClient, isAllowedOwner } from "@/lib/admin";
+import { createServiceRoleClient } from "@/lib/admin";
 import { createAdminSession } from "@/lib/admin-session";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
   const origin = request.headers.get("origin");
-  if (origin && origin !== new URL(request.url).origin) {
+  if (!origin || origin !== new URL(request.url).origin) {
     return NextResponse.json({ error: "Origine non autorisée." }, { status: 403 });
   }
+
   const secret = process.env.SYNORA_ADMIN_ACCESS_CODE || "";
   if (secret.length < 12 || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
     return NextResponse.json({ error: "Configuration serveur incomplète. Vérifiez le code secret et les paramètres serveur." }, { status: 503 });
   }
+
   const body = await request.json().catch(() => null) as { code?: unknown } | null;
   const code = typeof body?.code === "string" ? body.code : "";
   const supplied = createHmac("sha256", "synora-central-admin-login").update(code).digest();
