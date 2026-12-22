@@ -182,16 +182,15 @@ export default function TchalaUEHPage() {
         <span className="eyebrow">ANCIENS EXAMENS · BASE SYNORA</span><h2>{subjectName}</h2>
         {loading ? <p>Chargement des examens…</p> : loadError ? <p role="alert">{loadError}</p> : selectedExams.length === 0 ? <div className="tchala-empty">
           <span aria-hidden="true">▤</span><strong>Aucun examen vérifié et publié dans cette rubrique pour le moment.</strong>
-          <p>Les sujets apparaîtront ici après vérification et publication dans le catalogue SYNORA.</p>
+          <p>Les sujets apparaîtront ici dès leur publication dans le catalogue SYNORA.</p>
         </div> : <div className="tchala-options">{selectedExams.map((exam) => <article className="tchala-option" key={exam.id}>
           <strong>{exam.title}</strong>
           <span>{exam.year_label || (exam.exam_years?.length ? exam.exam_years.join(", ") : "Année non précisée")} · {exam.source_name}</span>
-          {exam.rights_status === "open" && (exam.access_url || (exam as Exam & { source_url?: string }).source_url) && <Link href={`/lecteur-document?url=${encodeURIComponent(exam.access_url || (exam as Exam & { source_url?: string }).source_url || "")}&title=${encodeURIComponent(exam.title)}&retour=${encodeURIComponent("/tchala-ueh")}`}>Ouvrir dans le lecteur SYNORA →</Link>}
-          {exam.rights_status !== "open" && <button type="button" disabled aria-disabled="true" title="Le fichier reste bloqué jusqu’à la vérification de la source et des droits." style={{ opacity: 0.58, cursor: "not-allowed" }}>Ouvrir sur SYNORA · Vérification en cours</button>}
+          {exam.access_url ? <Link href={`/lecteur-document?url=${encodeURIComponent(exam.access_url)}&title=${encodeURIComponent(exam.title)}&retour=${encodeURIComponent("/tchala-ueh")}`}>Ouvrir sur SYNORA ↗</Link> : <span>Connectez-vous pour ouvrir ce document.</span>}
         </article>)}</div>}
       </section>}
       {loadError && <p className="tchala-footnote" role="alert">{loadError}</p>}
-      <p className="tchala-footnote">SYNORA TCHALA est un catalogue d’anciens examens uniquement. Aucun cours ni leçon n’est proposé. Les fiches publiées proviennent de la base SYNORA. L’accès aux fichiers est activé après vérification des droits.</p>
+      <p className="tchala-footnote">SYNORA TCHALA est un catalogue d’anciens examens uniquement. Aucun cours ni leçon n’est proposé. Les fiches publiées proviennent de la base SYNORA. L’accès aux fichiers est réservé aux utilisateurs connectés.</p>
     </main>
   );
 }
