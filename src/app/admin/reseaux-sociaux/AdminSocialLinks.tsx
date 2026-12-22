@@ -25,7 +25,7 @@ export default function AdminSocialLinks() {
       .then(async response => {
         const payload = await response.json();
         if (!response.ok) throw new Error(payload.error || "Chargement impossible.");
-        const existing = new Map((payload.links || []).map((item: SocialLink) => [item.platform, item]));
+        const existing = new Map<Platform, SocialLink>((payload.links as SocialLink[]).map((item): [Platform, SocialLink] => [item.platform, item]));
         setLinks(platforms.map(platform => existing.get(platform) || { platform, url: "", is_active: false }));
       })
       .catch(err => setError(err instanceof Error ? err.message : "Erreur de chargement."))
