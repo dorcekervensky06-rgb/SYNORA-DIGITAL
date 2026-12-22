@@ -4,12 +4,10 @@ import { ImageResponse } from "next/og";
 export const runtime = "edge";
 
 export async function GET(request: Request) {
-  const response = await fetch(new URL("/synora-tech-logo.webp", request.url));
+  const response = await fetch(new URL("/synora-tech-logo.svg", request.url));
   if (!response.ok) return new Response("Logo SYNORA indisponible", { status: 503 });
-  const bytes = new Uint8Array(await response.arrayBuffer());
-  let binary = "";
-  for (let index = 0; index < bytes.length; index++) binary += String.fromCharCode(bytes[index]);
-  const logo = "data:image/webp;base64," + btoa(binary);
+  const source = await response.text();
+  const logo = "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(source)));
 
   const content = createElement("div", {
     style: {
@@ -24,7 +22,7 @@ export async function GET(request: Request) {
   }, createElement("img", {
     src: logo,
     width: 172,
-    height: 82,
+    height: 116,
     style: { objectFit: "contain" }
   }));
 
