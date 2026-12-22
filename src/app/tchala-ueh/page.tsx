@@ -187,7 +187,7 @@ export default function TchalaUEHPage() {
           <strong>{exam.title}</strong>
           <span>{exam.year_label || (exam.exam_years?.length ? exam.exam_years.join(", ") : "Année non précisée")} · {exam.source_name}</span>
           {exam.rights_status === "open" && (exam.access_url || (exam as Exam & { source_url?: string }).source_url) && <Link href={`/lecteur-document?url=${encodeURIComponent(exam.access_url || (exam as Exam & { source_url?: string }).source_url || "")}&title=${encodeURIComponent(exam.title)}&retour=${encodeURIComponent("/tchala-ueh")}`}>Ouvrir dans le lecteur SYNORA →</Link>}
-          {exam.rights_status !== "open" && <span className="tchala-rights-note">Fiche publiée · accès au fichier en attente de vérification des droits.</span>}
+          {exam.rights_status !== "open" && <button type="button" disabled aria-disabled="true" title="Le fichier reste bloqué jusqu’à la vérification de la source et des droits." style={{ opacity: 0.58, cursor: "not-allowed" }}>Ouvrir sur SYNORA · Vérification en cours</button>}
         </article>)}</div>}
       </section>}
       {loadError && <p className="tchala-footnote" role="alert">{loadError}</p>}
