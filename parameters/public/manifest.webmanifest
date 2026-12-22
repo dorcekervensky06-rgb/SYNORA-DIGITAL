@@ -2,7 +2,7 @@
   "id": "/",
   "name": "SYNORA Parameters — Control Center",
   "short_name": "SYNORA",
-  "description": "Centre de contrôle privé de l’écosystème SYNORA.",
+  "description": "Portail public de consultation et de fréquentation de SYNORA Parameters.",
   "lang": "fr",
   "start_url": "/",
   "scope": "/",
