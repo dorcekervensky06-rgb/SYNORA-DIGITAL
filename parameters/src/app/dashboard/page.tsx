@@ -3,6 +3,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createServiceRoleClient,isAllowedOwner } from "@/lib/admin";
 import RoleManager from "./role-manager";
 import AdminWorkspace from "./admin-workspace";
+import { hasAdminSecondFactor } from "@/lib/admin-second-factor";
 export const dynamic="force-dynamic";
 export const revalidate=0;
 const modules=[["Bibliothèque numérique","Catalogue, notices et consultations"],["SYNORA AI","Utilisation et demandes IA"],["SYNORA Héritage","Ressources et archives culturelles"],["SYNORA Baccalauréat","Ressources et examens du bac"],["TCHALA UEH","Examens et ressources universitaires"],["Comptes et authentification","Inscription, connexion et profils"],["Feedback et réclamations","Retours et demandes utilisateurs"],["Annonces et notifications","Communications de la plateforme"]];
@@ -14,6 +15,7 @@ function userLabel(id:unknown,users:Record<string,unknown>[]){const found=users.
 export default async function Dashboard(){
  const auth=await createSupabaseServerClient();const {data:{user}}=await auth.auth.getUser();
  if(!user||!isAllowedOwner(user.email))redirect("/?error=not_authorized");
+ if(!(await hasAdminSecondFactor(user.id)))redirect("/admin-access");
  if(!process.env.SUPABASE_SERVICE_ROLE_KEY)redirect("/?error=configuration");
  const db=createServiceRoleClient();
  const {data:profile,error:profileError}=await db.from("profiles").select("role").eq("id",user.id).maybeSingle();
