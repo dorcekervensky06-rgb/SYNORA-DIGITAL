@@ -1,0 +1,104 @@
+import { NextResponse } from "next/server";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createServiceRoleClient, isAllowedOwner } from "@/lib/admin";
+
+const statuses = ["received", "in_progress", "resolved", "closed"] as const;
+
+export async function POST(request: Request) {
+  const auth = await createSupabaseServerClient();
+  const { data: { user } } = await auth.auth.getUser();
+  if (!user || !isAllowedOwner(user.email)) {
+    return NextResponse.json({ error: "Accès non autorisé." }, { status: 401 });
+  }
+  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    return NextResponse.json({ error: "Configuration serveur incomplète." }, { status: 503 });
+  }
+
+  const db = createServiceRoleClient();
+  const { data: actor, error: actorError } = await db
+    .from("profiles").select("role").eq("id", user.id).maybeSingle();
+  if (actorError || !actor || !["owner", "admin"].includes(actor.role)) {
+    return NextResponse.json({ error: "Droits administrateur requis." }, { status: 403 });
+  }
+
+  const body = await request.json().catch(() => null) as Record<string, unknown> | null;
+  if (!body || typeof body.action !== "string") {
+    return NextResponse.json({ error: "Demande invalide." }, { status: 400 });
+  }
+
+  if (body.action === "feedback_update") {
+    const id = typeof body.id === "string" ? body.id : "";
+    const status = body.status;
+    const response = typeof body.adminResponse === "string" ? body.adminResponse.trim() : "";
+    if (!/^[0-9a-f-]{36}$/i.test(id) || !statuses.includes(status as typeof statuses[number]) || response.length > 5000) {
+      return NextResponse.json({ error: "Informations de suivi invalides." }, { status: 400 });
+    }
+    const { data: previous, error: readError } = await db.from("user_feedback")
+      .select("status,subject").eq("id", id).maybeSingle();
+    if (readError || !previous) return NextResponse.json({ error: "Retour introuvable." }, { status: 404 });
+    const { error } = await db.from("user_feedback").update({
+      status, admin_response: response || null, updated_at: new Date().toISOString(),
+    }).eq("id", id);
+    if (error) return NextResponse.json({ error: "Mise à jour impossible." }, { status: 409 });
+    await db.from("admin_audit_logs").insert({
+      actor_user_id: user.id, action: "feedback_status_updated",
+      metadata: { feedback_id: id, subject: previous.subject, previous_status: previous.status, new_status: status },
+    });
+    return NextResponse.json({ success: true });
+  }
+
+  if (body.action === "announcement_create") {
+    const title = typeof body.title === "string" ? body.title.trim() : "";
+    const content = typeof body.content === "string" ? body.content.trim() : "";
+    if (title.length < 3 || title.length > 180 || content.length < 10 || content.length > 12000) {
+      return NextResponse.json({ error: "Le titre (3–180 caractères) et le contenu (10–12 000 caractères) sont requis." }, { status: 400 });
+    }
+    const { data, error } = await db.from("announcements").insert({
+      title, body: content, status: "draft", created_by: user.id,
+    }).select("id,title,status,created_at").single();
+    if (error) return NextResponse.json({ error: "Création du brouillon impossible." }, { status: 409 });
+    await db.from("admin_audit_logs").insert({
+      actor_user_id: user.id, target_user_id: user.id, action: "announcement_created",
+      metadata: { announcement_id: data.id, title },
+    });
+    return NextResponse.json({ success: true, announcement: data });
+  }
+
+  if (body.action === "announcement_publish") {
+    const id = typeof body.id === "string" ? body.id : "";
+    if (!/^[0-9a-f-]{36}$/i.test(id)) return NextResponse.json({ error: "Identifiant invalide." }, { status: 400 });
+    const { data: announcement, error: readError } = await db.from("announcements")
+      .select("id,title,body,status").eq("id", id).maybeSingle();
+    if (readError || !announcement) return NextResponse.json({ error: "Annonce introuvable." }, { status: 404 });
+    if (announcement.status === "published") return NextResponse.json({ success: true, notified: 0, alreadyPublished: true });
+    const { error: publishError } = await db.from("announcements")
+      .update({ status: "published", published_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+      .eq("id", id);
+    if (publishError) return NextResponse.json({ error: "Publication impossible." }, { status: 409 });
+
+    let page = 1;
+    let notified = 0;
+    while (true) {
+      const { data: result, error } = await db.auth.admin.listUsers({ page, perPage: 500 });
+      if (error) return NextResponse.json({ error: "Annonce publiée, mais la diffusion des notifications doit être vérifiée." }, { status: 207 });
+      const recipients = result.users;
+      if (!recipients.length) break;
+      const rows = recipients.map((recipient) => ({
+        user_id: recipient.id, announcement_id: id, title: announcement.title,
+        body: announcement.body.slice(0, 2000), notification_type: "announcement",
+      }));
+      const { error: insertError } = await db.from("user_notifications").insert(rows);
+      if (insertError) return NextResponse.json({ error: "Annonce publiée, mais une partie des notifications doit être vérifiée.", notified }, { status: 207 });
+      notified += rows.length;
+      if (recipients.length < 500) break;
+      page += 1;
+    }
+    await db.from("admin_audit_logs").insert({
+      actor_user_id: user.id, target_user_id: user.id, action: "announcement_published",
+      metadata: { announcement_id: id, title: announcement.title, notifications_created: notified },
+    });
+    return NextResponse.json({ success: true, notified });
+  }
+
+  return NextResponse.json({ error: "Action non prise en charge." }, { status: 400 });
+}
