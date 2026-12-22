@@ -300,7 +300,8 @@ export async function GET(request: NextRequest) {
     const verifiedInternalBooks = await Promise.all(internalBooks.map(async (book) => {
       delete book.book_disciplines;
       const recordedPdfSignature = /PDF signature confirmed by automated check/i.test(book.rights_note ?? "");
-      const valid = Boolean(book.access_url && await isVerifiedPdf(book.access_url, recordedPdfSignature));
+      const rightsAllowed = ["public_domain_verified", "open_access_licensed", "free_access_authorized"].includes(book.rights_status);
+      const valid = Boolean(rightsAllowed && book.access_url && await isVerifiedPdf(book.access_url, recordedPdfSignature));
       const title = cleanText(book.title) || "Titre non renseigné";
       const sourceName = cleanText(book.source_name);
       const authors = Array.isArray(book.authors) ? book.authors.map(cleanText).filter(Boolean) : [];
