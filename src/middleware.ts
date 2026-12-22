@@ -37,7 +37,16 @@ export async function middleware(request: NextRequest) {
     }
   });
 
-  await supabase.auth.getUser();
+  const { data: { user } } = await supabase.auth.getUser();
+  const protectedPaths = ["/lecteur-document", "/ai", "/mon-espace", "/notifications", "/feedback"];
+  const requiresAccount = protectedPaths.some(path =>
+    request.nextUrl.pathname === path || request.nextUrl.pathname.startsWith(path + "/")
+  );
+  if (!user && requiresAccount) {
+    const loginUrl = new URL("/connexion", request.url);
+    loginUrl.searchParams.set("next", request.nextUrl.pathname + request.nextUrl.search);
+    return NextResponse.redirect(loginUrl);
+  }
   return response;
 }
 
