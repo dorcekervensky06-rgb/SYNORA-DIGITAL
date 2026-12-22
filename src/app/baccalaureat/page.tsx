@@ -57,10 +57,11 @@ export default function BaccalaureatPage() {
             .from("baccalaureat_member_catalog")
             .select("id,access_url");
           if (linksError) throw linksError;
-          memberLinks = links ?? [];
+          memberLinks = (links ?? []) as unknown as { id: string; access_url: string }[];
         }
-        const linkMap = new Map(memberLinks.map(item => [item.id, item.access_url]));
-        const data = (publicData ?? []).map(item => ({ ...item, access_url: linkMap.get(item.id) ?? "" }));
+        const linkMap = new Map<string, string>(memberLinks.map(item => [item.id, item.access_url] as [string, string]));
+        const publicRows = (publicData ?? []) as unknown as Record<string, any>[];
+        const data = publicRows.map(item => ({ ...item, access_url: linkMap.get(item.id) ?? "" }));
 
         setYearOptions([...new Set((data ?? []).map((row) => String(row.exam_year)))].sort((a, b) => Number(b) - Number(a)));
         setResources((data ?? []).map((row) => ({
