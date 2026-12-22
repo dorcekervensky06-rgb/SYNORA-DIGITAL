@@ -16,7 +16,9 @@ export async function POST(request: NextRequest) {
   try {
     const supabase = await createClient();
     const { data: { user }, error: authError } = await supabase.auth.getUser();
-    if (authError || !user) return NextResponse.json({ error: "Connectez-vous pour envoyer un retour." }, { status: 401 });
+    if (authError || !user) {
+      return NextResponse.json({ error: "Connectez-vous pour envoyer un retour." }, { status: 401 });
+    }
 
     const body = await request.json();
     const type = typeof body.feedback_type === "string" ? body.feedback_type : "other";
@@ -38,20 +40,23 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ ok: true, emailSent: false, id: item.id }, { status: 202 });
     }
 
-    const html = \`<h2>Nouveau retour SYNORA DIGITAL</h2>
-      <p><b>Type :</b> \${escapeHtml(type)}</p>
-      <p><b>Sujet :</b> \${escapeHtml(subject)}</p>
-      <p><b>Utilisateur :</b> \${escapeHtml(user.email || user.id)}</p>
-      <p><b>Date :</b> \${escapeHtml(item.created_at)}</p>
-      <p><b>Message :</b></p><p>\${escapeHtml(message).replace(/\\n/g, "<br>")}</p>
-      <p><b>Identifiant :</b> \${escapeHtml(item.id)}</p>\`;
+    const html = [
+      "<h2>Nouveau retour SYNORA DIGITAL</h2>",
+      "<p><b>Type :</b> " + escapeHtml(type) + "</p>",
+      "<p><b>Sujet :</b> " + escapeHtml(subject) + "</p>",
+      "<p><b>Utilisateur :</b> " + escapeHtml(user.email || user.id) + "</p>",
+      "<p><b>Date :</b> " + escapeHtml(item.created_at) + "</p>",
+      "<p><b>Message :</b></p><p>" + escapeHtml(message).replace(/\n/g, "<br>") + "</p>",
+      "<p><b>Identifiant :</b> " + escapeHtml(item.id) + "</p>"
+    ].join("");
+
     const mailResponse = await fetch("https://api.resend.com/emails", {
       method: "POST",
-      headers: { Authorization: \`Bearer \${apiKey}\`, "Content-Type": "application/json" },
+      headers: { Authorization: "Bearer " + apiKey, "Content-Type": "application/json" },
       body: JSON.stringify({
         from,
         to: [recipient],
-        subject: \`SYNORA — \${subject}\`,
+        subject: "SYNORA — " + subject,
         html,
         reply_to: user.email || undefined
       })
