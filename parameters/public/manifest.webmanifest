@@ -1,10 +1,10 @@
 {
   "id": "/",
-  "name": "SYNORA Parameters — Control Center",
+  "name": "SYNORA Parameters — Centre de contrôle",
   "short_name": "SYNORA",
-  "description": "Portail public de consultation et de fréquentation de SYNORA Parameters.",
+  "description": "Application administrative privée de SYNORA Digital, réservée aux administrateurs autorisés.",
   "lang": "fr",
-  "start_url": "/",
+  "start_url": "/dashboard",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
