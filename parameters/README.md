@@ -17,7 +17,7 @@ Ne pas modifier le site de production SYNORA Digital 2027. Ne pas configurer ce 
 ## Variables d’environnement Netlify
 
 Configurer dans le nouveau site Parameters :
-- NEXT_PUBLIC_SUPABASE_URL : URL Supabase Main de SYNORA Digital.
+- NEXT_PUBLIC_SUPABASE_URL : URL du projet Supabase Staging uniquement pendant les tests et la validation.
 - NEXT_PUBLIC_SUPABASE_ANON_KEY : clé publique/anon du même projet Supabase.
 - SUPABASE_SERVICE_ROLE_KEY : clé service-role du même projet, server-side uniquement. Ne jamais la mettre dans le dépôt, une variable NEXT_PUBLIC ou du code navigateur.
 - PARAMETERS_OWNER_EMAILS : liste séparée par virgules des trois adresses autorisées fournies par le propriétaire.
@@ -33,7 +33,7 @@ Ajouter l’URL Parameters aux URL autorisées dans Supabase Auth (Site URL / Re
 - Le tableau de bord lit admin_dashboard_overview, admin_user_directory et admin_audit_logs du backend existant.
 - Les chiffres restent indisponibles si l’API ou la configuration ne répond pas ; aucune statistique fictive n’est affichée.
 - Les modules et les 14 branches sont répertoriés ; le suivi détaillé exige des événements/API propres à chaque module et la configuration des branches.
-- Cette version est en lecture seule : aucune écriture, commande destructive ou action de paiement n’est exposée.
+- Les consultations sont en lecture seule. Seul le propriétaire peut nommer ou révoquer un administrateur via la routine sécurisée journalisée. Aucune commande destructive, modification de catalogue ou action de paiement n’est exposée.
 
 ## Lancement local
 
