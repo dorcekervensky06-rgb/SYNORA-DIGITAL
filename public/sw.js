@@ -1,6 +1,6 @@
-const CACHE_NAME = "synora-shell-v3";
+const CACHE_NAME = "synora-shell-v4";
 const OFFLINE_URL = "/hors-ligne";
-const PRECACHE = [OFFLINE_URL, "/synora-app-icon.svg", "/manifest.webmanifest"];
+const PRECACHE = [OFFLINE_URL, "/icon.png", "/apple-icon.png", "/manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE)));
@@ -30,7 +30,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  if (url.pathname.startsWith("/_next/static/") || url.pathname === "/synora-app-icon.svg") {
+  if (url.pathname.startsWith("/_next/static/") || (url.pathname === "/icon.png" || url.pathname === "/apple-icon.png")) {
     event.respondWith(caches.match(request).then((cached) => cached || fetch(request).then((response) => {
       if (response.ok) {
         const copy = response.clone();
