@@ -22,8 +22,8 @@ function userLabel(id: unknown, users: Record<string, unknown>[]) {
 
 export default async function Dashboard() {
   const user = await getAdminSession();
-  if (!user) redirect("/?error=not_authorized");
-  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) redirect("/?error=configuration");
+  if (!user) redirect("/admin-login?error=not_authorized");
+  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) redirect("/admin-login?error=configuration");
   const db = createServiceRoleClient();
   const { data: profile, error: profileError } = await db.from("profiles").select("role").eq("id", user.id).maybeSingle();
   if (profileError || !profile || !["owner", "admin"].includes(String(profile.role))) redirect("/?error=not_authorized");
