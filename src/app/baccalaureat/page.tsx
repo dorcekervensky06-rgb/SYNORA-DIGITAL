@@ -5,7 +5,6 @@ import Link from "next/link";
 import { LibraryLogo } from "@/components/Logos";
 import AuthActions from "@/components/AuthActions";
 import CatalogueStatus from "@/components/CatalogueStatus";
-import CatalogueStatus from "@/components/CatalogueStatus";
 import { createClient } from "@/lib/supabase/client";
 
 type Resource = {
