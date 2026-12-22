@@ -150,7 +150,7 @@ export default function TchalaUEHPage() {
         </div> : <div className="tchala-options">{selectedExams.map((exam) => <article className="tchala-option" key={exam.id}>
           <strong>{exam.title}</strong>
           <span>{exam.year_label || (exam.exam_years?.length ? exam.exam_years.join(", ") : "Année non précisée")} · {exam.source_name}</span>
-          {exam.access_url && exam.rights_status === "open" && <a href={exam.access_url} target="_blank" rel="noreferrer">Consulter le PDF →</a>}
+          {(exam.access_url || (exam as Exam & { source_url?: string }).source_url) && <Link href={`/lecteur-document?url=${encodeURIComponent(exam.access_url || (exam as Exam & { source_url?: string }).source_url || "")}&title=${encodeURIComponent(exam.title)}&retour=${encodeURIComponent("/tchala-ueh")}`}>Ouvrir le document dans SYNORA →</Link>}
         </article>)}</div>}
       </section>}
       {loadError && <p className="tchala-footnote" role="alert">{loadError}</p>}
