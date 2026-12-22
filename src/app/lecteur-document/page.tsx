@@ -1,8 +1,9 @@
 "use client";
 
-import { Suspense, useMemo } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
 
 function documentEmbedUrl(raw: string) {
   const parsed = new URL(raw);
@@ -19,6 +20,26 @@ function documentEmbedUrl(raw: string) {
 
 function DocumentReaderContent() {
   const params = useSearchParams();
+  const [authState, setAuthState] = useState<"checking" | "authenticated" | "unauthenticated">("checking");
+
+  useEffect(() => {
+    let active = true;
+    createClient().auth.getUser().then(({ data, error }) => {
+      if (!active) return;
+      if (error || !data.user) {
+        setAuthState("unauthenticated");
+        const next = window.location.pathname + window.location.search;
+        window.location.replace("/connexion?next=" + encodeURIComponent(next));
+      } else {
+        setAuthState("authenticated");
+      }
+    }).catch(() => {
+      if (active) setAuthState("unauthenticated");
+      const next = window.location.pathname + window.location.search;
+      window.location.replace("/connexion?next=" + encodeURIComponent(next));
+    });
+    return () => { active = false; };
+  }, []);
   const rawUrl = params.get("url") ?? "";
   const title = params.get("title") ?? "Document";
   const retour = params.get("retour") ?? "/bibliotheque";
@@ -27,6 +48,8 @@ function DocumentReaderContent() {
     try { return { ...documentEmbedUrl(rawUrl), error: "" }; }
     catch { return { url: "", embedUrl: "", externalOnly: false, error: "Le lien de ce document est absent ou invalide." }; }
   }, [rawUrl]);
+
+  if (authState !== "authenticated") return <main className="shell section-shell"><section className="catalog-panel"><p className="eyebrow">ACCÈS RÉSERVÉ AUX MEMBRES</p><h1>Connexion requise</h1><p>Connectez-vous ou créez un compte SYNORA pour consulter les documents.</p><Link className="pwa-install-button" href={"/connexion?next=" + encodeURIComponent("/lecteur-document" + window.location.search)}>Se connecter</Link></section></main>;
 
   return (
     <main className="shell section-shell" style={{ minHeight: "80vh" }}>
