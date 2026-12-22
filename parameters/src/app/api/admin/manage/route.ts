@@ -21,12 +21,25 @@ export async function POST(request: Request) {
   const id = typeof body.id === "string" ? body.id : "", status = body.status;
   const response = typeof body.adminResponse === "string" ? body.adminResponse.trim() : "";
   if (!/^[0-9a-f-]{36}$/i.test(id) || !feedbackStatuses.includes(status as typeof feedbackStatuses[number]) || response.length > 5000) return NextResponse.json({ error: "Informations de suivi invalides." }, { status: 400 });
-  const { data: previous, error: readError } = await db.from("user_feedback").select("status,subject").eq("id", id).maybeSingle();
+  const { data: previous, error: readError } = await db.from("user_feedback").select("user_id,status,subject,admin_response").eq("id", id).maybeSingle();
   if (readError || !previous) return NextResponse.json({ error: "Retour introuvable." }, { status: 404 });
   const { error } = await db.from("user_feedback").update({ status, admin_response: response || null, updated_at: new Date().toISOString() }).eq("id", id);
   if (error) return NextResponse.json({ error: "Mise à jour impossible." }, { status: 409 });
-  await db.from("admin_audit_logs").insert({ actor_user_id: user.id, action: "feedback_status_updated", metadata: { feedback_id: id, subject: previous.subject, previous_status: previous.status, new_status: status } });
-  return NextResponse.json({ success: true });
+
+  let notification: { id: string; user_id: string; title: string; body: string; notification_type: string; created_at: string } | null = null;
+  let notificationWarning: string | null = null;
+  const hasNewResponse = Boolean(response) && response !== String(previous.admin_response || "");
+  if (hasNewResponse) {
+   const bodyText = `Une réponse a été ajoutée à votre retour « ${previous.subject} » : ${response}`.slice(0, 2000);
+   const { data: createdNotification, error: notificationError } = await db.from("user_notifications")
+    .insert({ user_id: previous.user_id, title: "Réponse à votre feedback", body: bodyText, notification_type: "feedback" })
+    .select("id,user_id,title,body,notification_type,created_at").single();
+   if (notificationError) notificationWarning = "La réponse est enregistrée, mais la notification n’a pas pu être créée.";
+   else notification = createdNotification;
+  }
+
+  await db.from("admin_audit_logs").insert({ actor_user_id: user.id, target_user_id: previous.user_id, action: "feedback_status_updated", metadata: { feedback_id: id, subject: previous.subject, previous_status: previous.status, new_status: status, notification_sent: Boolean(notification) } });
+  return NextResponse.json({ success: true, notificationSent: hasNewResponse ? Boolean(notification) : null, notificationWarning, notification });
  }
 
  if (body.action === "announcement_create") {
