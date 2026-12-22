@@ -74,7 +74,15 @@ export default function TchalaUEHPage() {
 
   const entity = entities.find((item) => item.name === entityName);
   const section = entity?.sections?.find((item) => item.name === sectionName);
-  const subjects = section?.subjects ?? entity?.subjects ?? [];
+  const entityCodes = entity ? [entity.code, ...(entity.codes ?? [])] : [];
+  const databaseSubjects = entity ? exams
+    .filter((exam) => {
+      const linked = exam.tchala_ueh_exam_entities?.map((item) => item.institution_code) ?? [];
+      return entityCodes.some((code) => code === exam.institution_code || linked.includes(code)) || linked.includes(entity.code);
+    })
+    .map((exam) => exam.subject_name)
+    .filter((subject): subject is string => Boolean(subject)) : [];
+  const subjects = [...new Set([...(section?.subjects ?? entity?.subjects ?? []), ...databaseSubjects])];
   const selectedExams = useMemo(() => {
     if (!entity || !subjectName) return [];
     const codes = [entity.code, ...(entity.codes ?? [])];
