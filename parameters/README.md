@@ -23,7 +23,7 @@ Configurer dans le nouveau site Parameters :
 - PARAMETERS_OWNER_EMAILS : liste séparée par virgules des trois adresses autorisées fournies par le propriétaire.
 - NEXT_PUBLIC_APP_URL : URL du nouveau site Parameters.
 
-Ajouter l’URL Parameters aux URL autorisées dans Supabase Auth (Site URL / Redirect URLs), notamment https://VOTRE-SITE.netlify.app/auth/callback.
+Ajouter https://synoradigital-center.netlify.app/auth/callback aux URL autorisées dans Supabase Auth (Site URL / Redirect URLs) avant le premier test de connexion.
 
 ## Données et sécurité
 
