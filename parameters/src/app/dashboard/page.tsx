@@ -32,7 +32,7 @@ export default async function Dashboard() {
     overviewResult, usersResult, auditResult, booksResult, bacResult, tchalaResult,
     heritageResult, academicResult, legalResult, prepResult, feedbackResult,
     announcementResult, notificationResult, campaignResult, activityResult,
-    documentsResult, conversationsResult, workspaceResult, sessionsResult
+    documentsResult, conversationsResult, workspaceResult, sessionsResult, visitsResult
   ] = await Promise.all([
     db.rpc("admin_dashboard_overview"),
     db.rpc("admin_user_directory"),
@@ -52,12 +52,14 @@ export default async function Dashboard() {
     db.from("documents").select("id", { count: "exact", head: true }),
     db.from("conversations").select("id", { count: "exact", head: true }),
     db.from("admin_workspace_records").select("id,area,title,description,status,created_at,updated_at").order("updated_at", { ascending: false }).limit(250),
-    db.from("user_sessions").select("id", { count: "exact", head: true })
+    db.from("user_sessions").select("id", { count: "exact", head: true }),
+    db.rpc("parameters_visit_stats")
   ]);
 
   const overview = overviewResult.error ? null : (Array.isArray(overviewResult.data) ? overviewResult.data[0] : null) as Record<string, unknown> | null;
   const users = usersResult.error ? [] : (usersResult.data || []) as Record<string, unknown>[];
   const audit = auditResult.error ? [] : (auditResult.data || []) as Record<string, unknown>[];
+  const visitStats = visitsResult.error ? null : (Array.isArray(visitsResult.data) ? visitsResult.data[0] : visitsResult.data) as Record<string, unknown> | null;
   const feedbackItems = await db.from("user_feedback").select("id,feedback_type,subject,message,status,admin_response,created_at").order("created_at", { ascending: false }).limit(40);
   const announcementItems = await db.from("announcements").select("id,title,status,created_at").order("created_at", { ascending: false }).limit(40);
   const campaignItems = await db.from("donation_campaigns").select("id,title,description,goal_amount,currency,status,created_at").order("created_at", { ascending: false }).limit(40);
@@ -70,6 +72,8 @@ export default async function Dashboard() {
     ["Ressources publiées", overview?.published_books],
     ["Ressources en attente", overview?.pending_books],
     ["Sessions enregistrées", count(sessionsResult)],
+    ["Visites enregistrées", visitStats?.total_visits],
+    ["Visiteurs uniques", visitStats?.unique_visitors],
     ["Connexions aujourd’hui", overview?.logins_today],
     ["Recherches aujourd’hui", overview?.searches_today],
     ["Documents analysés", overview?.documents_analyzed],
