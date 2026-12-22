@@ -1,0 +1,41 @@
+name: SYNORA Parameters build
+
+on:
+  push:
+    branches:
+      - parameters/standalone-control-center
+    paths:
+      - "parameters/**"
+      - "netlify.toml"
+      - ".github/workflows/parameters-build.yml"
+  pull_request:
+    branches:
+      - parameters/standalone-control-center
+    paths:
+      - "parameters/**"
+      - "netlify.toml"
+      - ".github/workflows/parameters-build.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: parameters
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: parameters/package.json
+      - run: npm install --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm run build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-anon-key
+          PARAMETERS_OWNER_EMAILS: ci@example.invalid
