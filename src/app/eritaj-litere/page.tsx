@@ -143,13 +143,9 @@ export default function EritajLiterePage() {
           <div className="eritaj-document-grid">
             {resources.map((resource) => {
               const target = resource.access_url || resource.source_url;
-              const action = resource.document_type === "legal"
-                ? "Consulter la source officielle ↗"
-                : resource.access_status === "full_text_pdf"
-                  ? "Ouvrir le PDF ↗"
-                  : resource.access_status === "page_with_download"
-                    ? "Voir la page de consultation ↗"
-                    : "Consulter la notice ↗";
+              const action = resource.access_url
+                ? resource.document_type === "legal" ? "Consulter la source officielle ↗" : "Ouvrir le PDF dans SYNORA ↗"
+                : "Consulter la notice ↗";
               return (
                 <article className="eritaj-document" key={resource.id}>
                   <span className="eritaj-doc-type">{resource.document_type === "legal" ? "TEXTE JURIDIQUE" : resource.document_type === "academic" ? "RESSOURCE ACADÉMIQUE" : "ŒUVRE LITTÉRAIRE"}</span>
@@ -158,7 +154,9 @@ export default function EritajLiterePage() {
                   <small>Source : {resource.source_name}</small>
                   {resource.legal_status && <small>Statut juridique : {resource.legal_status}</small>}
                   {resource.rights_note && <small>{resource.rights_note}</small>}
-                  {target && <a href={target} target="_blank" rel="noopener noreferrer">{action}</a>}
+                  {target && (resource.access_url
+                    ? <Link href={`/lecteur-document?url=${encodeURIComponent(target)}&title=${encodeURIComponent(resource.title)}&retour=${encodeURIComponent("/eritaj-litere")}`}>{action}</Link>
+                    : <a href={target} target="_blank" rel="noopener noreferrer">{action}</a>)}
                 </article>
               );
             })}
