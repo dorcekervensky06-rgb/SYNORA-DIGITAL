@@ -4,10 +4,16 @@ import { useState } from "react";
 
 type Feedback = { id: string; subject: string; feedback_type: string; status: string; created_at: string; message?: string; admin_response?: string | null };
 type Announcement = { id: string; title: string; status: string; created_at: string };
+type Campaign = { id: string; title: string; description: string; goal_amount: number | null; currency: string; status: string; created_at: string };
 
-export default function AdminWorkspace({ feedback, announcements }: { feedback: Feedback[]; announcements: Announcement[] }) {
+export default function AdminWorkspace({ feedback, announcements, campaigns }: { feedback: Feedback[]; announcements: Announcement[]; campaigns: Campaign[] }) {
   const [items, setItems] = useState(feedback);
   const [posts, setPosts] = useState(announcements);
+  const [fundraisers, setFundraisers] = useState(campaigns);
+  const [campaignTitle, setCampaignTitle] = useState("");
+  const [campaignDescription, setCampaignDescription] = useState("");
+  const [campaignGoal, setCampaignGoal] = useState("");
+  const [campaignCurrency, setCampaignCurrency] = useState("HTG");
   const [draftTitle, setDraftTitle] = useState("");
   const [draftBody, setDraftBody] = useState("");
   const [busy, setBusy] = useState("");
@@ -48,6 +54,24 @@ export default function AdminWorkspace({ feedback, announcements }: { feedback: 
     if (result?.announcement) {
       setPosts(current => [result.announcement, ...current]);
       setDraftTitle(""); setDraftBody(""); setNotice("Brouillon enregistré.");
+    }
+  }
+
+  async function createCampaign(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const result = await act({ action: "campaign_create", title: campaignTitle, description: campaignDescription, goalAmount: campaignGoal, currency: campaignCurrency });
+    if (result?.campaign) {
+      setFundraisers(current => [result.campaign, ...current]);
+      setCampaignTitle(""); setCampaignDescription(""); setCampaignGoal("");
+      setNotice("Campagne enregistrée comme brouillon. Aucun paiement n’est activé.");
+    }
+  }
+
+  async function setCampaignStatus(id: string, status: string) {
+    const result = await act({ action: "campaign_status", id, status });
+    if (result?.success) {
+      setFundraisers(current => current.map(item => item.id === id ? { ...item, status } : item));
+      setNotice("Statut de la campagne mis à jour.");
     }
   }
 
