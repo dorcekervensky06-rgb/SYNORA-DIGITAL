@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
+import { createClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
 
@@ -210,9 +210,9 @@ export async function GET(request: NextRequest) {
     let internalTotal = 0;
 
     if (url && anonKey) {
-      const supabase = createClient(url, anonKey, {
-        auth: { persistSession: false, autoRefreshToken: false }
-      });
+      const supabase = await createClient();
+      const { data: { user } } = await supabase.auth.getUser();
+      const isMember = Boolean(user);
 
       const categoryId = request.nextUrl.searchParams.get("category_id")?.trim() ?? "";
       const disciplineId = request.nextUrl.searchParams.get("discipline_id")?.trim() ?? "";
@@ -224,7 +224,9 @@ export async function GET(request: NextRequest) {
       }
 
       const hasLibraryFilters = Boolean(categoryId || disciplineId);
-      const bookFields = "id,title,subtitle,authors,publisher,publication_year,language,isbn,description,subjects,document_type,source_name,source_url,rights_status,rights_note,access_url,cover_url";
+      const publicBookFields = "id,title,subtitle,authors,publisher,publication_year,language,isbn,description,subjects,document_type,source_name,rights_status,rights_note,cover_url,search_vector";
+      const memberBookFields = publicBookFields + ",source_url,access_url";
+      const bookFields = isMember ? memberBookFields : publicBookFields;
       const filteredBookFields = `${bookFields},book_disciplines!inner(discipline_id,library_disciplines!inner(category_id))`;
 
       let requestBooks = supabase
@@ -301,7 +303,7 @@ export async function GET(request: NextRequest) {
       delete book.book_disciplines;
       const recordedPdfSignature = /PDF signature confirmed by automated check/i.test(book.rights_note ?? "");
       const rightsAllowed = ["public_domain_verified", "open_access_licensed", "free_access_authorized"].includes(book.rights_status);
-      const valid = Boolean(rightsAllowed && book.access_url && await isVerifiedPdf(book.access_url, recordedPdfSignature));
+      const valid = Boolean(isMember && rightsAllowed && book.access_url && await isVerifiedPdf(book.access_url, recordedPdfSignature));
       const title = cleanText(book.title) || "Titre non renseigné";
       const sourceName = cleanText(book.source_name);
       const authors = Array.isArray(book.authors) ? book.authors.map(cleanText).filter(Boolean) : [];
@@ -319,6 +321,7 @@ export async function GET(request: NextRequest) {
         subjects: Array.isArray(book.subjects) ? book.subjects.map(cleanText).filter(Boolean) : [],
         source_name: sourceName,
         rights_note: cleanText(book.rights_note),
+        source_url: isMember ? book.source_url : "",
         access_url: valid ? book.access_url : ""
       };
     }));
