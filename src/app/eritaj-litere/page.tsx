@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import AuthActions from "@/components/AuthActions";
+import CatalogueStatus from "@/components/CatalogueStatus";
 import { LibraryLogo } from "@/components/Logos";
 
 type EritajResource = {
@@ -91,6 +92,7 @@ export default function EritajLiterePage() {
         <div className="banner-art"><LibraryLogo size={130} /><span>PRÉSERVER · CLASSER · TRANSMETTRE</span></div>
       </section>
 
+      <CatalogueStatus module="heritage" />
       <section className="catalog-panel">
         <div className="section-heading">
           <div><span className="eyebrow">STRUCTURE DU CATALOGUE</span><h2>Explorer les collections</h2></div>
