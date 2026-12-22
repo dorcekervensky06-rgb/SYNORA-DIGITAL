@@ -20,6 +20,7 @@ type Book = {
   rights_status: string;
   rights_note?: string | null;
   access_url?: string | null;
+  has_pdf_link?: boolean;
   cover_url?: string | null;
   document_type?: string | null;
 };
@@ -287,6 +288,8 @@ export default function LibraryPage() {
                 {book.subjects?.length ? <small className="book-subjects">{book.subjects.slice(0, 3).join(" · ")}</small> : null}
                 <small className="book-source">Source : {book.source_name || "Source à préciser"}</small>
                 <small>{rightsLabels[book.rights_status] ?? "Statut des droits à vérifier"}</small>
+                {book.has_pdf_link && !book.access_url && <small>Un lien PDF est enregistré ; consultation suspendue jusqu’à la vérification des droits.</small>}
+                {book.has_pdf_link && book.access_url && <small>PDF vérifié et accessible.</small>}
                 {(book.access_url || book.source_url) ? (
                   <Link className="arrow book-consult" href={`/lecteur-document?url=${encodeURIComponent(book.access_url || book.source_url || "")}&title=${encodeURIComponent(book.title)}&retour=${encodeURIComponent("/bibliotheque")}`}>
                     Ouvrir dans le lecteur SYNORA →
