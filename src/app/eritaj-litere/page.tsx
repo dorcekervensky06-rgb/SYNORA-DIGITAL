@@ -17,6 +17,7 @@ type EritajResource = {
   source_url: string;
   access_url?: string | null;
   access_status?: string | null;
+  has_pdf_link?: boolean;
   legal_status?: string | null;
   rights_note?: string | null;
   verification_note?: string | null;
@@ -153,6 +154,7 @@ export default function EritajLiterePage() {
                   <p>{[resource.author, resource.institution, resource.year, resource.language?.toUpperCase()].filter(Boolean).join(" · ")}</p>
                   <small>Source : {resource.source_name}</small>
                   {resource.legal_status && <small>Statut juridique : {resource.legal_status}</small>}
+                  {resource.has_pdf_link && <small>{resource.access_url ? "PDF vérifié et accessible." : "Lien PDF repéré — droits ou autorisation à vérifier ; fichier non accessible pour le moment."}</small>}
                   {resource.rights_note && <small>{resource.rights_note}</small>}
                   {target && (resource.access_url
                     ? <Link href={`/lecteur-document?url=${encodeURIComponent(target)}&title=${encodeURIComponent(resource.title)}&retour=${encodeURIComponent("/eritaj-litere")}`}>{action}</Link>
