@@ -68,6 +68,7 @@ export default function AdminWorkspace({ feedback, announcements, campaigns }: {
   }
 
   async function setCampaignStatus(id: string, status: string) {
+    if (status === "published" && !window.confirm("Publier cette campagne dans l’écosystème SYNORA ? Aucun paiement ne sera activé par cette action.")) return;
     const result = await act({ action: "campaign_status", id, status });
     if (result?.success) {
       setFundraisers(current => current.map(item => item.id === id ? { ...item, status } : item));
