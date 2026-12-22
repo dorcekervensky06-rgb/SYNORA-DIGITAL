@@ -12,10 +12,21 @@ export async function GET(request: Request) {
   const logo = "data:image/webp;base64," + btoa(binary);
 
   const content = createElement("div", {
-    style: { width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", background: "#f2f9ff", borderRadius: 96, padding: 18 }
-  }, createElement("div", {
-    style: { width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", background: "#ffffff", border: "12px solid #168bd0", borderRadius: 82, padding: 18 }
-  }, createElement("img", { src: logo, width: 470, height: 310, style: { objectFit: "contain" } })));
+    style: {
+      width: "100%",
+      height: "100%",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      background: "#ffffff",
+      padding: 10
+    }
+  }, createElement("img", {
+    src: logo,
+    width: 492,
+    height: 235,
+    style: { objectFit: "contain" }
+  }));
 
   return new ImageResponse(content, { width: 512, height: 512 });
 }
