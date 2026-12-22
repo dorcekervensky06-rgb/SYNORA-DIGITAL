@@ -6,12 +6,6 @@ export const runtime = "nodejs";
 const categories = new Set(["Œuvres haïtiennes", "Travaux scientifiques", "Textes juridiques"]);
 const academicCategories = ["Articles", "Doctorat", "Licence", "Master", "Thèses"];
 
-function applySearch<T extends { or: (filters: string) => T }>(query: T, search: string, fields: string) {
-  if (!search) return query;
-  const safe = search.replace(/[,%()]/g, " ").trim();
-  return safe ? query.or(fields.split(",").map((field) => `${field}.ilike.%${safe}%`).join(",")) : query;
-}
-
 export async function GET(request: NextRequest) {
   const category = request.nextUrl.searchParams.get("category")?.trim() ?? "";
   const search = request.nextUrl.searchParams.get("q")?.trim() ?? "";
