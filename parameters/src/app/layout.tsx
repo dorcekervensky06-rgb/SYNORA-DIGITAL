@@ -4,7 +4,7 @@ import PwaRegister from "./pwa-register";
 
 export const metadata: Metadata = {
   title: "SYNORA Parameters | Control Center",
-  description: "Centre de contrôle privé de l’écosystème SYNORA.",
+  description: "Portail public de consultation et de fréquentation de SYNORA Parameters.",
   applicationName: "SYNORA Parameters",
   manifest: "/manifest.webmanifest",
   themeColor: "#080d17",
