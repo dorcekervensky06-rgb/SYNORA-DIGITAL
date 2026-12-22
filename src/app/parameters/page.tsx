@@ -83,9 +83,9 @@ export default async function ParametersPage() {
             {[
               ["Utilisateurs", profiles.length, "Profils enregistrés"],
               ["Administrateurs", admins.length, "Rôles admin et owner"],
-              ["Pages consultées", pageViews, "Événements page_view"],
-              ["Clics", clicks, "Clics enregistrés"],
-              ["Lectures lancées", reads, "Actions de lecture détectées"],
+              ["Pages consultées", pageViews, "Dans les 250 derniers événements"],
+              ["Clics", clicks, "Dans les 250 derniers événements"],
+              ["Lectures lancées", reads, "Dans les 250 derniers événements"],
               ["Temps actif", duration(activeSeconds), "Durée visible cumulée"],
               ["Sessions ouvertes", openSessions, "Sans date de fin"],
               ["Feedback à traiter", pendingFeedback, "Retours non clôturés"]
