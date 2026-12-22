@@ -106,5 +106,45 @@ export async function POST(request: Request) {
     return NextResponse.json({ success: true, notified });
   }
 
+  if (body.action === "campaign_create") {
+    const title = typeof body.title === "string" ? body.title.trim() : "";
+    const description = typeof body.description === "string" ? body.description.trim() : "";
+    const currency = body.currency === "HTG" ? "HTG" : body.currency === "USD" ? "USD" : "";
+    const goalAmount = body.goalAmount === "" || body.goalAmount === null || body.goalAmount === undefined
+      ? null : Number(body.goalAmount);
+    if (title.length < 3 || title.length > 180 || description.length < 5 || description.length > 10000
+        || !currency || (goalAmount !== null && (!Number.isFinite(goalAmount) || goalAmount < 0))) {
+      return NextResponse.json({ error: "Vérifiez le titre, la description, la devise et l’objectif." }, { status: 400 });
+    }
+    const { data, error } = await db.from("donation_campaigns").insert({
+      title, description, currency, goal_amount: goalAmount, status: "draft", created_by: user.id,
+    }).select("id,title,description,goal_amount,currency,status,created_at").single();
+    if (error) return NextResponse.json({ error: "Création de la campagne impossible." }, { status: 409 });
+    await db.from("admin_audit_logs").insert({
+      actor_user_id: user.id, target_user_id: user.id, action: "donation_campaign_created",
+      metadata: { campaign_id: data.id, title, currency },
+    });
+    return NextResponse.json({ success: true, campaign: data });
+  }
+
+  if (body.action === "campaign_status") {
+    const id = typeof body.id === "string" ? body.id : "";
+    const status = body.status;
+    if (!/^[0-9a-f-]{36}$/i.test(id) || !["draft", "published", "closed"].includes(String(status))) {
+      return NextResponse.json({ error: "Informations de campagne invalides." }, { status: 400 });
+    }
+    const { data: previous, error: readError } = await db.from("donation_campaigns")
+      .select("status,title").eq("id", id).maybeSingle();
+    if (readError || !previous) return NextResponse.json({ error: "Campagne introuvable." }, { status: 404 });
+    const { error } = await db.from("donation_campaigns")
+      .update({ status, updated_at: new Date().toISOString() }).eq("id", id);
+    if (error) return NextResponse.json({ error: "Mise à jour de la campagne impossible." }, { status: 409 });
+    await db.from("admin_audit_logs").insert({
+      actor_user_id: user.id, target_user_id: user.id, action: "donation_campaign_status_updated",
+      metadata: { campaign_id: id, title: previous.title, previous_status: previous.status, new_status: status },
+    });
+    return NextResponse.json({ success: true });
+  }
+
   return NextResponse.json({ error: "Action non prise en charge." }, { status: 400 });
 }
