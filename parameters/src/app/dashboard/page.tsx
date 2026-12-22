@@ -10,9 +10,12 @@ function s(v:unknown){return v===null||v===undefined||v===""?"—":String(v);}
 export default async function Dashboard(){
  const auth=await createSupabaseServerClient();const {data:{user}}=await auth.auth.getUser();
  if(!user||!isAllowedOwner(user.email))redirect("/?error=not_authorized");
+ if(!process.env.SUPABASE_SERVICE_ROLE_KEY)redirect("/?error=configuration");
+ const db=createReadOnlyDataClient();
+ const {data:profile,error:profileError}=await db.from("profiles").select("role").eq("id",user.id).maybeSingle();
+ if(profileError||!profile||!["owner","admin"].includes(String(profile.role)))redirect("/?error=not_authorized");
  let overview:Record<string,unknown>|null=null;let users:Record<string,unknown>[]=[];let audit:Record<string,unknown>[]=[];let dataError="";
  try{
-  const db=createReadOnlyDataClient();
   const [o,u,a]=await Promise.all([db.rpc("admin_dashboard_overview"),db.rpc("admin_user_directory"),db.from("admin_audit_logs").select("id,action,created_at,actor_user_id,target_user_id").order("created_at",{ascending:false}).limit(12)]);
   if(o.error)throw o.error;
   overview=Array.isArray(o.data)?(o.data[0] as Record<string,unknown>||null):null;
