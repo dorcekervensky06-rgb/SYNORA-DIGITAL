@@ -2,6 +2,7 @@ import Link from "next/link";
 import { LibraryLogo } from "@/components/Logos";
 import AuthActions from "@/components/AuthActions";
 import PwaManager from "@/components/PwaManager";
+import SiteMenu from "@/components/SiteMenu";
 
 const modules = [
   { title: "SYNORA Bibliothèque", description: "Recherchez des livres, des articles scientifiques, des mémoires et des ressources documentaires.", href: "/bibliotheque", kind: "library", image: "https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=1000&q=85", action: "Accéder à la bibliothèque", points: ["Recherche documentaire", "Ressources et notices", "Favoris et lecture"] },
@@ -19,26 +20,10 @@ export default function HomePage() {
           <span className="brand-mark"><LibraryLogo size={44}/></span>
           <span>SYNORA <b>DIGITAL</b><small>APPRENDRE · CHERCHER · COMPRENDRE · INNOVER</small></span>
         </Link>
-        <div className="home-user"><span className="launch-indicator"><i/> Plateforme en lancement</span><AuthActions /></div>
+        <div className="home-user"><SiteMenu /><AuthActions /></div>
       </header>
 
       <PwaManager />
-
-      <nav className="home-nav" aria-label="Navigation principale">
-        <Link className="active" href="/">Accueil</Link>
-        <Link href="/bibliotheque">SYNORA Bibliothèque</Link>
-        <Link href="/ai">SYNORA AI</Link>
-        <Link href="/eritaj-litere">SYNORA HÉRITAGE LITTÉRAIRE</Link>
-        <Link href="/tchala-ueh">SYNORA TCHALA</Link>
-        <Link href="/baccalaureat">SYNORA BACCALAURÉAT</Link>
-        <Link href="/mon-espace">Mon espace</Link>
-        <Link href="/notifications">Notifications</Link>
-        <Link href="/actualites">Annonces</Link>
-        <Link href="/feedback">Feedback</Link>
-        <Link href="/contact">Contact</Link>
-        <Link href="/don">Faire un don</Link>
-        <Link href="/a-propos">À propos</Link>
-      </nav>
 
       <section className="hero home-hero home-hero-panel">
         <div className="home-hero-copy">
@@ -85,7 +70,7 @@ export default function HomePage() {
       </section>
 
       <section className="home-note"><span className="note-icon">✦</span><div><b>Innover aujourd'hui, bâtir demain.</b><p>Une initiative éducative haïtienne qui place la connaissance, la recherche et l'innovation au cœur du progrès.</p></div><span className="haiti-flag-emoji" role="img" aria-label="Drapeau d’Haïti">🇭🇹</span></section>
-      <footer>© {new Date().getFullYear()} SYNORA DIGITAL · Haïti <span>Apprendre • Chercher • Comprendre • Innover</span></footer>
+      
     </main>
   );
 }
