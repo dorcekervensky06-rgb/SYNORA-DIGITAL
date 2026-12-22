@@ -49,7 +49,7 @@ export default function AdminFeedback() {
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error || "Mise à jour impossible.");
       setItems(current => current.map(entry => entry.id === item.id ? payload.item : entry));
-      setNotice("La réponse et le statut ont été enregistrés.");
+      setNotice(payload.notificationSent ? "Réponse enregistrée et notification envoyée à l’utilisateur." : payload.notificationWarning || "Réponse et statut enregistrés.");
     } catch (err) { setError(err instanceof Error ? err.message : "Erreur inconnue."); }
     finally { setSaving(""); }
   }
