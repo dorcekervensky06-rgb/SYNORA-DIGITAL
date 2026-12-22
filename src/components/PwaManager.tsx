@@ -10,23 +10,24 @@ type InstallPromptEvent = Event & {
 export default function PwaManager() {
   const [installEvent, setInstallEvent] = useState<InstallPromptEvent | null>(null);
   const [installed, setInstalled] = useState(false);
-  const [installHelp, setInstallHelp] = useState("");
+  const [message, setMessage] = useState("");
   const [installing, setInstalling] = useState(false);
+  const [checked, setChecked] = useState(false);
 
   useEffect(() => {
-    const isStandalone = window.matchMedia("(display-mode: standalone)").matches
+    const standalone = window.matchMedia("(display-mode: standalone)").matches
       || (navigator as Navigator & { standalone?: boolean }).standalone === true;
-    if (isStandalone) setInstalled(true);
+    if (standalone) setInstalled(true);
 
     const onPrompt = (event: Event) => {
       event.preventDefault();
       setInstallEvent(event as InstallPromptEvent);
-      setInstallHelp("");
+      setMessage("");
     };
     const onInstalled = () => {
       setInstalled(true);
       setInstallEvent(null);
-      setInstallHelp("");
+      setMessage("SYNORA DIGITAL est maintenant installée sur cet appareil.");
       setInstalling(false);
     };
 
@@ -36,6 +37,8 @@ export default function PwaManager() {
       navigator.serviceWorker.register("/sw.js", { scope: "/" })
         .catch((error) => console.error("Service worker SYNORA:", error));
     }
+    setChecked(true);
+
     return () => {
       window.removeEventListener("beforeinstallprompt", onPrompt);
       window.removeEventListener("appinstalled", onInstalled);
@@ -43,30 +46,27 @@ export default function PwaManager() {
   }, []);
 
   async function install() {
-    setInstallHelp("");
-    if (!installEvent) {
-      const ua = navigator.userAgent;
-      const isAppleMobile = /iPhone|iPad|iPod/i.test(ua)
-        || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-      const isAndroid = /Android/i.test(ua);
-      setInstallHelp(isAppleMobile
-        ? "Sur iPhone ou iPad : ouvrez cette page dans Safari, touchez « Partager », puis « Sur l’écran d’accueil » et confirmez avec « Ajouter »."
-        : isAndroid
-          ? "Sur Android : ouvrez le menu ⋮ de Chrome, choisissez « Installer l’application » ou « Ajouter à l’écran d’accueil », puis confirmez."
-          : "Ouvrez le menu de votre navigateur et choisissez « Installer l’application » ou « Ajouter à l’écran d’accueil ». L’installation dépend des options proposées par votre navigateur.");
+    if (!installEvent || installing) {
+      setMessage("L’installation directe n’est pas proposée par ce navigateur pour le moment.");
       return;
     }
 
+    setMessage("");
     setInstalling(true);
+    const promptEvent = installEvent;
+    setInstallEvent(null);
     try {
-      await installEvent.prompt();
-      const choice = await installEvent.userChoice;
-      if (choice.outcome === "accepted") setInstalled(true);
-      else setInstallHelp("L’installation n’a pas été confirmée. Vous pourrez réessayer depuis ce bouton.");
+      await promptEvent.prompt();
+      const choice = await promptEvent.userChoice;
+      if (choice.outcome === "accepted") {
+        setInstalled(true);
+        setMessage("SYNORA DIGITAL est en cours d’installation.");
+      } else {
+        setMessage("Installation annulée. Vous pouvez réessayer lorsque le navigateur proposera l’installation.");
+      }
     } catch {
-      setInstallHelp("Le navigateur n’a pas pu ouvrir la fenêtre d’installation. Utilisez son menu pour ajouter SYNORA à l’écran d’accueil.");
+      setMessage("Le navigateur n’a pas pu ouvrir la fenêtre d’installation. Réessayez plus tard.");
     } finally {
-      setInstallEvent(null);
       setInstalling(false);
     }
   }
@@ -76,16 +76,22 @@ export default function PwaManager() {
   return (
     <section className="pwa-install-panel" aria-label="Installer SYNORA DIGITAL">
       <div className="pwa-install-copy">
-        <span className="pwa-install-icon" aria-hidden="true">↥</span>
+        <span className="pwa-install-icon" aria-hidden="true">↓</span>
         <div>
-          <strong>Emportez SYNORA avec vous</strong>
-          <p>Installez l’application sur votre appareil pour y accéder rapidement.</p>
+          <strong>Installer SYNORA DIGITAL</strong>
+          <p>Ajoutez l’application à votre appareil et ouvrez-la depuis votre écran d’accueil.</p>
         </div>
       </div>
-      <button type="button" className="pwa-install-button" onClick={install} disabled={installing}>
-        {installing ? "Ouverture de l’installation…" : "Installer l’application"}
+      <button
+        type="button"
+        className="pwa-install-button"
+        onClick={install}
+        disabled={installing || !checked}
+        aria-label="Lancer l’installation de SYNORA DIGITAL"
+      >
+        {installing ? "Installation en cours…" : "Installer maintenant"}
       </button>
-      {installHelp && <div className="pwa-ios-help" role="status">{installHelp}</div>}
+      {message && <p className="pwa-install-status" role="status">{message}</p>}
     </section>
   );
 }
