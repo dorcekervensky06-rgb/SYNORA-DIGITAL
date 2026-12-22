@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
+import { createClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
 
@@ -24,13 +24,14 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const supabase = createClient(url, anonKey, {
-      auth: { persistSession: false, autoRefreshToken: false }
-    });
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    const isMember = Boolean(user);
 
     if (category === "Œuvres haïtiennes") {
+      const fields = "id,title,author,publication_year,language,source_name,rights_status,rights_note,verification_note,document_type,resource_type" + (isMember ? ",source_url,access_url" : "");
       let query = supabase.from("eritaj_resources")
-        .select("id,title,author,publication_year,language,source_name,source_url,access_url,rights_status,rights_note,verification_note,document_type,resource_type", { count: "exact" })
+        .select(fields, { count: "exact" })
         .eq("is_published", true)
         .eq("resource_type", "oeuvre_haitienne")
         .order("title", { ascending: true })
@@ -48,8 +49,8 @@ export async function GET(request: NextRequest) {
         year: item.publication_year,
         language: item.language,
         source_name: item.source_name,
-        source_url: item.source_url,
-        access_url: ["public_domain_verified", "open_access_licensed", "free_access_authorized"].includes(item.rights_status) ? item.access_url : "",
+        source_url: isMember ? item.source_url : "",
+        access_url: isMember && ["public_domain_verified", "open_access_licensed", "free_access_authorized"].includes(item.rights_status) ? item.access_url : "",
         access_status: item.access_url && ["public_domain_verified", "open_access_licensed", "free_access_authorized"].includes(item.rights_status) ? "page_with_download" : "notice_only",
         rights_note: item.rights_note,
         verification_note: item.verification_note,
@@ -59,8 +60,9 @@ export async function GET(request: NextRequest) {
     }
 
     if (category === "Textes juridiques") {
+      const fields = "id,title,subtitle,issuing_authority,publication_year,language,instrument_type,subject_area,source_name,legal_status,rights_note,verification_note" + (isMember ? ",source_url,access_url" : "");
       let query = supabase.from("eritaj_legal_texts")
-        .select("id,title,subtitle,issuing_authority,publication_year,language,instrument_type,subject_area,source_name,source_url,access_url,legal_status,rights_note,verification_note", { count: "exact" })
+        .select(fields, { count: "exact" })
         .eq("is_published", true)
         .order("title", { ascending: true })
         .limit(60);
@@ -78,8 +80,8 @@ export async function GET(request: NextRequest) {
         year: item.publication_year,
         language: item.language,
         source_name: item.source_name,
-        source_url: item.source_url,
-        access_url: item.legal_status === "à vérifier" ? "" : item.access_url,
+        source_url: isMember && item.legal_status !== "à vérifier" ? item.source_url : "",
+        access_url: isMember && item.legal_status !== "à vérifier" ? item.access_url : "",
         legal_status: item.legal_status,
         rights_note: item.rights_note,
         verification_note: item.verification_note,
@@ -88,8 +90,9 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ category, resources, total: count ?? resources.length });
     }
 
+    const fields = "id,title,author,institution,faculty_department,degree_level,category,publication_year,language,source_name,access_status,rights_note,verification_note" + (isMember ? ",source_url,access_url" : "");
     let query = supabase.from("eritaj_academic_works")
-      .select("id,title,author,institution,faculty_department,degree_level,category,publication_year,language,source_name,source_url,access_url,access_status,rights_note,verification_note", { count: "exact" })
+      .select(fields, { count: "exact" })
       .eq("is_published", true)
       .in("category", academicCategories)
       .order("title", { ascending: true })
@@ -108,7 +111,7 @@ export async function GET(request: NextRequest) {
       year: item.publication_year,
       language: item.language,
       source_name: item.source_name,
-      source_url: item.source_url,
+      source_url: isMember ? item.source_url : "",
       access_url: "",
       access_status: item.access_status === "catalogue_record" ? "catalogue_record" : "notice_only",
       rights_note: item.rights_note,
