@@ -27,7 +27,8 @@ const platformModules = [
   { title: "SYNORA Héritage", description: "Œuvres haïtiennes, travaux scientifiques et textes juridiques.", href: "/eritaj-litere", status: "Accès au module" },
   { title: "SYNORA AI", description: "Assistant intelligent et espace de conversation.", href: "/ai", status: "Accès au module" },
   { title: "SYNORA TCHALA UEH", description: "Archives des anciens examens de l’UEH.", href: "/tchala-ueh", status: "Accès au module" },
-  { title: "SYNORA Baccalauréat", description: "Archives des examens du baccalauréat.", href: "/baccalaureat", status: "Accès au module" }
+  { title: "SYNORA Baccalauréat", description: "Archives des examens du baccalauréat.", href: "/baccalaureat", status: "Accès au module" },
+  { title: "Réseaux sociaux", description: "Modifier les liens Facebook, Instagram, TikTok et LinkedIn affichés au public.", href: "/admin/reseaux-sociaux", status: "Paramètres publics" }
 ];
 
 function Metric({ label, value, detail }: { label: string; value: number; detail: string }) {
