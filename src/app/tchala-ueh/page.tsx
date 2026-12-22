@@ -60,7 +60,7 @@ export default function TchalaUEHPage() {
       try {
         const supabase = createClient();
         const { data, error } = await supabase
-          .from("tchala_ueh_exams")
+          .from("tchala_ueh_public_catalog")
           .select("id,institution_name,institution_code,subject_name,title,exam_years,year_label,source_name,access_url,verification_status,rights_status,tchala_ueh_exam_entities(institution_code,institution_name)")
           .eq("is_published", true)
           .order("institution_name", { ascending: true })
