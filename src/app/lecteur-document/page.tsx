@@ -6,12 +6,15 @@ import { useSearchParams } from "next/navigation";
 
 function documentEmbedUrl(raw: string) {
   const parsed = new URL(raw);
-  if (parsed.protocol !== "https:") throw new Error("URL non sécurisée");
-  if (parsed.hostname === "drive.google.com") {
-    const match = parsed.pathname.match(/\/file\/d\/([^/]+)/);
-    if (match?.[1]) return "https://drive.google.com/file/d/" + match[1] + "/preview";
+  if (!["https:", "http:"].includes(parsed.protocol) || parsed.username || parsed.password) {
+    throw new Error("URL de document invalide.");
   }
-  return parsed.toString();
+  const externalOnly = parsed.protocol === "http:";
+  if (!externalOnly && parsed.hostname === "drive.google.com") {
+    const match = parsed.pathname.match(/\/file\/d\/([^/]+)/);
+    if (match?.[1]) return { url: parsed.toString(), embedUrl: "https://drive.google.com/file/d/" + match[1] + "/preview", externalOnly };
+  }
+  return { url: parsed.toString(), embedUrl: externalOnly ? "" : parsed.toString(), externalOnly };
 }
 
 function DocumentReaderContent() {
@@ -21,8 +24,8 @@ function DocumentReaderContent() {
   const retour = params.get("retour") ?? "/bibliotheque";
   const safeRetour = ["/bibliotheque", "/tchala-ueh", "/baccalaureat", "/eritaj-litere"].includes(retour) ? retour : "/bibliotheque";
   const result = useMemo(() => {
-    try { return { url: documentEmbedUrl(rawUrl), error: "" }; }
-    catch { return { url: "", error: "Le lien de ce document est absent ou invalide." }; }
+    try { return { ...documentEmbedUrl(rawUrl), error: "" }; }
+    catch { return { url: "", embedUrl: "", externalOnly: false, error: "Le lien de ce document est absent ou invalide." }; }
   }, [rawUrl]);
 
   return (
@@ -38,9 +41,13 @@ function DocumentReaderContent() {
           <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginBottom: 14 }}>
             <a className="pwa-install-button" href={result.url} target="_blank" rel="noopener noreferrer">Ouvrir la source dans un nouvel onglet ↗</a>
           </div>
-          <div style={{ width: "100%", height: "min(78vh, 900px)", minHeight: 480, background: "#edf3f8", border: "1px solid #d8e2ea", borderRadius: 12, overflow: "hidden" }}>
-            <iframe title={"Consultation : " + title} src={result.url} style={{ width: "100%", height: "100%", border: 0, background: "#fff" }} allow="autoplay" referrerPolicy="no-referrer" />
-          </div>
+          {result.externalOnly ? (
+            <p style={{ padding: 18, background: "#fff8e8", borderRadius: 10, color: "#72521b" }}>Cette source utilise une adresse HTTP non chiffrée. Pour protéger votre connexion, SYNORA ne l’intègre pas dans le lecteur ; ouvrez-la directement avec le bouton ci-dessus.</p>
+          ) : (
+            <div style={{ width: "100%", height: "min(78vh, 900px)", minHeight: 480, background: "#edf3f8", border: "1px solid #d8e2ea", borderRadius: 12, overflow: "hidden" }}>
+              <iframe title={"Consultation : " + title} src={result.embedUrl} style={{ width: "100%", height: "100%", border: 0, background: "#fff" }} allow="autoplay" referrerPolicy="no-referrer" />
+            </div>
+          )}
           <p style={{ color: "#526b7d", fontSize: 13, lineHeight: 1.6, marginTop: 12 }}>Si la bibliothèque d’origine interdit l’affichage intégré, utilisez « Ouvrir la source dans un nouvel onglet ». Le document reste hébergé par sa source d’origine.</p>
         </>}
       </section>
