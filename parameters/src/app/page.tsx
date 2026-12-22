@@ -1,3 +1,20 @@
-import { redirect } from "next/navigation"; import LoginForm from "./login-form"; import { createSupabaseServerClient } from "@/lib/supabase/server"; import { isAllowedOwner } from "@/lib/admin";
-export const dynamic="force-dynamic";
-export default async function Home({searchParams}:{searchParams:Promise<{error?:string}>}){const params=await searchParams;try{const supabase=await createSupabaseServerClient();const {data:{user}}=await supabase.auth.getUser();if(user&&isAllowedOwner(user.email))redirect("/dashboard");}catch{}return <LoginForm errorCode={params.error}/>;}
+import { redirect } from "next/navigation";
+import LoginForm from "./login-form";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { isAllowedOwner } from "@/lib/admin";
+
+export const dynamic = "force-dynamic";
+
+export default async function Home({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  const params = await searchParams;
+  let email: string | null | undefined;
+  try {
+    const supabase = await createSupabaseServerClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    email = user?.email;
+  } catch {
+    email = null;
+  }
+  if (isAllowedOwner(email)) redirect("/dashboard");
+  return <LoginForm errorCode={params.error} />;
+}

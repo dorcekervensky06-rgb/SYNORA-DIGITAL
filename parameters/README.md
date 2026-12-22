@@ -2,9 +2,12 @@
 
 Cette application est installée dans le dossier parameters/ du dépôt SYNORA-DIGITAL. Elle constitue un site Next.js indépendant et ne modifie pas le code de l’application principale.
 
+Branche GitHub : parameters/standalone-control-center
+
 ## Déploiement Netlify séparé
 
 Créer un nouveau site Netlify relié au dépôt dorcekervensky06-rgb/SYNORA-DIGITAL :
+- Branch : parameters/standalone-control-center
 - Base directory : parameters
 - Build command : npm run build
 - Publish directory : laisser vide (Next.js Runtime gère le déploiement)
