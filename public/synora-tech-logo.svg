@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 200 1024 690" role="img" aria-label="SYNORA Tech : Innover, Apprendre, Bâtir demain">
+  <defs>
+    <linearGradient id="bleu" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#061650"/><stop offset=".5" stop-color="#0b47c4"/><stop offset="1" stop-color="#14a8ff"/></linearGradient>
+    <linearGradient id="nuit" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b2a78"/><stop offset="1" stop-color="#030d38"/></linearGradient>
+    <radialGradient id="ocean" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#2f8cff"/><stop offset="1" stop-color="#041a63"/></radialGradient>
+  </defs>
+  <path d="M325 345C190 385 140 450 195 485C150 440 220 385 325 362Z" fill="url(#bleu)"/>
+  <path d="M660 243C540 215 350 245 338 340C335 430 560 440 565 485C568 505 540 530 500 560C600 530 690 480 672 425C650 355 450 385 448 335C450 285 560 262 660 243Z" fill="url(#bleu)"/>
+  <circle cx="470" cy="382" r="74" fill="url(#ocean)"/>
+  <g fill="#fff"><path d="M413 342L432 322L462 314L488 320L480 333L497 340L485 352L492 362L474 372L470 388L458 382L462 395L476 405L464 404L448 388L434 376L425 358Z"/><path d="M476 404L494 398L512 408L532 415L526 432L513 440L506 452L494 456L490 440L478 424Z"/><path d="M500 312L520 318L514 330L501 325Z"/></g>
+  <path d="M738 328C850 325 885 370 815 420C710 495 440 540 255 510C190 498 165 470 195 448C185 480 250 495 340 495C500 498 700 455 790 405C855 368 835 338 738 328Z" fill="url(#bleu)"/>
+  <g fill="#0a47bd"><rect x="666" y="279" width="39" height="39"/><rect x="708" y="252" width="26" height="26"/><rect x="750" y="233" width="20" height="21"/><rect x="749" y="278" width="23" height="23"/><rect x="789" y="261" width="20" height="19"/><rect x="715" y="306" width="28" height="28"/><rect x="757" y="328" width="20" height="19"/><rect x="709" y="346" width="24" height="24"/><rect x="780" y="299" width="22" height="22" fill="#0a6ae0"/></g>
+  <path d="M232 586L292 527Q430 525 512 582Q595 525 732 527L792 586Q620 558 512 611Q404 558 232 586Z" fill="url(#bleu)"/>
+  <path d="M285 564L312 537Q430 537 512 589Q594 537 712 537L739 564Q610 542 512 596Q414 542 285 564Z" fill="#fff"/>
+  <path d="M320 550L333 539Q438 543 512 589Q586 543 691 539L704 550Q595 540 512 594Q429 540 320 550Z" fill="#149cff"/>
+  <g fill="url(#nuit)" font-family="Montserrat,Arial,sans-serif" font-size="195" font-weight="800"><text x="48" y="738" textLength="452" lengthAdjust="spacingAndGlyphs">SYN</text><text x="662" y="738" textLength="224" lengthAdjust="spacingAndGlyphs">RA</text></g>
+  <circle cx="580" cy="669" r="54" fill="none" stroke="url(#nuit)" stroke-width="36"/><path d="M564 646L608 670L564 694Z" fill="#128cf0"/>
+  <path d="M20 766H110M933 766H1006" stroke="#0a1f66" stroke-width="4"/>
+  <text x="122" y="774" textLength="794" lengthAdjust="spacingAndGlyphs" font-family="Montserrat,Arial,sans-serif" font-size="23" font-weight="600" letter-spacing="4" fill="#0a1f66">INNOVER • APPRENDRE • BÂTIR DEMAIN</text>
+  <path d="M150 848Q512 750 874 848Q512 770 150 848Z" fill="url(#bleu)"/><rect x="307" y="818" width="410" height="45" rx="22.5" fill="url(#nuit)"/>
+  <text x="360" y="849" textLength="304" lengthAdjust="spacing" font-family="Montserrat,Arial,sans-serif" font-size="25" font-weight="600" letter-spacing="7" fill="#fff">SYNORA TECH</text>
+</svg>
