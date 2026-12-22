@@ -60,7 +60,11 @@ export default function BaccalaureatPage() {
           memberLinks = (links ?? []) as unknown as { id: string; access_url: string }[];
         }
         const linkMap = new Map<string, string>(memberLinks.map(item => [item.id, item.access_url] as [string, string]));
-        const publicRows = (publicData ?? []) as unknown as Record<string, any>[];
+        const publicRows = (publicData ?? []) as unknown as {
+          id: string; original_document_id: number; title: string; subject: string | null;
+          exam_year: number; series: string | null; exam_type: string | null;
+          file_format: string | null; verification_status: string;
+        }[];
         const data = publicRows.map(item => ({ ...item, access_url: linkMap.get(item.id) ?? "" }));
 
         setYearOptions([...new Set((data ?? []).map((row) => String(row.exam_year)))].sort((a, b) => Number(b) - Number(a)));
