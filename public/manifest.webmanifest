@@ -9,29 +9,12 @@
   "orientation": "portrait-primary",
   "background_color": "#f2f9ff",
   "theme_color": "#168bd0",
-  "categories": [
-    "education",
-    "books",
-    "productivity"
-  ],
+  "categories": ["education", "books", "productivity"],
   "icons": [
-    {
-      "src": "/synora-app-icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any"
-    },
-    {
-      "src": "/synora-app-icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "maskable"
-    }
+    {"src": "/synora-app-icon.svg", "sizes": "192x192", "type": "image/svg+xml", "purpose": "any"},
+    {"src": "/synora-app-icon.svg", "sizes": "512x512", "type": "image/svg+xml", "purpose": "maskable"}
   ],
   "id": "/",
-  "display_override": [
-    "standalone",
-    "minimal-ui"
-  ],
+  "display_override": ["standalone", "minimal-ui"],
   "prefer_related_applications": false
 }
