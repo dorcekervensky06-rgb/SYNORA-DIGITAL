@@ -6,6 +6,7 @@ import { LibraryLogo } from "@/components/Logos";
 import AuthActions from "@/components/AuthActions";
 import CatalogueStatus from "@/components/CatalogueStatus";
 import { createClient } from "@/lib/supabase/client";
+import { createClient as createSupabaseAnonClient } from "@supabase/supabase-js";
 
 type Resource = {
   id: string;
@@ -37,15 +38,29 @@ export default function BaccalaureatPage() {
     async function loadResources() {
       try {
         const supabase = createClient();
-        const { data, error } = await supabase
+        const { data: { user } } = await supabase.auth.getUser();
+        const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+        const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+        if (!url || !anonKey) throw new Error("Configuration Supabase manquante.");
+        const publicClient = createSupabaseAnonClient(url, anonKey, {
+          auth: { persistSession: false, autoRefreshToken: false }
+        });
+        const { data: publicData, error } = await publicClient
           .from("baccalaureat_public_catalog")
-          .select("original_document_id, title, subject, exam_year, series, exam_type, file_format, access_url, verification_status")
-          .eq("is_published", true)
+          .select("id,original_document_id,title,subject,exam_year,series,exam_type,file_format,verification_status")
           .not("subject", "ilike", "%NS3%")
           .order("exam_year", { ascending: false });
-
         if (error) throw error;
-        if (!active) return;
+        let memberLinks: { id: string; access_url: string }[] = [];
+        if (user) {
+          const { data: links, error: linksError } = await supabase
+            .from("baccalaureat_member_catalog")
+            .select("id,access_url");
+          if (linksError) throw linksError;
+          memberLinks = links ?? [];
+        }
+        const linkMap = new Map(memberLinks.map(item => [item.id, item.access_url]));
+        const data = (publicData ?? []).map(item => ({ ...item, access_url: linkMap.get(item.id) ?? "" }));
 
         setYearOptions([...new Set((data ?? []).map((row) => String(row.exam_year)))].sort((a, b) => Number(b) - Number(a)));
         setResources((data ?? []).map((row) => ({
