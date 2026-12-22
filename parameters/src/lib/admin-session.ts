@@ -11,7 +11,7 @@ export async function createAdminSession(email:string,userId:string){
  (await cookies()).set(NAME,payload+"."+sign(payload,secret),{httpOnly:true,secure:process.env.NODE_ENV==="production",sameSite:"strict",path:"/",maxAge:ttl});
 }
 export async function getAdminSession(){
- const secret=process.env.PARAMETERS_ADMIN_ACCESS_CODE||"";if(secret.length<12)return null;
+ const secret=process.env.PARAMETERS_ADMIN_ACCESS_CODE || process.env.SYNORA_ADMIN_ACCESS_CODE || "";if(secret.length<12)return null;
  const raw=(await cookies()).get(NAME)?.value||"";const [payload,mac]=raw.split(".");if(!payload||!mac)return null;
  const expected=Buffer.from(sign(payload,secret),"hex"),actual=Buffer.from(mac,"hex");if(actual.length!==expected.length||!timingSafeEqual(actual,expected))return null;
  try{const data=JSON.parse(Buffer.from(payload,"base64url").toString()) as {email:string;userId:string;exp:string};
