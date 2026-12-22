@@ -37,7 +37,13 @@ const entities: Entity[] = [
   { name: "FO", code: "FO", subjects: ["Français et connaissances générales", "Culture générale (C.G.)", "Physique et chimie", "Biologie et physiologie"] },
   { name: "FAMP", code: "FAMP", subjects: ["Français", "Physique", "Mathématiques", "Chimie générale et organique", "Biologie animale et végétale"] },
   { name: "FDS", code: "FDS", subjects: ["Mathématiques", "Physique", "Chimie", "Topographie", "Français"] },
-  { name: "ENST", code: "ENST", subjects: ["Connaissances générales", "Espagnol", "Français", "Mathématiques"] }
+  { name: "ENST", code: "ENST", subjects: ["Connaissances générales", "Espagnol", "Français", "Mathématiques"] },
+  { name: "CHCL", code: "CHCL", subjects: ["Biologie", "Chimie", "Français", "Mathématiques", "Physique", "Examens complets"] },
+  { name: "Examens d’État – infirmières", code: "EXAMENSDTATINFIRMIRES", subjects: ["Soins infirmiers"] },
+  { name: "Sciences infirmières", code: "SCIENCESINFIRMIRES", subjects: ["Sciences infirmières"] },
+  { name: "UEH – ressources transversales", code: "UEH", subjects: ["Culture générale", "Histoire", "Géographie", "Français", "Anglais", "Mathématiques"] },
+  { name: "UNDH – FMSS", code: "UNDH-FMSS", subjects: ["Médecine", "Sciences de la santé"] },
+  { name: "Université Quisqueya", code: "UNIQ", subjects: ["Concours", "Culture générale"] }
 ];
 
 export default function TchalaUEHPage() {
@@ -158,7 +164,6 @@ export default function TchalaUEHPage() {
         </div> : <div className="tchala-options">{selectedExams.map((exam) => <article className="tchala-option" key={exam.id}>
           <strong>{exam.title}</strong>
           <span>{exam.year_label || (exam.exam_years?.length ? exam.exam_years.join(", ") : "Année non précisée")} · {exam.source_name}</span>
-          {exam.access_url && exam.rights_status === "open" && <a href={exam.access_url} target="_blank" rel="noopener noreferrer">Ouvrir le fichier source ↗</a>}
           {exam.rights_status === "open" && (exam.access_url || (exam as Exam & { source_url?: string }).source_url) && <Link href={`/lecteur-document?url=${encodeURIComponent(exam.access_url || (exam as Exam & { source_url?: string }).source_url || "")}&title=${encodeURIComponent(exam.title)}&retour=${encodeURIComponent("/tchala-ueh")}`}>Ouvrir dans le lecteur SYNORA →</Link>}
           {exam.rights_status !== "open" && <span className="tchala-rights-note">Fiche publiée · accès au fichier en attente de vérification des droits.</span>}
         </article>)}</div>}
