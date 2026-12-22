@@ -19,7 +19,6 @@ export default function SiteFooter(){
       <div className="synora-footer-brand">
         <Link href="/" className="synora-footer-logo"><LibraryLogo size={42}/><span>SYNORA <b>DIGITAL</b></span></Link>
         <p>Une initiative éducative haïtienne pour apprendre, chercher, comprendre et innover.</p>
-        <div className="synora-footer-social"><a href="https://www.facebook.com/" target="_blank" rel="noreferrer">Facebook</a><a href="https://www.instagram.com/" target="_blank" rel="noreferrer">Instagram</a><a href="https://www.tiktok.com/" target="_blank" rel="noreferrer">TikTok</a><a href="https://www.linkedin.com/" target="_blank" rel="noreferrer">LinkedIn</a></div>
       </div>
       {columns.map(col=><div className="synora-footer-column" key={col.title}><h3>{col.title}</h3>{col.links.map(([href,label])=><Link href={href} key={href}>{label}</Link>)}</div>)}
     </div>
