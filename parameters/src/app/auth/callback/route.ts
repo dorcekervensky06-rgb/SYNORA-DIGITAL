@@ -9,7 +9,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(new URL("/?error=auth_callback", origin));
   }
 
-  let response = NextResponse.redirect(new URL("/dashboard", origin));
+  let response = NextResponse.redirect(new URL("/admin-access", origin));
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
