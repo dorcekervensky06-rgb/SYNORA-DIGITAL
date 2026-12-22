@@ -57,7 +57,7 @@ export default function ActivityTracker() {
       const elapsed = Math.max(0, Math.min(90, Math.floor((now - lastTick) / 1000)));
       lastTick = now;
       if (document.visibilityState === "visible" && elapsed > 0) activeSeconds += elapsed;
-      if (activeSeconds >= 60) {
+      if (activeSeconds >= 30) {
         const seconds = activeSeconds;
         activeSeconds = 0;
         await logEvent("active_time", { duration_seconds: seconds });
