@@ -17,7 +17,7 @@ type EritajResource = {
   source_url: string;
   access_url?: string | null;
   access_status?: string | null;
-  has_pdf_link?: boolean;
+  has_pdf_link?: boolean;\n  has_epub_link?: boolean;\n  document_format?: string | null;
   legal_status?: string | null;
   rights_note?: string | null;
   verification_note?: string | null;
@@ -99,7 +99,7 @@ export default function EritajLiterePage() {
           <div><span className="eyebrow">STRUCTURE DU CATALOGUE</span><h2>Explorer les collections</h2></div>
           <span className="source-pill">3 grandes collections</span>
         </div>
-        <p className="intro">Choisissez une collection pour consulter les ressources publiées depuis les tables SYNORA correspondantes. Les notices non publiées restent protégées.</p>
+        <p className="intro">Choisissez une collection pour consulter les ressources publiées depuis les tables SYNORA correspondantes. Les notices publiées restent consultables, même lorsque le fichier ou les droits sont encore à confirmer.</p>
       </section>
 
       <section className="eritaj-category-grid" aria-label="Catégories SYNORA HÉRITAGE LITTÉRAIRE">
@@ -137,8 +137,8 @@ export default function EritajLiterePage() {
           {!loading && !error && resources.length === 0 && (
             <div className="eritaj-empty">
               <span className="eritaj-empty-icon">◇</span>
-              <h3>Aucune ressource validée et publiée dans cette collection pour le moment.</h3>
-              <p>Les notices déjà préparées restent en Staging. Elles ne seront affichées ici qu’après vérification des sources, des droits et validation de leur publication.</p>
+              <h3>Aucune notice ne correspond à cette recherche.</h3>
+              <p>Essayez un autre titre, auteur ou mot-clé.</p>
             </div>
           )}
           <div className="eritaj-document-grid">
@@ -154,8 +154,8 @@ export default function EritajLiterePage() {
                   <p>{[resource.author, resource.institution, resource.year, resource.language?.toUpperCase()].filter(Boolean).join(" · ")}</p>
                   <small>Source : {resource.source_name}</small>
                   {resource.legal_status && <small>Statut juridique : {resource.legal_status}</small>}
-                  {resource.has_pdf_link && <small>{resource.access_url ? "PDF vérifié et accessible." : "Lien PDF repéré — droits ou autorisation à vérifier ; fichier non accessible pour le moment."}</small>}
-                  {resource.rights_note && <small>{resource.rights_note}</small>}
+                  {resource.has_pdf_link && <small>{resource.access_url ? "PDF vérifié et autorisé." : "PDF repéré — source à confirmer ; fichier non accessible pour le moment."}</small>}\n                  {resource.has_epub_link && <small>Format EPUB repéré — source et droits à confirmer ; fichier non accessible pour le moment.</small>}\n                  {!resource.has_pdf_link && !resource.has_epub_link && <small>Source à confirmer — notice bibliographique publiée ; fichier non vérifié ou non disponible.</small> }
+                  {resource.document_format && <small>Format détecté : {resource.document_format}</small>}\n                  {resource.rights_note && <small>{resource.rights_note}</small>}
                   {target && (resource.access_url
                     ? <Link href={`/lecteur-document?url=${encodeURIComponent(target)}&title=${encodeURIComponent(resource.title)}&retour=${encodeURIComponent("/eritaj-litere")}`}>{action}</Link>
                     : <a href={target} target="_blank" rel="noopener noreferrer">{action}</a>)}
