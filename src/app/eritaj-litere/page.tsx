@@ -17,7 +17,9 @@ type EritajResource = {
   source_url: string;
   access_url?: string | null;
   access_status?: string | null;
-  has_pdf_link?: boolean;\n  has_epub_link?: boolean;\n  document_format?: string | null;
+  has_pdf_link?: boolean;
+  has_epub_link?: boolean;
+  document_format?: string | null;
   legal_status?: string | null;
   rights_note?: string | null;
   verification_note?: string | null;
@@ -154,8 +156,11 @@ export default function EritajLiterePage() {
                   <p>{[resource.author, resource.institution, resource.year, resource.language?.toUpperCase()].filter(Boolean).join(" · ")}</p>
                   <small>Source : {resource.source_name}</small>
                   {resource.legal_status && <small>Statut juridique : {resource.legal_status}</small>}
-                  {resource.has_pdf_link && <small>{resource.access_url ? "PDF vérifié et autorisé." : "PDF repéré — source à confirmer ; fichier non accessible pour le moment."}</small>}\n                  {resource.has_epub_link && <small>Format EPUB repéré — source et droits à confirmer ; fichier non accessible pour le moment.</small>}\n                  {!resource.has_pdf_link && !resource.has_epub_link && <small>Source à confirmer — notice bibliographique publiée ; fichier non vérifié ou non disponible.</small> }
-                  {resource.document_format && <small>Format détecté : {resource.document_format}</small>}\n                  {resource.rights_note && <small>{resource.rights_note}</small>}
+                  {resource.has_pdf_link && <small>{resource.access_url ? "PDF vérifié et autorisé." : "PDF repéré — source à confirmer ; fichier non accessible pour le moment."}</small>}
+                  {resource.has_epub_link && <small>Format EPUB repéré — source et droits à confirmer ; fichier non accessible pour le moment.</small>}
+                  {!resource.has_pdf_link && !resource.has_epub_link && <small>Source à confirmer — notice bibliographique publiée ; fichier non vérifié ou non disponible.</small> }
+                  {resource.document_format && <small>Format détecté : {resource.document_format}</small>}
+                  {resource.rights_note && <small>{resource.rights_note}</small>}
                   {target && (resource.access_url
                     ? <Link href={`/lecteur-document?url=${encodeURIComponent(target)}&title=${encodeURIComponent(resource.title)}&retour=${encodeURIComponent("/eritaj-litere")}`}>{action}</Link>
                     : <a href={target} target="_blank" rel="noopener noreferrer">{action}</a>)}
