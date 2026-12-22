@@ -6,6 +6,7 @@ import { LibraryLogo } from "@/components/Logos";
 import AuthActions from "@/components/AuthActions";
 import CatalogueStatus from "@/components/CatalogueStatus";
 import { createClient } from "@/lib/supabase/client";
+import { createClient as createSupabaseAnonClient } from "@supabase/supabase-js";
 
 type Resource = {
   id: string;
@@ -37,15 +38,34 @@ export default function BaccalaureatPage() {
     async function loadResources() {
       try {
         const supabase = createClient();
-        const { data, error } = await supabase
-          .from("baccalaureat_exams")
-          .select("original_document_id, title, subject, exam_year, series, exam_type, file_format, access_url, verification_status")
-          .eq("is_published", true)
+        const { data: { user } } = await supabase.auth.getUser();
+        const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+        const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+        if (!url || !anonKey) throw new Error("Configuration Supabase manquante.");
+        const publicClient = createSupabaseAnonClient(url, anonKey, {
+          auth: { persistSession: false, autoRefreshToken: false }
+        });
+        const { data: publicData, error } = await publicClient
+          .from("baccalaureat_public_catalog")
+          .select("id,original_document_id,title,subject,exam_year,series,exam_type,file_format,verification_status")
           .not("subject", "ilike", "%NS3%")
           .order("exam_year", { ascending: false });
-
         if (error) throw error;
-        if (!active) return;
+        let memberLinks: { id: string; access_url: string }[] = [];
+        if (user) {
+          const { data: links, error: linksError } = await supabase
+            .from("baccalaureat_member_catalog")
+            .select("id,access_url");
+          if (linksError) throw linksError;
+          memberLinks = (links ?? []) as unknown as { id: string; access_url: string }[];
+        }
+        const linkMap = new Map<string, string>(memberLinks.map(item => [item.id, item.access_url] as [string, string]));
+        const publicRows = (publicData ?? []) as unknown as {
+          id: string; original_document_id: number; title: string; subject: string | null;
+          exam_year: number; series: string | null; exam_type: string | null;
+          file_format: string | null; verification_status: string;
+        }[];
+        const data = publicRows.map(item => ({ ...item, access_url: linkMap.get(item.id) ?? "" }));
 
         setYearOptions([...new Set((data ?? []).map((row) => String(row.exam_year)))].sort((a, b) => Number(b) - Number(a)));
         setResources((data ?? []).map((row) => ({
@@ -56,7 +76,7 @@ export default function BaccalaureatPage() {
           title: row.title,
           subject: row.subject,
           format: row.file_format,
-          url: row.access_url,
+          url: row.access_url || "",
           verification: row.verification_status,
         })));
         setLoadError("");
@@ -157,7 +177,7 @@ export default function BaccalaureatPage() {
         <div className="bac-results-heading"><div><p className="eyebrow">BIBLIOTHÈQUE D’EXAMENS</p><h2>Documents disponibles</h2></div><span>{loading ? "…" : filtered.length} document(s)</span></div>
         {loading ? <div className="bac-empty"><h3>Chargement des documents…</h3></div> :
           loadError ? <div className="bac-empty"><h3>Catalogue momentanément indisponible</h3><p>{loadError}</p></div> :
-          filtered.length ? <div className="bac-document-grid">{filtered.map(resource => <article className="bac-document" key={resource.id}><span className="bac-doc-type">{resource.type}</span><h3>{resource.title}</h3><p>{resource.subject ? resource.subject + " · " : ""}{resource.series.length ? resource.series.join(" · ") : "Série non précisée"}</p><small>{resource.year}{resource.format ? " · " + resource.format : ""}</small><a href={resource.url} target="_blank" rel="noreferrer">Consulter le document ↗</a></article>)}</div> :
+          filtered.length ? <div className="bac-document-grid">{filtered.map(resource => <article className="bac-document" key={resource.id}><span className="bac-doc-type">{resource.type}</span><h3>{resource.title}</h3><p>{resource.subject ? resource.subject + " · " : ""}{resource.series.length ? resource.series.join(" · ") : "Série non précisée"}</p><small>{resource.year}{resource.format ? " · " + resource.format : ""}</small>{resource.url ? <Link className="pwa-install-button" href={`/lecteur-document?url=${encodeURIComponent(resource.url)}&title=${encodeURIComponent(resource.title)}&retour=${encodeURIComponent("/baccalaureat")}`}>Ouvrir sur SYNORA ↗</Link> : <button type="button" disabled aria-disabled="true" title="Connectez-vous pour accéder au document." style={{ opacity: 0.58, cursor: "not-allowed" }}>Connexion requise pour ouvrir</button>}</article>)}</div> :
           <div className="bac-empty"><span className="bac-empty-icon">▤</span><h3>Aucun document publié pour le moment</h3><p>Aucun examen n’est actuellement publié. Les documents validés apparaîtront ici dès leur publication dans le catalogue.</p></div>}
       </section>
       <footer>© {new Date().getFullYear()} SYNORA DIGITAL · Haïti <span>Apprendre • Chercher • Comprendre • Innover</span></footer>

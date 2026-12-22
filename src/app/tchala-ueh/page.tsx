@@ -6,6 +6,7 @@ import { LibraryLogo } from "@/components/Logos";
 import AuthActions from "@/components/AuthActions";
 import CatalogueStatus from "@/components/CatalogueStatus";
 import { createClient } from "@/lib/supabase/client";
+import { createClient as createSupabaseAnonClient } from "@supabase/supabase-js";
 
 type Exam = {
   id: string; institution_name: string; institution_code: string | null;
@@ -37,7 +38,13 @@ const entities: Entity[] = [
   { name: "FO", code: "FO", subjects: ["Français et connaissances générales", "Culture générale (C.G.)", "Physique et chimie", "Biologie et physiologie"] },
   { name: "FAMP", code: "FAMP", subjects: ["Français", "Physique", "Mathématiques", "Chimie générale et organique", "Biologie animale et végétale"] },
   { name: "FDS", code: "FDS", subjects: ["Mathématiques", "Physique", "Chimie", "Topographie", "Français"] },
-  { name: "ENST", code: "ENST", subjects: ["Connaissances générales", "Espagnol", "Français", "Mathématiques"] }
+  { name: "ENST", code: "ENST", subjects: ["Connaissances générales", "Espagnol", "Français", "Mathématiques"] },
+  { name: "CHCL", code: "CHCL", subjects: ["Biologie", "Chimie", "Français", "Mathématiques", "Physique", "Examens complets"] },
+  { name: "Examens d’État – infirmières", code: "EXAMENSDTATINFIRMIRES", subjects: ["Soins infirmiers"] },
+  { name: "Sciences infirmières", code: "SCIENCESINFIRMIRES", subjects: ["Sciences infirmières"] },
+  { name: "UEH – ressources transversales", code: "UEH", subjects: ["Culture générale", "Histoire", "Géographie", "Français", "Anglais", "Mathématiques"] },
+  { name: "UNDH – FMSS", code: "UNDH-FMSS", subjects: ["Médecine", "Sciences de la santé"] },
+  { name: "Université Quisqueya", code: "UNIQ", subjects: ["Concours", "Culture générale"] }
 ];
 
 export default function TchalaUEHPage() {
@@ -53,16 +60,34 @@ export default function TchalaUEHPage() {
     async function loadExams() {
       try {
         const supabase = createClient();
-        const { data, error } = await supabase
-          .from("tchala_ueh_exams")
-          .select("id,institution_name,institution_code,subject_name,title,exam_years,year_label,source_name,access_url,verification_status,rights_status,tchala_ueh_exam_entities(institution_code,institution_name)")
-          .eq("is_published", true)
-          .eq("verification_status", "verified")
+        const { data: { user } } = await supabase.auth.getUser();
+        const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+        const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+        if (!url || !anonKey) throw new Error("Configuration Supabase manquante.");
+        const publicClient = createSupabaseAnonClient(url, anonKey, {
+          auth: { persistSession: false, autoRefreshToken: false }
+        });
+        const { data, error } = await publicClient
+          .from("tchala_ueh_public_catalog")
+          .select("id,institution_name,institution_code,subject_name,title,exam_years,year_label,source_name,verification_status,rights_status,tchala_ueh_exam_entities")
           .order("institution_name", { ascending: true })
           .order("subject_name", { ascending: true })
           .order("title", { ascending: true });
         if (error) throw error;
-        if (active) setExams((data ?? []) as Exam[]);
+        let memberLinks: { id: string; access_url: string }[] = [];
+        if (user) {
+          const { data: links, error: linksError } = await supabase
+            .from("tchala_ueh_member_catalog")
+            .select("id,access_url");
+          if (linksError) throw linksError;
+          memberLinks = (links ?? []) as unknown as { id: string; access_url: string }[];
+        }
+        const linkMap = new Map<string, string>(memberLinks.map(item => [item.id, item.access_url] as [string, string]));
+        const publicRows = (data ?? []) as unknown as Record<string, any>[];
+        if (active) setExams(publicRows.map(item => ({
+          ...item,
+          access_url: linkMap.get(item.id) ?? ""
+        })) as Exam[]);
       } catch {
         if (active) setLoadError("Impossible de charger les anciens examens. Vérifiez la connexion à la base de données.");
       } finally {
@@ -75,14 +100,24 @@ export default function TchalaUEHPage() {
 
   const entity = entities.find((item) => item.name === entityName);
   const section = entity?.sections?.find((item) => item.name === sectionName);
-  const subjects = section?.subjects ?? entity?.subjects ?? [];
+  const entityCodes = entity ? [entity.code, ...(entity.codes ?? [])] : [];
+  const databaseSubjects = entity ? exams
+    .filter((exam) => {
+      const linked = exam.tchala_ueh_exam_entities?.map((item) => item.institution_code) ?? [];
+      return entityCodes.some((code) => code === exam.institution_code || linked.includes(code)) || linked.includes(entity.code);
+    })
+    .map((exam) => exam.subject_name)
+    .filter((subject): subject is string => Boolean(subject)) : [];
+  const subjects = entity?.code === "FDSE"
+    ? (entity.subjects ?? [])
+    : [...new Set([...(section?.subjects ?? entity?.subjects ?? []), ...databaseSubjects])];
   const selectedExams = useMemo(() => {
     if (!entity || !subjectName) return [];
     const codes = [entity.code, ...(entity.codes ?? [])];
     return exams.filter((exam) => {
       const linked = exam.tchala_ueh_exam_entities?.map((item) => item.institution_code) ?? [];
       const belongs = codes.some((code) => code === exam.institution_code || linked.includes(code)) || linked.includes(entity.code);
-      return belongs && exam.subject_name === subjectName;
+      return belongs && (exam.subject_name === subjectName || (entity.code === "FDSE" && exam.subject_name === "Examens complets"));
     });
   }, [entity, subjectName, exams]);
 
@@ -135,7 +170,7 @@ export default function TchalaUEHPage() {
             const count = exams.filter((exam) => {
               const linked = exam.tchala_ueh_exam_entities?.map((row) => row.institution_code) ?? [];
               const belongs = codes.some((code) => code === exam.institution_code || linked.includes(code)) || linked.includes(entity.code);
-              return belongs && exam.subject_name === subject;
+              return belongs && (exam.subject_name === subject || (entity.code === "FDSE" && exam.subject_name === "Examens complets"));
             }).length;
             return <button key={subject} type="button" className={subjectName === subject ? "tchala-subject selected" : "tchala-subject"} onClick={() => setSubjectName(subject)}>
               <span>{subject}</span><b>{count} examen{count > 1 ? "s" : ""} · Voir →</b>
@@ -147,15 +182,15 @@ export default function TchalaUEHPage() {
         <span className="eyebrow">ANCIENS EXAMENS · BASE SYNORA</span><h2>{subjectName}</h2>
         {loading ? <p>Chargement des examens…</p> : loadError ? <p role="alert">{loadError}</p> : selectedExams.length === 0 ? <div className="tchala-empty">
           <span aria-hidden="true">▤</span><strong>Aucun examen vérifié et publié dans cette rubrique pour le moment.</strong>
-          <p>Les sujets apparaîtront ici après vérification et publication dans le catalogue SYNORA.</p>
+          <p>Les sujets apparaîtront ici dès leur publication dans le catalogue SYNORA.</p>
         </div> : <div className="tchala-options">{selectedExams.map((exam) => <article className="tchala-option" key={exam.id}>
           <strong>{exam.title}</strong>
           <span>{exam.year_label || (exam.exam_years?.length ? exam.exam_years.join(", ") : "Année non précisée")} · {exam.source_name}</span>
-          {exam.access_url && exam.rights_status === "open" && <a href={exam.access_url} target="_blank" rel="noreferrer">Consulter le PDF →</a>}
+          {exam.access_url ? <Link href={`/lecteur-document?url=${encodeURIComponent(exam.access_url)}&title=${encodeURIComponent(exam.title)}&retour=${encodeURIComponent("/tchala-ueh")}`}>Ouvrir sur SYNORA ↗</Link> : <span>Connectez-vous pour ouvrir ce document.</span>}
         </article>)}</div>}
       </section>}
       {loadError && <p className="tchala-footnote" role="alert">{loadError}</p>}
-      <p className="tchala-footnote">SYNORA TCHALA est un catalogue d’anciens examens uniquement. Aucun cours ni leçon n’est proposé. Les examens affichés proviennent de la base SYNORA et sont limités aux documents vérifiés et publiés.</p>
+      <p className="tchala-footnote">SYNORA TCHALA est un catalogue d’anciens examens uniquement. Aucun cours ni leçon n’est proposé. Les fiches publiées proviennent de la base SYNORA. L’accès aux fichiers est réservé aux utilisateurs connectés.</p>
     </main>
   );
 }
