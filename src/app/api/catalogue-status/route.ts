@@ -18,7 +18,7 @@ export async function GET() {
     };
 
     const [
-      tchalaTotal, tchalaVerified, tchalaPublished,
+      tchalaTotal, tchalaVerified, tchalaRightsPending, tchalaPublished,
       bacTotal, bacFileVerified, bacCatalogueVerified, bacPublished,
       heritageWorksTotal, heritageWorksPublished,
       heritageLegalTotal, heritageLegalPublished,
@@ -26,6 +26,7 @@ export async function GET() {
     ] = await Promise.all([
       count("tchala_ueh_exams"),
       count("tchala_ueh_exams", [["verification_status", "eq", "verified"]]),
+      count("tchala_ueh_exams", [["rights_status", "eq", "pending_review"]]),
       count("tchala_ueh_exams", [["is_published", "eq", true]]),
       count("baccalaureat_exams"),
       count("baccalaureat_exams", [["verification_status", "eq", "file_verified"]]),
@@ -40,7 +41,7 @@ export async function GET() {
     ]);
 
     return NextResponse.json({
-      tchala: { total: tchalaTotal, verified: tchalaVerified, published: tchalaPublished },
+      tchala: { total: tchalaTotal, verified: tchalaVerified, rightsPending: tchalaRightsPending, published: tchalaPublished },
       baccalaureat: { total: bacTotal, fileVerified: bacFileVerified, catalogueVerified: bacCatalogueVerified, published: bacPublished },
       heritage: {
         academicTotal: heritageWorksTotal,
