@@ -160,10 +160,11 @@ export default function TchalaUEHPage() {
           <span>{exam.year_label || (exam.exam_years?.length ? exam.exam_years.join(", ") : "Année non précisée")} · {exam.source_name}</span>
           {exam.access_url && exam.rights_status === "open" && <a href={exam.access_url} target="_blank" rel="noopener noreferrer">Ouvrir le fichier source ↗</a>}
           {exam.rights_status === "open" && (exam.access_url || (exam as Exam & { source_url?: string }).source_url) && <Link href={`/lecteur-document?url=${encodeURIComponent(exam.access_url || (exam as Exam & { source_url?: string }).source_url || "")}&title=${encodeURIComponent(exam.title)}&retour=${encodeURIComponent("/tchala-ueh")}`}>Ouvrir dans le lecteur SYNORA →</Link>}
+          {exam.rights_status !== "open" && <span className="tchala-rights-note">Fiche publiée · accès au fichier en attente de vérification des droits.</span>}
         </article>)}</div>}
       </section>}
       {loadError && <p className="tchala-footnote" role="alert">{loadError}</p>}
-      <p className="tchala-footnote">SYNORA TCHALA est un catalogue d’anciens examens uniquement. Aucun cours ni leçon n’est proposé. Les examens affichés proviennent de la base SYNORA et sont limités aux documents vérifiés et publiés.</p>
+      <p className="tchala-footnote">SYNORA TCHALA est un catalogue d’anciens examens uniquement. Aucun cours ni leçon n’est proposé. Les fiches publiées proviennent de la base SYNORA. L’accès aux fichiers est activé après vérification des droits.</p>
     </main>
   );
 }
