@@ -72,7 +72,7 @@ export async function GET(request: NextRequest) {
       }
       const { data, error, count } = await query;
       if (error) throw error;
-      const resources = (data ?? []).map((item) => ({
+      const resources = ((data ?? []) as unknown as Record<string, any>[]).map((item) => ({
         id: item.id,
         title: item.title,
         author: item.issuing_authority,
