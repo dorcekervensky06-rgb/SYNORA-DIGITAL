@@ -1,35 +1,39 @@
 import { NextResponse } from "next/server";
-import { hasAdminGateAccess } from "@/lib/admin-gate";
+import { getAdminIdentity } from "@/lib/supabase/admin-auth";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  if (!(await hasAdminGateAccess())) {
-    return NextResponse.json({ error: "Session administrateur expirée." }, { status: 401 });
+  const identity = await getAdminIdentity();
+  if (!identity) {
+    return NextResponse.json({ error: "Connectez-vous avec un compte administrateur autorisé." }, { status: 401 });
   }
 
   try {
     const supabase = createAdminSupabaseClient();
-    const [overviewResult, usersResult] = await Promise.all([
+    const [overviewResult, usersResult, auditResult] = await Promise.all([
       supabase.rpc("admin_dashboard_overview"),
-      supabase.rpc("admin_user_directory")
+      supabase.rpc("admin_user_directory"),
+      supabase.from("admin_audit_logs")
+        .select("id, actor_user_id, target_user_id, action, previous_role, new_role, created_at")
+        .order("created_at", { ascending: false })
+        .limit(100)
     ]);
 
-    if (overviewResult.error || usersResult.error) {
-      console.error("Admin dashboard query failed", overviewResult.error?.message, usersResult.error?.message);
-      return NextResponse.json({
-        error: "Impossible de charger les données. Vérifiez que la migration d’administration est appliquée."
-      }, { status: 503 });
+    if (overviewResult.error || usersResult.error || auditResult.error) {
+      console.error("Admin dashboard query failed",
+        overviewResult.error?.message, usersResult.error?.message, auditResult.error?.message);
+      return NextResponse.json({ error: "Impossible de charger les données administratives." }, { status: 503 });
     }
 
     return NextResponse.json({
+      currentUser: { email: identity.user.email, displayName: identity.displayName, role: identity.role },
       overview: overviewResult.data?.[0] ?? null,
-      users: usersResult.data ?? []
-    }, {
-      headers: { "Cache-Control": "no-store, max-age=0" }
-    });
+      users: usersResult.data ?? [],
+      auditLogs: auditResult.data ?? []
+    }, { headers: { "Cache-Control": "no-store, max-age=0" } });
   } catch (error) {
     console.error("Admin dashboard unavailable", error);
     return NextResponse.json({ error: "Service d’administration indisponible." }, { status: 503 });

@@ -6,7 +6,7 @@ type AdminUser = {
   user_id: string;
   display_name: string;
   email: string | null;
-  role: "user" | "admin";
+  role: "user" | "admin" | "owner";
   joined_at: string;
   last_seen_at: string | null;
 };
@@ -16,8 +16,9 @@ function formatDate(value: string | null) {
   return new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
 }
 
-export default function AdminUsersTable({ users, onChanged }: {
+export default function AdminUsersTable({ users, canManageRoles, onChanged }: {
   users: AdminUser[];
+  canManageRoles: boolean;
   onChanged: () => Promise<void>;
 }) {
   const [busyId, setBusyId] = useState("");
@@ -52,25 +53,28 @@ export default function AdminUsersTable({ users, onChanged }: {
       {users.length === 0 ? <p className="admin-muted">Aucun compte enregistré pour le moment.</p> : (
         <div className="admin-table-wrap">
           <table className="admin-table">
-            <thead><tr><th>Utilisateur</th><th>Inscription</th><th>Dernière activité</th><th>Rôle</th><th>Gestion</th></tr></thead>
+            <thead><tr><th>Utilisateur</th><th>Inscription</th><th>Dernière activité</th><th>Rôle</th>{canManageRoles && <th>Gestion</th>}</tr></thead>
             <tbody>
               {users.map(user => (
                 <tr key={user.user_id}>
                   <td><strong>{user.display_name || "Nom non renseigné"}</strong><small>{user.email || "E-mail indisponible"}</small></td>
                   <td>{formatDate(user.joined_at)}</td>
                   <td>{formatDate(user.last_seen_at)}</td>
-                  <td><span className={user.role === "admin" ? "admin-role admin-role-on" : "admin-role"}>{user.role === "admin" ? "Administrateur" : "Utilisateur"}</span></td>
-                  <td>
-                    <button className="admin-action" disabled={busyId === user.user_id} onClick={() => void changeRole(user.user_id, user.role === "admin" ? "user" : "admin")}>
-                      {busyId === user.user_id ? "…" : user.role === "admin" ? "Retirer admin" : "Nommer admin"}
-                    </button>
-                  </td>
+                  <td><span className={user.role === "owner" ? "admin-role admin-role-on" : "admin-role"}>{user.role === "owner" ? "Propriétaire" : user.role === "admin" ? "Administrateur" : "Utilisateur"}</span></td>
+                  {canManageRoles && <td>
+                    {user.role === "owner" ? <span className="admin-muted">Protégé</span> : (
+                      <button className="admin-action" disabled={busyId === user.user_id} onClick={() => void changeRole(user.user_id, user.role === "admin" ? "user" : "admin")}>
+                        {busyId === user.user_id ? "…" : user.role === "admin" ? "Révoquer admin" : "Nommer admin"}
+                      </button>
+                    )}
+                  </td>}
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       )}
+      {!canManageRoles && <p className="admin-muted">Les nominations et révocations sont réservées au propriétaire.</p>}
     </section>
   );
 }

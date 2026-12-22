@@ -37,6 +37,22 @@ const rightsLabels: Record<string, string> = {
   permission_required: "Autorisation nécessaire"
 };
 
+function documentTypeLabel(value?: string | null) {
+  const type = (value ?? "").trim().toLowerCase().replace(/[ -]+/g, "_");
+  const labels: Record<string, string> = {
+    book: "LIVRE", livre: "LIVRE", ebook: "LIVRE NUMÉRIQUE", roman: "ROMAN",
+    article: "ARTICLE SCIENTIFIQUE", chapter: "CHAPITRE D’OUVRAGE",
+    report: "RAPPORT", rapport: "RAPPORT", research_report: "RAPPORT DE RECHERCHE",
+    memoir: "MÉMOIRE", memoire: "MÉMOIRE", "mémoire_de_master": "MÉMOIRE DE MASTER",
+    "mémoire_de_licence": "MÉMOIRE DE LICENCE", "thèse_de_doctorat": "THÈSE DE DOCTORAT",
+    legal_document: "DOCUMENT JURIDIQUE", archival_document: "DOCUMENT D’ARCHIVES",
+    institutional_document: "DOCUMENT INSTITUTIONNEL", anthology: "ANTHOLOGIE",
+    excerpt: "EXTRAIT", extrait: "EXTRAIT", technical_standard: "NORME TECHNIQUE",
+    "travail_dirigé_de_master": "TRAVAIL DIRIGÉ DE MASTER"
+  };
+  return labels[type] ?? (value ? value.replace(/[_-]+/g, " ").toLocaleUpperCase("fr") : "DOCUMENT");
+}
+
 function BookCover({ book }: { book: Book }) {
   if (book.cover_url) {
     return <div className="book-cover"><img src={book.cover_url} alt={`Couverture de ${book.title}`} loading="lazy" /></div>;
@@ -61,6 +77,8 @@ export default function LibraryPage() {
   const searchSequence = useRef(0);
   const [searched, setSearched] = useState(false);
   const [total, setTotal] = useState(0);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
   const [categories, setCategories] = useState<LibraryCategory[]>([]);
   const [disciplines, setDisciplines] = useState<LibraryDiscipline[]>([]);
   const [categoryId, setCategoryId] = useState("");
@@ -70,17 +88,21 @@ export default function LibraryPage() {
   async function search(
     event?: React.FormEvent,
     term = query,
-    filters: { categoryId: string; disciplineId: string; language: string } = { categoryId, disciplineId, language }
+    filters: { categoryId: string; disciplineId: string; language: string } = { categoryId, disciplineId, language },
+    pageNumber = 1
   ) {
     event?.preventDefault();
     const requestId = ++searchSequence.current;
     setQuery(term);
+    setCurrentPage(pageNumber);
     setLoading(true);
     setError("");
     setSearched(true);
     try {
       const params = new URLSearchParams();
       params.set("q", term.trim());
+      params.set("page", String(pageNumber));
+      params.set("page_size", "24");
       if (filters.categoryId) params.set("category_id", filters.categoryId);
       if (filters.disciplineId) params.set("discipline_id", filters.disciplineId);
       if (filters.language) params.set("language", filters.language);
@@ -90,10 +112,13 @@ export default function LibraryPage() {
       if (requestId !== searchSequence.current) return;
       setBooks(data.books ?? []);
       setTotal(data.total ?? 0);
+      setTotalPages(Math.max(1, data.total_pages ?? 1));
     } catch (err) {
       if (requestId !== searchSequence.current) return;
       setBooks([]);
       setTotal(0);
+      setTotalPages(1);
+      setCurrentPage(1);
       setError(err instanceof Error ? err.message : "Erreur de recherche.");
     } finally {
       if (requestId === searchSequence.current) setLoading(false);
@@ -254,7 +279,7 @@ export default function LibraryPage() {
             <article className="book" key={book.id}>
               <BookCover book={book} />
               <div className="book-info">
-                <span className="resource-type">{book.document_type === "article" ? "ARTICLE SCIENTIFIQUE" : "LIVRE / OUVRAGE"}</span>
+                <span className="resource-type">{documentTypeLabel(book.document_type)}</span>
                 <h3>{book.access_url ? <a href={book.access_url} target="_blank" rel="noopener noreferrer" aria-label={`Ouvrir le PDF de ${book.title}`}>{book.title}</a> : book.title}</h3>
                 {book.subtitle && <p>{book.subtitle}</p>}
                 <p className="book-authors">{book.authors?.join(", ") || "Auteur non renseigné"}</p>
@@ -264,7 +289,7 @@ export default function LibraryPage() {
                 <small>{rightsLabels[book.rights_status] ?? "Statut des droits à vérifier"}</small>
                 {book.access_url ? (
                   <a className="arrow book-consult" href={book.access_url} target="_blank" rel="noopener noreferrer">
-                    {book.document_type === "article" ? "Ouvrir le PDF de l’article ↗" : "Ouvrir le PDF du livre ↗"}
+                    Ouvrir le document ↗
                   </a>
                 ) : (
                   <span className="book-no-link">
@@ -276,6 +301,13 @@ export default function LibraryPage() {
             </article>
           ))}
         </div>
+        {searched && !loading && books.length > 0 && (
+          <nav className="library-pagination" aria-label="Pagination des résultats">
+            <button type="button" className="filter-reset" disabled={currentPage <= 1 || loading} onClick={() => void search(undefined, query, { categoryId, disciplineId, language }, currentPage - 1)}>← Précédent</button>
+            <span aria-live="polite">Page {currentPage} sur {totalPages}</span>
+            <button type="button" className="filter-reset" disabled={currentPage >= totalPages || loading} onClick={() => void search(undefined, query, { categoryId, disciplineId, language }, currentPage + 1)}>Suivant →</button>
+          </nav>
+        )}
         {searched && !loading && books.length > 0 && (
           <p className="catalog-return-hint">Le document s’ouvre dans un nouvel onglet. SYNORA reste ouvert dans cet onglet : revenez ici pour poursuivre votre recherche.</p>
         )}

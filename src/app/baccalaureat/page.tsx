@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { LibraryLogo } from "@/components/Logos";
 import AuthActions from "@/components/AuthActions";
+import CatalogueStatus from "@/components/CatalogueStatus";
 import { createClient } from "@/lib/supabase/client";
 
 type Resource = {
@@ -24,6 +25,7 @@ export default function BaccalaureatPage() {
   const [resources, setResources] = useState<Resource[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
+  const [yearOptions, setYearOptions] = useState<string[]>([]);
   const [year, setYear] = useState("");
   const [seriesValue, setSeriesValue] = useState("");
   const [subject, setSubject] = useState("");
@@ -39,13 +41,13 @@ export default function BaccalaureatPage() {
           .from("baccalaureat_exams")
           .select("original_document_id, title, subject, exam_year, series, exam_type, file_format, access_url, verification_status")
           .eq("is_published", true)
-          .gte("exam_year", 2020)
-          .lte("exam_year", 2026)
+          .not("subject", "ilike", "%NS3%")
           .order("exam_year", { ascending: false });
 
         if (error) throw error;
         if (!active) return;
 
+        setYearOptions([...new Set((data ?? []).map((row) => String(row.exam_year)))].sort((a, b) => Number(b) - Number(a)));
         setResources((data ?? []).map((row) => ({
           id: `${row.original_document_id}-${row.series}`,
           year: String(row.exam_year),
@@ -68,8 +70,6 @@ export default function BaccalaureatPage() {
     loadResources();
     return () => { active = false; };
   }, []);
-
-  const years = ["2026", "2025", "2024", "2023", "2022", "2021", "2020"];
 
   const subjects = useMemo(() => {
     const available = resources.filter((resource) =>
@@ -131,6 +131,7 @@ export default function BaccalaureatPage() {
         <div className="bac-hero-tags"><span>Archives NS4</span><span>Examens passés</span><span>Accès aux sources</span></div>
       </section>
 
+      <CatalogueStatus module="baccalaureat" />
       <section className="bac-results" aria-label="Statistiques du catalogue">
         <div className="bac-results-heading"><div><p className="eyebrow">APERÇU DU CATALOGUE</p><h2>Statistiques des documents publiés</h2></div></div>
         <div className="bac-document-grid">
@@ -144,11 +145,12 @@ export default function BaccalaureatPage() {
       <section className="bac-search-panel">
         <div className="bac-panel-heading"><div><p className="eyebrow">RECHERCHE DOCUMENTAIRE</p><h2>Filtrer les documents</h2></div><button type="button" className="bac-reset" onClick={reset}>Réinitialiser</button></div>
         <div className="bac-filters">
-          <label>Série<select value={seriesValue} onChange={e => { setSeriesValue(e.target.value); setSubject(""); }}><option value="">Choisir une série</option>{seriesOptions.map(v => <option key={v}>{v}</option>)}</select></label>
-          <label>Année<select value={year} onChange={e => { setYear(e.target.value); setSubject(""); }}><option value="">Choisir une année</option>{years.map(v => <option key={v} value={v}>{v}</option>)}</select></label>
-          <label>Matière<select value={subject} onChange={e => setSubject(e.target.value)}><option value="">Choisir une matière</option>{subjects.map(v => <option key={v} value={v}>{v}</option>)}</select></label>
-          <label>Examen<select value={type} onChange={e => setType(e.target.value)}><option value="">Choisir un examen</option>{types.map(v => <option key={v} value={v}>{v}</option>)}</select></label>
+          <label>Série<select value={seriesValue} disabled={loading || resources.length === 0} onChange={e => { setSeriesValue(e.target.value); setSubject(""); }}><option value="">Choisir une série</option>{seriesOptions.map(v => <option key={v}>{v}</option>)}</select></label>
+          <label>Année<select value={year} disabled={loading || resources.length === 0} onChange={e => { setYear(e.target.value); setSubject(""); }}><option value="">Choisir une année</option>{yearOptions.map(v => <option key={v} value={v}>{v}</option>)}</select></label>
+          <label>Matière<select value={subject} disabled={loading || resources.length === 0} onChange={e => setSubject(e.target.value)}><option value="">Choisir une matière</option>{subjects.map(v => <option key={v} value={v}>{v}</option>)}</select></label>
+          <label>Examen<select value={type} disabled={loading || resources.length === 0} onChange={e => setType(e.target.value)}><option value="">Choisir un examen</option>{types.map(v => <option key={v} value={v}>{v}</option>)}</select></label>
         </div>
+        {!loading && resources.length === 0 && <p className="bac-filter-hint">Les filtres seront activés dès la publication des premiers examens.</p>}
       </section>
 
       <section className="bac-results">
@@ -156,7 +158,7 @@ export default function BaccalaureatPage() {
         {loading ? <div className="bac-empty"><h3>Chargement des documents…</h3></div> :
           loadError ? <div className="bac-empty"><h3>Catalogue momentanément indisponible</h3><p>{loadError}</p></div> :
           filtered.length ? <div className="bac-document-grid">{filtered.map(resource => <article className="bac-document" key={resource.id}><span className="bac-doc-type">{resource.type}</span><h3>{resource.title}</h3><p>{resource.subject ? resource.subject + " · " : ""}{resource.series.length ? resource.series.join(" · ") : "Série non précisée"}</p><small>{resource.year}{resource.format ? " · " + resource.format : ""}</small><a href={resource.url} target="_blank" rel="noreferrer">Consulter le document ↗</a></article>)}</div> :
-          <div className="bac-empty"><span className="bac-empty-icon">▤</span><h3>Aucun document publié pour le moment</h3><p>Les documents apparaîtront ici lorsqu’ils seront rendus disponibles dans le catalogue.</p></div>}
+          <div className="bac-empty"><span className="bac-empty-icon">▤</span><h3>Aucun document publié pour le moment</h3><p>Aucun examen n’est actuellement publié. Les documents validés apparaîtront ici dès leur publication dans le catalogue.</p></div>}
       </section>
       <footer>© {new Date().getFullYear()} SYNORA DIGITAL · Haïti <span>Apprendre • Chercher • Comprendre • Innover</span></footer>
     </main>

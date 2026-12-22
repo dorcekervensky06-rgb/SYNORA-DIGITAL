@@ -1,15 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { Fragment, useEffect, useState } from "react";
+import type { ChangeEvent, FormEvent } from "react";
 import Link from "next/link";
 import { AILogo } from "@/components/Logos";
 import AuthActions from "@/components/AuthActions";
 
 type Message = { role: "user" | "assistant"; content: string; image?: string };
-type AnalysisMode = "general" | "complex" | "research" | "project" | "data";
+type AnalysisMode = "general" | "writing" | "editing" | "complex" | "research" | "project" | "data";
+type ConversationSummary = { id: string; title: string; updated_at: string };
+type StoredMessage = { id: string; role: "user" | "assistant"; content: string; created_at: string };
 
 const modes: { value: AnalysisMode; label: string; description: string }[] = [
   { value: "general", label: "Général", description: "Questions et explications courantes" },
+  { value: "writing", label: "Rédaction approfondie", description: "Dissertations longues, essais, analyses critiques et rapports développés" },
+  { value: "editing", label: "Révision et amélioration", description: "Corriger, reformuler, restructurer et approfondir un texte complet" },
   { value: "complex", label: "Problèmes complexes", description: "Diagnostic, options, risques et plan d’action" },
   { value: "research", label: "Recherche scientifique", description: "Problématique, méthode et analyse scientifique" },
   { value: "project", label: "Gestion de projet", description: "Objectifs, activités, budget et suivi-évaluation" },
@@ -20,8 +25,30 @@ const starters = [
   "Explique-moi un concept de sociologie",
   "Aide-moi à structurer un travail de recherche",
   "Résume un texte que je vais partager",
-  "Propose un plan de dissertation"
+  "Propose un plan de dissertation",
+  "Rédige une dissertation approfondie sur un sujet de mon choix",
+  "Révise et améliore intégralement mon texte sans changer mes idées"
 ];
+function renderMessageContent(content: string) {
+  const inline = (value: string) => value.split(/(\*\*[^*]+\*\*)/g).map((part, index) =>
+    part.startsWith("**") && part.endsWith("**")
+      ? <strong key={index}>{part.slice(2, -2)}</strong>
+      : part
+  );
+
+  return content.trim().split(/\n{2,}/).filter(Boolean).map((block, index) => {
+    const lines = block.split("\n").map(line => line.trim()).filter(Boolean);
+    const heading = lines.length === 1 ? lines[0].match(/^#{1,3}\s+(.+)$/) : null;
+    if (heading) return <h3 key={index}>{inline(heading[1])}</h3>;
+    if (lines.length && lines.every(line => /^[-*•]\s+/.test(line))) {
+      return <ul key={index}>{lines.map((line, itemIndex) => <li key={itemIndex}>{inline(line.replace(/^[-*•]\s+/, ""))}</li>)}</ul>;
+    }
+    if (lines.length && lines.every(line => /^\d+[.)]\s+/.test(line))) {
+      return <ol key={index}>{lines.map((line, itemIndex) => <li key={itemIndex}>{inline(line.replace(/^\d+[.)]\s+/, ""))}</li>)}</ol>;
+    }
+    return <p key={index}>{lines.map((line, lineIndex) => <Fragment key={lineIndex}>{lineIndex > 0 && <br />}{inline(line)}</Fragment>)}</p>;
+  });
+}
 const MAX_IMAGE_SIZE = 3 * 1024 * 1024;
 const ACCEPTED_IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"];
 
@@ -43,8 +70,130 @@ export default function AIPage() {
   const [error, setError] = useState("");
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [mode, setMode] = useState<AnalysisMode>("general");
+  const [history, setHistory] = useState<ConversationSummary[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [documentContext, setDocumentContext] = useState<string | null>(null);
+  const [documentName, setDocumentName] = useState("");
+  const [documentPageCount, setDocumentPageCount] = useState<number | null>(null);
+  const [documentType, setDocumentType] = useState<"PDF" | "tableur">("PDF");
+  const [spreadsheetSummary, setSpreadsheetSummary] = useState("");
+  const [documentLoading, setDocumentLoading] = useState(false);
 
-  async function chooseImage(event: React.ChangeEvent<HTMLInputElement>) {
+  async function refreshHistory() {
+    setHistoryLoading(true);
+    try {
+      const response = await fetch("/api/ai", { method: "GET", cache: "no-store" });
+      if (!response.ok) return;
+      const data = await response.json();
+      setHistory(Array.isArray(data.conversations) ? data.conversations : []);
+    } catch {
+      // L’historique reste facultatif : une panne ici ne bloque pas le chat.
+    } finally {
+      setHistoryLoading(false);
+    }
+  }
+
+  useEffect(() => { void refreshHistory(); }, []);
+
+  async function openConversation(id: string) {
+    if (loading) return;
+    setError("");
+    try {
+      const response = await fetch(`/api/ai?conversationId=${encodeURIComponent(id)}`, { cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Impossible d’ouvrir cette conversation.");
+      const restored = (data.messages as StoredMessage[]).map(message => ({ role: message.role, content: message.content }));
+      setMessages(restored);
+      setConversationId(id);
+      setDocumentContext(null);
+      setDocumentName("");
+      setDocumentPageCount(null);
+      setSpreadsheetSummary("");
+      setImage(null);
+      setImageName("");
+      setPrompt("");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Impossible d’ouvrir cette conversation.");
+    }
+  }
+
+  function startNewConversation() {
+    if (loading) return;
+    setMessages([]);
+    setConversationId(null);
+    setPrompt("");
+    setImage(null);
+    setImageName("");
+    setDocumentContext(null);
+    setDocumentName("");
+    setDocumentPageCount(null);
+    setSpreadsheetSummary("");
+    setDocumentType("PDF");
+    setError("");
+  }
+
+  async function chooseDocument(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (file.size > 4 * 1024 * 1024) {
+      setError("Le PDF dépasse 4 Mo. Choisissez un fichier plus léger.");
+      return;
+    }
+    setDocumentLoading(true);
+    setError("");
+    try {
+      const form = new FormData();
+      form.append("file", file);
+      const response = await fetch("/api/ai/document", { method: "POST", body: form });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Impossible de lire ce PDF.");
+      setDocumentContext(data.text);
+      setDocumentName(data.fileName || file.name);
+      setDocumentType("PDF");
+      setSpreadsheetSummary("");
+      setDocumentPageCount(typeof data.pageCount === "number" ? data.pageCount : null);
+      setError(data.truncated ? "Le PDF a été lu, mais le texte transmis est limité aux 36 000 premiers caractères." : "");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Impossible de lire ce PDF.");
+    } finally {
+      setDocumentLoading(false);
+    }
+  }
+
+  async function chooseSpreadsheet(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (file.size > 4 * 1024 * 1024) {
+      setError("Le fichier Excel/CSV dépasse 4 Mo. Choisissez un fichier plus léger.");
+      return;
+    }
+    setDocumentLoading(true);
+    setError("");
+    try {
+      const form = new FormData();
+      form.append("file", file);
+      const response = await fetch("/api/ai/spreadsheet", { method: "POST", body: form });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Impossible de lire ce tableur.");
+      setDocumentContext(data.text);
+      setDocumentName(data.fileName || file.name);
+      setDocumentType("tableur");
+      setDocumentPageCount(null);
+      const sheetDetails = Array.isArray(data.sheets)
+        ? data.sheets.map((sheet: { name: string; rows: number; columns: number }) => `${sheet.name}: ${sheet.rows} lignes × ${sheet.columns} colonnes`).join(" · ")
+        : "";
+      setSpreadsheetSummary(`${data.sheetCount ?? 1} feuille(s) · ${data.rowCount ?? 0} lignes · ${sheetDetails}`);
+      setError(data.truncated ? "Le tableur a été lu, mais l’aperçu transmis est limité (lignes, colonnes ou feuilles)." : "");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Impossible de lire ce tableur.");
+    } finally {
+      setDocumentLoading(false);
+    }
+  }
+
+  async function chooseImage(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
@@ -65,10 +214,10 @@ export default function AIPage() {
     }
   }
 
-  async function send(event?: React.FormEvent, starterText = prompt) {
+  async function send(event?: FormEvent, starterText = prompt) {
     event?.preventDefault();
-    const question = starterText.trim() || (image ? "Analyse cette image et explique ce qu’elle contient." : "");
-    if ((!question && !image) || loading) return;
+    const question = starterText.trim() || (image ? "Analyse cette image et explique ce qu’elle contient." : documentContext ? documentType === "PDF" ? "Analyse le document PDF joint. Présente son sujet, sa structure, ses idées principales et ses limites." : "Analyse ce tableur en détail. Identifie les variables, la structure, la qualité des données, les tendances descriptives, les anomalies éventuelles et les limites. Distingue les constats des hypothèses et ne fabrique aucun résultat." : "");
+    if ((!question && !image && !documentContext) || loading || documentLoading) return;
 
     const previousMessages = image ? messages.map(message => message.image ? { ...message, image: undefined } : message) : messages;
     const next: Message[] = [...previousMessages, { role: "user", content: question, ...(image ? { image } : {}) }];
@@ -79,7 +228,9 @@ export default function AIPage() {
     setLoading(true);
     setError("");
 
-    const apiMessages = next.map(message => ({
+    // Keep the initial request plus the most recent context within the API limit.
+    const contextMessages = next.length > 20 ? [next[0], ...next.slice(-19)] : next;
+    const apiMessages = contextMessages.map(message => ({
       role: message.role,
       content: message.image
         ? [
@@ -93,13 +244,21 @@ export default function AIPage() {
       const response = await fetch("/api/ai", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: apiMessages, conversationId, mode })
+        body: JSON.stringify({ messages: apiMessages, conversationId, mode, documentContext: documentContext || undefined, documentName: documentName || undefined })
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Erreur de l’assistant.");
       setMessages([...next, { role: "assistant", content: data.reply }]);
       if (data.conversationId) setConversationId(data.conversationId);
+      void refreshHistory();
     } catch (err) {
+      // Roll back the optimistic message and restore its input for a clean retry.
+      setMessages(previousMessages);
+      setPrompt(question);
+      if (image) {
+        setImage(image);
+        setImageName(imageName);
+      }
       setError(err instanceof Error ? err.message : "Une erreur est survenue.");
     } finally {
       setLoading(false);
@@ -132,6 +291,12 @@ export default function AIPage() {
 
       <section className="chat-panel">
         <div className="chat-top"><span className="online-dot" /> SYNORA AI <small>Assistant de recherche et d’apprentissage · texte et images</small></div>
+        <div aria-label="Historique des conversations" style={{ display: "flex", alignItems: "center", gap: 8, overflowX: "auto", padding: "10px 14px", borderBottom: "1px solid var(--line, #e5e7eb)" }}>
+          <button type="button" onClick={startNewConversation} disabled={loading} style={{ flex: "0 0 auto", borderRadius: 9, padding: "8px 12px", fontWeight: 700 }}>＋ Nouvelle</button>
+          {historyLoading && <small style={{ opacity: 0.65 }}>Chargement…</small>}
+          {!historyLoading && history.length === 0 && <small style={{ opacity: 0.65 }}>Aucune conversation enregistrée</small>}
+          {history.map(item => <button key={item.id} type="button" onClick={() => void openConversation(item.id)} disabled={loading} title={item.title} style={{ flex: "0 0 auto", maxWidth: 210, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", borderRadius: 9, padding: "8px 10px", border: item.id === conversationId ? "1px solid var(--accent, #64748b)" : "1px solid var(--line, #e5e7eb)", background: item.id === conversationId ? "var(--surface, #f8fafc)" : "transparent" }}>{item.title || "Conversation sans titre"}</button>)}
+        </div>
         <div className="chat" aria-live="polite">
           {messages.length === 0 ? (
             <div className="chat-welcome">
@@ -145,7 +310,7 @@ export default function AIPage() {
           ) : messages.map((message, index) => (
             <article className={"message " + message.role} key={index}>
               <b>{message.role === "user" ? "Vous" : "SYNORA AI"}</b>
-              {message.content && <p>{message.content}</p>}
+              {message.content && <div className="ai-message-content">{renderMessageContent(message.content)}</div>}
               {message.image && <img src={message.image} alt="Image envoyée pour analyse" style={{ display: "block", maxWidth: "min(100%, 360px)", maxHeight: 280, objectFit: "contain", borderRadius: 12, marginTop: 8 }} />}
             </article>
           ))}
@@ -153,6 +318,13 @@ export default function AIPage() {
         </div>
 
         {error && <p role="alert" className="error">{error}</p>}
+        {documentContext && (
+          <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 12px", borderTop: "1px solid var(--line)" }}>
+            <span aria-hidden="true" style={{ fontSize: 24 }}>📄</span>
+            <span style={{ flex: 1, minWidth: 0, fontSize: 12, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{documentName} · {documentType === "PDF" ? `${documentPageCount ?? "?"} page(s) · PDF prêt pour l’analyse` : spreadsheetSummary}</span>
+            <button type="button" onClick={() => { setDocumentContext(null); setDocumentName(""); setDocumentPageCount(null); setSpreadsheetSummary(""); }} aria-label="Retirer le PDF">Retirer</button>
+          </div>
+        )}
         {image && (
           <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 12px" }}>
             <img src={image} alt="Aperçu de l’image à envoyer" style={{ width: 64, height: 64, objectFit: "cover", borderRadius: 8 }} />
@@ -176,14 +348,18 @@ export default function AIPage() {
         </div>
 
         <form className="chat-form" onSubmit={send}>
-          <label htmlFor="synora-image-upload" style={{ cursor: "pointer", display: "inline-flex", alignItems: "center", padding: "0 12px", whiteSpace: "nowrap" }}>＋ Image</label>
+          <label htmlFor="synora-image-upload" style={{ cursor: "pointer", display: "inline-flex", alignItems: "center", padding: "0 8px", whiteSpace: "nowrap" }}>＋ Image</label>
           <input id="synora-image-upload" type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={chooseImage} style={{ display: "none" }} />
+          <label htmlFor="synora-pdf-upload" style={{ cursor: documentLoading ? "wait" : "pointer", display: "inline-flex", alignItems: "center", padding: "0 8px", whiteSpace: "nowrap", opacity: documentLoading ? 0.6 : 1 }}>{documentLoading ? "Lecture…" : "＋ PDF"}</label>
+          <input id="synora-pdf-upload" type="file" accept="application/pdf,.pdf" onChange={chooseDocument} disabled={documentLoading || loading} style={{ display: "none" }} />
+          <label htmlFor="synora-sheet-upload" style={{ cursor: documentLoading ? "wait" : "pointer", display: "inline-flex", alignItems: "center", padding: "0 8px", whiteSpace: "nowrap", opacity: documentLoading ? 0.6 : 1 }}>＋ Excel/CSV</label>
+          <input id="synora-sheet-upload" type="file" accept=".xlsx,.xlsm,.csv" onChange={chooseSpreadsheet} disabled={documentLoading || loading} style={{ display: "none" }} />
           <input value={prompt} onChange={event => setPrompt(event.target.value)} placeholder="Écrivez votre question ici…" aria-label="Votre question" />
-          <button disabled={loading || (!prompt.trim() && !image)}>Envoyer ↗</button>
+          <button disabled={loading || documentLoading || (!prompt.trim() && !image && !documentContext)}>Envoyer ↗</button>
         </form>
         <p className="privacy-note">
-          {conversationId ? "Conversation enregistrée dans votre espace SYNORA." : "Connectez-vous pour enregistrer vos conversations."}
-          {" "}Une seule image est conservée à la fois pour l’analyse ; seul le texte de la conversation est enregistré dans l’historique.
+          SYNORA AI et l’historique sont réservés aux utilisateurs connectés. Les échanges réussis sont conservés dans votre espace SYNORA.
+          {" "}Les PDF et tableurs sont lus temporairement pour l’analyse ; les fichiers et leur contenu extrait ne sont pas archivés. Seuls les messages de la conversation sont enregistrés.
           {" "}Vérifiez les informations importantes à l’aide de sources fiables.
         </p>
       </section>

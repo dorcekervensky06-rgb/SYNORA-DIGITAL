@@ -1,23 +1,29 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { LibraryLogo } from "@/components/Logos";
 import AuthActions from "@/components/AuthActions";
+import CatalogueStatus from "@/components/CatalogueStatus";
+import { createClient } from "@/lib/supabase/client";
 
+type Exam = {
+  id: string; institution_name: string; institution_code: string | null;
+  subject_name: string | null; title: string; exam_years: number[] | null;
+  year_label: string | null; source_name: string; access_url: string;
+  verification_status: string; rights_status: string;
+  tchala_ueh_exam_entities?: { institution_code: string; institution_name: string }[] | null;
+};
 type Section = { name: string; subjects: string[] };
-type Entity = { name: string; sections?: Section[]; subjects?: string[] };
+type Entity = { name: string; code: string; codes?: string[]; sections?: Section[]; subjects?: string[] };
 
 const entities: Entity[] = [
-  { name: "FASCH", subjects: ["Dissertation", "Mathématiques", "Culture générale"] },
-  { name: "FDSE", sections: [
-    { name: "Sciences juridiques", subjects: ["Français", "Culture générale", "Dissertation"] },
-    { name: "Sciences économiques", subjects: ["Mathématiques", "Français", "Culture générale"] }
-  ]},
-  { name: "FLA", subjects: ["Culture générale", "Anglais", "Espagnol", "Créole haïtien", "Français"] },
-  { name: "FE", subjects: ["Culture générale", "Rédaction", "Compréhension de texte"] },
-  { name: "CTPEA", subjects: ["Culture générale", "Français", "Anglais", "Espagnol", "Mathématiques"] },
-  { name: "ENS", sections: [
+  { name: "FASCH", code: "FASCH", subjects: ["Dissertation", "Mathématiques", "Culture générale"] },
+  { name: "FDSE", code: "FDSE", codes: ["FDSEINAGHEI"], subjects: ["Mathématiques", "Culture générale (C.G.)", "Français", "Dissertation"] },
+  { name: "FLA", code: "FLA", subjects: ["Culture générale", "Anglais", "Espagnol", "Créole haïtien", "Français"] },
+  { name: "FE", code: "FE", subjects: ["Culture générale", "Rédaction", "Compréhension de texte"] },
+  { name: "CTPEA", code: "CTPEA", subjects: ["Culture générale", "Français", "Anglais", "Espagnol", "Mathématiques"] },
+  { name: "ENS", code: "ENS", sections: [
     { name: "Département Langues vivantes", subjects: ["Anglais", "Espagnol", "Maîtrise du français"] },
     { name: "Département Philosophie", subjects: ["Grands courants philosophiques", "Auteurs classiques"] },
     { name: "Département Lettres", subjects: ["Littérature française et haïtienne", "Grammaire", "Dissertation littéraire"] },
@@ -25,121 +31,131 @@ const entities: Entity[] = [
     { name: "Département Chimie / Sciences naturelles", subjects: ["Chimie", "Biologie animale et végétale", "Géologie"] },
     { name: "Département Mathématiques / Physique", subjects: ["Algèbre", "Analyse", "Géométrie", "Physique"] }
   ]},
-  { name: "IERAH-ISERSS", subjects: ["Culture générale adaptée au département (patrimoine, etc.)", "Français", "Créole", "Mathématiques"] },
-  { name: "INAGHEI", subjects: ["Dissertation", "Culture générale", "Mathématiques"] },
-  { name: "FMP", subjects: ["Français (compréhension et culture générale)", "Physique", "Chimie", "Biologie", "Anatomie et physiologie"] },
-  { name: "FO", subjects: ["Français et connaissances générales", "Physique et chimie", "Biologie et physiologie"] },
-  { name: "FAMP", subjects: ["Français", "Physique", "Mathématiques", "Chimie générale et organique", "Biologie animale et végétale"] },
-  { name: "FDS", sections: [
-    { name: "Topographie", subjects: ["Mathématiques", "Compréhension"] },
-    { name: "Génie et Licence en Chimie", subjects: ["Sciences physiques", "Chimie", "Compréhension de texte (français)"] }
-  ]},
-  { name: "ENST", subjects: ["Connaissances générales", "Espagnol", "Français", "Mathématiques"] }
+  { name: "IERAH-ISERSS", code: "IERAH", codes: ["ENS/IERAH"], subjects: ["Culture générale", "Français", "Créole", "Mathématiques"] },
+  { name: "INAGHEI", code: "INAGHEI", codes: ["FDSEINAGHEI"], subjects: ["Dissertation", "Culture générale (C.G.)", "Mathématiques"] },
+  { name: "FMP", code: "FMP", subjects: ["Français", "Physique", "Chimie", "Biologie", "Anatomie et physiologie"] },
+  { name: "FO", code: "FO", subjects: ["Français et connaissances générales", "Culture générale (C.G.)", "Physique et chimie", "Biologie et physiologie"] },
+  { name: "FAMP", code: "FAMP", subjects: ["Français", "Physique", "Mathématiques", "Chimie générale et organique", "Biologie animale et végétale"] },
+  { name: "FDS", code: "FDS", subjects: ["Mathématiques", "Physique", "Chimie", "Topographie", "Français"] },
+  { name: "ENST", code: "ENST", subjects: ["Connaissances générales", "Espagnol", "Français", "Mathématiques"] }
 ];
 
 export default function TchalaUEHPage() {
+  const [exams, setExams] = useState<Exam[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [entityName, setEntityName] = useState("");
   const [sectionName, setSectionName] = useState("");
   const [subjectName, setSubjectName] = useState("");
 
+  useEffect(() => {
+    let active = true;
+    async function loadExams() {
+      try {
+        const supabase = createClient();
+        const { data, error } = await supabase
+          .from("tchala_ueh_exams")
+          .select("id,institution_name,institution_code,subject_name,title,exam_years,year_label,source_name,access_url,verification_status,rights_status,tchala_ueh_exam_entities(institution_code,institution_name)")
+          .eq("is_published", true)
+          .eq("verification_status", "verified")
+          .order("institution_name", { ascending: true })
+          .order("subject_name", { ascending: true })
+          .order("title", { ascending: true });
+        if (error) throw error;
+        if (active) setExams((data ?? []) as Exam[]);
+      } catch {
+        if (active) setLoadError("Impossible de charger les anciens examens. Vérifiez la connexion à la base de données.");
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+    loadExams();
+    return () => { active = false; };
+  }, []);
+
   const entity = entities.find((item) => item.name === entityName);
   const section = entity?.sections?.find((item) => item.name === sectionName);
   const subjects = section?.subjects ?? entity?.subjects ?? [];
+  const selectedExams = useMemo(() => {
+    if (!entity || !subjectName) return [];
+    const codes = [entity.code, ...(entity.codes ?? [])];
+    return exams.filter((exam) => {
+      const linked = exam.tchala_ueh_exam_entities?.map((item) => item.institution_code) ?? [];
+      const belongs = codes.some((code) => code === exam.institution_code || linked.includes(code)) || linked.includes(entity.code);
+      return belongs && exam.subject_name === subjectName;
+    });
+  }, [entity, subjectName, exams]);
 
-  function chooseEntity(name: string) {
-    setEntityName(name);
-    setSectionName("");
-    setSubjectName("");
-  }
-
-  function chooseSection(name: string) {
-    setSectionName(name);
-    setSubjectName("");
-  }
-
-  function resetCatalog() {
-    setEntityName("");
-    setSectionName("");
-    setSubjectName("");
-  }
+  function chooseEntity(name: string) { setEntityName(name); setSectionName(""); setSubjectName(""); }
+  function resetCatalog() { setEntityName(""); setSectionName(""); setSubjectName(""); }
 
   return (
     <main className="shell section-shell tchala-shell">
       <header className="topbar">
         <Link className="brand" href="/">
           <span className="brand-mark"><LibraryLogo size={38} /></span>
-          <span>SYNORA <b>DIGITAL</b><small>SYNORA SYNORA TCHALA · ARCHIVES D’EXAMENS</small></span>
+          <span>SYNORA <b>DIGITAL</b><small>SYNORA TCHALA · ARCHIVES D’EXAMENS</small></span>
         </Link>
         <div style={{ display: "flex", gap: 12, alignItems: "center" }}><AuthActions /><Link className="back-link" href="/">← Accueil</Link></div>
       </header>
-
       <section className="tchala-hero">
         <p className="eyebrow">SYNORA · SYNORA TCHALA</p>
         <h1>Retrouvez les <em>examens passés.</em></h1>
         <p>Choisissez une entité, puis le département ou la filière lorsqu’il y en a un, et enfin la matière pour consulter les anciens sujets disponibles.</p>
         <div className="tchala-rule">ENTITÉ <span>›</span> DÉPARTEMENT / FILIÈRE <span>›</span> MATIÈRE <span>›</span> ANCIENS EXAMENS</div>
       </section>
-
+      <CatalogueStatus module="tchala" />
       <section className="tchala-panel" aria-label="Catalogue des entités">
         <div className="tchala-heading">
           <div><span className="eyebrow">ÉTAPE 1</span><h2>Choisissez une entité de l’UEH</h2></div>
           {entity && <button className="tchala-reset" type="button" onClick={resetCatalog}>Réinitialiser</button>}
         </div>
         <div className="tchala-entities">
-          {entities.map((item) => (
-            <button key={item.name} type="button" className={entityName === item.name ? "tchala-choice selected" : "tchala-choice"} onClick={() => chooseEntity(item.name)}>
-              <strong>{item.name}</strong>
-              <span>{item.sections ? `${item.sections.length} départements / filières` : `${item.subjects?.length ?? 0} matières répertoriées`}</span>
-            </button>
-          ))}
+          {entities.map((item) => {
+            const codes = [item.code, ...(item.codes ?? [])];
+            const count = exams.filter((exam) => {
+              const linked = exam.tchala_ueh_exam_entities?.map((row) => row.institution_code) ?? [];
+              return codes.some((code) => code === exam.institution_code || linked.includes(code)) || linked.includes(item.code);
+            }).length;
+            return <button key={item.name} type="button" className={entityName === item.name ? "tchala-choice selected" : "tchala-choice"} onClick={() => chooseEntity(item.name)}>
+              <strong>{item.name}</strong><span>{loading ? "Chargement…" : count + " examen" + (count > 1 ? "s" : "") + " disponible" + (count > 1 ? "s" : "")}</span>
+            </button>;
+          })}
         </div>
       </section>
-
-      {entity && (
-        <section className="tchala-panel" aria-live="polite">
-          {entity.sections ? (
-            <>
-              <div className="tchala-heading"><div><span className="eyebrow">ÉTAPE 2</span><h2>{entity.name} — Choisissez un département ou une filière</h2></div></div>
-              <div className="tchala-options">
-                {entity.sections.map((item) => (
-                  <button key={item.name} type="button" className={sectionName === item.name ? "tchala-option selected" : "tchala-option"} onClick={() => chooseSection(item.name)}>
-                    {item.name}<span>›</span>
-                  </button>
-                ))}
-              </div>
-            </>
-          ) : (
-            <div className="tchala-heading"><div><span className="eyebrow">MATIÈRES</span><h2>{entity.name} — Choisissez une matière</h2></div></div>
-          )}
-
-          {(!entity.sections || section) && (
-            <div className="tchala-subject-area">
-              <div className="tchala-heading"><div><span className="eyebrow">{entity.sections ? "ÉTAPE 3" : "ÉTAPE 2"}</span><h2>{section ? section.name : "Matières du concours"}</h2></div></div>
-              <div className="tchala-subjects">
-                {subjects.map((subject) => (
-                  <button key={subject} type="button" className={subjectName === subject ? "tchala-subject selected" : "tchala-subject"} onClick={() => setSubjectName(subject)}>
-                    <span>{subject}</span><b>Voir les examens →</b>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-        </section>
-      )}
-
-      {subjectName && (
-        <section className="tchala-panel tchala-archive" aria-live="polite">
-          <span className="eyebrow">ANCIENS EXAMENS</span>
-          <h2>{subjectName}</h2>
-          <div className="tchala-empty">
-            <span aria-hidden="true">▤</span>
-            <strong>Aucun ancien examen ajouté pour le moment.</strong>
-            <p>Les documents de cette matière apparaîtront ici lorsqu’ils auront été collectés et vérifiés.</p>
-          </div>
-        </section>
-      )}
-
-      <p className="tchala-footnote">SYNORA TCHALA est un catalogue d’anciens examens uniquement. Aucun cours ni leçon n’est proposé. Les sigles des entités sont conservés tels qu’ils ont été transmis; certaines dénominations restent à confirmer.</p>
+      {entity && <section className="tchala-panel" aria-live="polite">
+        {entity.sections ? <>
+          <div className="tchala-heading"><div><span className="eyebrow">ÉTAPE 2</span><h2>{entity.name} — Choisissez un département ou une filière</h2></div></div>
+          <div className="tchala-options">{entity.sections.map((item) => <button key={item.name} type="button" className={sectionName === item.name ? "tchala-option selected" : "tchala-option"} onClick={() => { setSectionName(item.name); setSubjectName(""); }}>{item.name}<span>›</span></button>)}</div>
+        </> : <div className="tchala-heading"><div><span className="eyebrow">MATIÈRES</span><h2>{entity.name} — Choisissez une matière</h2></div></div>}
+        {(!entity.sections || section) && <div className="tchala-subject-area">
+          <div className="tchala-heading"><div><span className="eyebrow">{entity.sections ? "ÉTAPE 3" : "ÉTAPE 2"}</span><h2>{section ? section.name : "Matières du concours"}</h2></div></div>
+          <div className="tchala-subjects">{subjects.map((subject) => {
+            const codes = [entity.code, ...(entity.codes ?? [])];
+            const count = exams.filter((exam) => {
+              const linked = exam.tchala_ueh_exam_entities?.map((row) => row.institution_code) ?? [];
+              const belongs = codes.some((code) => code === exam.institution_code || linked.includes(code)) || linked.includes(entity.code);
+              return belongs && exam.subject_name === subject;
+            }).length;
+            return <button key={subject} type="button" className={subjectName === subject ? "tchala-subject selected" : "tchala-subject"} onClick={() => setSubjectName(subject)}>
+              <span>{subject}</span><b>{count} examen{count > 1 ? "s" : ""} · Voir →</b>
+            </button>;
+          })}</div>
+        </div>}
+      </section>}
+      {subjectName && <section className="tchala-panel tchala-archive" aria-live="polite">
+        <span className="eyebrow">ANCIENS EXAMENS · BASE SYNORA</span><h2>{subjectName}</h2>
+        {loading ? <p>Chargement des examens…</p> : loadError ? <p role="alert">{loadError}</p> : selectedExams.length === 0 ? <div className="tchala-empty">
+          <span aria-hidden="true">▤</span><strong>Aucun examen vérifié et publié dans cette rubrique pour le moment.</strong>
+          <p>Les sujets apparaîtront ici après vérification et publication dans le catalogue SYNORA.</p>
+        </div> : <div className="tchala-options">{selectedExams.map((exam) => <article className="tchala-option" key={exam.id}>
+          <strong>{exam.title}</strong>
+          <span>{exam.year_label || (exam.exam_years?.length ? exam.exam_years.join(", ") : "Année non précisée")} · {exam.source_name}</span>
+          {exam.access_url && exam.rights_status === "open" && <a href={exam.access_url} target="_blank" rel="noreferrer">Consulter le PDF →</a>}
+        </article>)}</div>}
+      </section>}
+      {loadError && <p className="tchala-footnote" role="alert">{loadError}</p>}
+      <p className="tchala-footnote">SYNORA TCHALA est un catalogue d’anciens examens uniquement. Aucun cours ni leçon n’est proposé. Les examens affichés proviennent de la base SYNORA et sont limités aux documents vérifiés et publiés.</p>
     </main>
   );
 }
