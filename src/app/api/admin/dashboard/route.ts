@@ -35,7 +35,8 @@ export async function GET() {
       currentUser: { email: identity.user.email, displayName: identity.displayName, role: identity.role },
       overview: overviewResult.data?.[0] ?? null,
       users: usersResult.data ?? [],
-      auditLogs: auditResult.data ?? [],\n      community: { feedbackReceived: feedbackReceived.count ?? 0, feedbackInProgress: feedbackInProgress.count ?? 0, publishedAnnouncements: publishedAnnouncements.count ?? 0 }
+      auditLogs: auditResult.data ?? [],
+      community: { feedbackReceived: feedbackReceived.count ?? 0, feedbackInProgress: feedbackInProgress.count ?? 0, publishedAnnouncements: publishedAnnouncements.count ?? 0 }
     }, { headers: { "Cache-Control": "no-store, max-age=0" } });
   } catch (error) {
     console.error("Admin dashboard unavailable", error);
