@@ -74,7 +74,7 @@ export async function GET(request: NextRequest) {
         .select(fields, { count: "exact" })
         .eq("is_published", true)
         .order("title", { ascending: true })
-        .limit(60);
+        .limit(1500);
       if (search) {
         const safe = search.replace(/[,%()]/g, " ").trim();
         if (safe) query = query.or(`title.ilike.%${safe}%,issuing_authority.ilike.%${safe}%,subject_area.ilike.%${safe}%,source_name.ilike.%${safe}%`);
@@ -108,7 +108,7 @@ export async function GET(request: NextRequest) {
       .eq("is_published", true)
       .in("category", academicCategories)
       .order("title", { ascending: true })
-      .limit(60);
+      .limit(1500);
     if (search) {
       const safe = search.replace(/[,%()]/g, " ").trim();
       if (safe) query = query.or(`title.ilike.%${safe}%,author.ilike.%${safe}%,institution.ilike.%${safe}%,source_name.ilike.%${safe}%`);
