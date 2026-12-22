@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createServiceRoleClient, isAllowedOwner } from "@/lib/admin";
+import { hasAdminSecondFactor } from "@/lib/admin-second-factor";
 
 export async function POST(request: Request) {
   const auth = await createSupabaseServerClient();
@@ -10,6 +11,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Accès non autorisé." }, { status: 401 });
   }
 
+  if (!(await hasAdminSecondFactor(user.id))) return NextResponse.json({ error: "Vérification administrateur requise." }, { status: 403 });
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
     return NextResponse.json({ error: "Configuration serveur incomplète." }, { status: 503 });
   }
