@@ -15,6 +15,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
   } catch {
     email = null;
   }
-  if (isAllowedOwner(email)) redirect("/dashboard");
+  if (isAllowedOwner(email)) redirect("/admin-access");
   return <LoginForm errorCode={params.error} />;
 }
