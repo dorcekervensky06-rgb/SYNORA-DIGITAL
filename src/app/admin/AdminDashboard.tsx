@@ -20,7 +20,7 @@ type AuditLog = {
   action: "owner_bootstrapped" | "admin_appointed" | "admin_revoked";
   previous_role: string | null; new_role: string | null; created_at: string;
 };
-type CurrentUser = { email: string | undefined; displayName: string; role: "owner" | "admin" };
+type CurrentUser = { email: string | undefined; displayName: string; role: "owner" | "admin" };\ntype CommunitySummary = { feedbackReceived: number; feedbackInProgress: number; publishedAnnouncements: number };
 
 const platformModules = [
   { title: "SYNORA Bibliothèque", description: "Catalogue documentaire et ressources.", href: "/bibliotheque", status: "Accès au module" },
@@ -44,7 +44,7 @@ export default function AdminDashboard() {
   const [overview, setOverview] = useState<Overview | null>(null);
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
-  const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null);
+  const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null);\n  const [community, setCommunity] = useState<CommunitySummary>({ feedbackReceived: 0, feedbackInProgress: 0, publishedAnnouncements: 0 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -64,7 +64,7 @@ export default function AdminDashboard() {
       setCurrentUser(payload.currentUser);
       setOverview(payload.overview);
       setUsers(payload.users || []);
-      setAuditLogs(payload.auditLogs || []);
+      setAuditLogs(payload.auditLogs || []);\n      setCommunity(payload.community || { feedbackReceived: 0, feedbackInProgress: 0, publishedAnnouncements: 0 });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Une erreur est survenue.");
     } finally {
@@ -131,7 +131,22 @@ export default function AdminDashboard() {
       </section>
 
       <section id="users">
-        <AdminUsersTable users={users} canManageRoles={currentUser?.role === "owner"} onChanged={loadDashboard}/>
+        <section className="admin-panel">
+        <div className="admin-section-heading">
+          <div><p className="eyebrow">PILOTAGE DE LA COMMUNAUTÉ</p><h2>Feedback et communication</h2></div>
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+            <Link className="admin-action" href="/admin/feedback">Voir les feedbacks</Link>
+            <Link className="admin-action" href="/admin/annonces">Créer une notification</Link>
+          </div>
+        </div>
+        <section className="admin-metrics" aria-label="Indicateurs de la communauté">
+          <Metric label="Nouveaux feedbacks" value={community.feedbackReceived} detail="À examiner" />
+          <Metric label="Feedbacks en cours" value={community.feedbackInProgress} detail="En traitement" />
+          <Metric label="Annonces publiées" value={community.publishedAnnouncements} detail="Communications actives" />
+        </section>
+      </section>
+
+      <AdminUsersTable users={users} canManageRoles={currentUser?.role === "owner"} onChanged={loadDashboard}/>
       </section>
 
       <section id="communication" className="admin-panel">
