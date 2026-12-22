@@ -56,7 +56,7 @@ export default function BaccalaureatPage() {
           title: row.title,
           subject: row.subject,
           format: row.file_format,
-          url: row.access_url,
+          url: row.access_url || "",
           verification: row.verification_status,
         })));
         setLoadError("");
