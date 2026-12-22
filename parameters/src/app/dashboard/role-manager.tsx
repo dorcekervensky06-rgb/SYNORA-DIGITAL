@@ -2,12 +2,12 @@
 
 import { useState } from "react";
 
-export default function RoleManager({ userId, role, isOwner }: { userId: string; role: string; isOwner: boolean }) {
+export default function RoleManager({ userId, role, canManage }: { userId: string; role: string; canManage: boolean }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
 
   async function changeRole(nextRole: "admin" | "user") {
-    if (busy || isOwner || !window.confirm(nextRole === "admin"
+    if (busy || !canManage || role === "owner" || !window.confirm(nextRole === "admin"
       ? "Nommer ce compte administrateur ?"
       : "Retirer le rôle administrateur de ce compte ?")) return;
 
@@ -29,11 +29,12 @@ export default function RoleManager({ userId, role, isOwner }: { userId: string;
     }
   }
 
-  if (!isOwner) return <span className="muted">Lecture seule</span>;
+  if (!canManage) return <span className="muted">Lecture seule</span>;
+  if (role === "owner") return <span className="muted">Propriétaire protégé</span>;
 
   return (
     <div className="role-manager">
-      <button type="button" className="ghost" disabled={busy || isOwner} onClick={() => changeRole(role === "admin" ? "user" : "admin")}>
+      <button type="button" className="ghost" disabled={busy} onClick={() => changeRole(role === "admin" ? "user" : "admin")}>
         {busy ? "…" : role === "admin" ? "Retirer admin" : "Nommer admin"}
       </button>
       {message && <small role="status">{message}</small>}
