@@ -26,7 +26,7 @@ export default function AdminAccessForm({ email }: { email: string }) {
     }
   }
 
-  return <main className="login-shell"><section className="login-card">
+  return <main className="login-wrap"><section className="login-card">
     <p className="eyebrow">SÉCURITÉ · DEUXIÈME VÉRIFICATION</p>
     <h1>SYNORA <em>Parameters</em></h1>
     <p>Session e-mail vérifiée : {email}</p>
