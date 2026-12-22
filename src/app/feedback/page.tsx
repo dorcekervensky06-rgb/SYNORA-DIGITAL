@@ -65,16 +65,18 @@ export default function FeedbackPage() {
         window.location.assign("/connexion?next=/feedback");
         return;
       }
-      const { error } = await supabase.from("user_feedback").insert({
-        user_id: user.id,
-        feedback_type: type,
-        subject: subject.trim(),
-        message: message.trim()
+      const response = await fetch("/api/feedback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ feedback_type: type, subject: subject.trim(), message: message.trim() })
       });
-      if (error) throw error;
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "L’envoi a échoué.");
       setSubject("");
       setMessage("");
-      setNotice("Votre retour a bien été transmis à l’équipe SYNORA.");
+      setNotice(result.emailSent
+        ? "Votre retour est enregistré et une notification a été envoyée à l’adresse de contact SYNORA."
+        : "Votre retour est bien enregistré dans SYNORA, mais la notification par e-mail n’est pas encore configurée. Il reste consultable dans l’administration.");
       await loadFeedback();
     } catch (err) {
       setError(err instanceof Error ? err.message : "L’envoi a échoué. Réessayez.");
