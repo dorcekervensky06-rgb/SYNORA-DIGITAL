@@ -70,27 +70,33 @@ export async function POST(request: Request) {
     const { data: announcement, error: readError } = await db.from("announcements")
       .select("id,title,body,status").eq("id", id).maybeSingle();
     if (readError || !announcement) return NextResponse.json({ error: "Annonce introuvable." }, { status: 404 });
-    if (announcement.status === "published") return NextResponse.json({ success: true, notified: 0, alreadyPublished: true });
-    const { error: publishError } = await db.from("announcements")
-      .update({ status: "published", published_at: new Date().toISOString(), updated_at: new Date().toISOString() })
-      .eq("id", id);
-    if (publishError) return NextResponse.json({ error: "Publication impossible." }, { status: 409 });
+    if (announcement.status !== "published") {
+      const { error: publishError } = await db.from("announcements")
+        .update({ status: "published", published_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+        .eq("id", id);
+      if (publishError) return NextResponse.json({ error: "Publication impossible." }, { status: 409 });
+    }
 
+    const { data: existingRows, error: existingError } = await db.from("user_notifications")
+      .select("user_id").eq("announcement_id", id);
+    if (existingError) return NextResponse.json({ error: "Impossible de vérifier les notifications déjà créées." }, { status: 409 });
+    const alreadyNotified = new Set((existingRows || []).map((row) => row.user_id));
     let page = 1;
     let notified = 0;
     while (true) {
       const { data: result, error } = await db.auth.admin.listUsers({ page, perPage: 500 });
       if (error) return NextResponse.json({ error: "Annonce publiée, mais la diffusion des notifications doit être vérifiée." }, { status: 207 });
-      const recipients = result.users;
-      if (!recipients.length) break;
-      const rows = recipients.map((recipient) => ({
-        user_id: recipient.id, announcement_id: id, title: announcement.title,
-        body: announcement.body.slice(0, 2000), notification_type: "announcement",
-      }));
-      const { error: insertError } = await db.from("user_notifications").insert(rows);
-      if (insertError) return NextResponse.json({ error: "Annonce publiée, mais une partie des notifications doit être vérifiée.", notified }, { status: 207 });
-      notified += rows.length;
-      if (recipients.length < 500) break;
+      const recipients = result.users.filter((recipient) => !alreadyNotified.has(recipient.id));
+      if (recipients.length) {
+        const rows = recipients.map((recipient) => ({
+          user_id: recipient.id, announcement_id: id, title: announcement.title,
+          body: announcement.body.slice(0, 2000), notification_type: "announcement",
+        }));
+        const { error: insertError } = await db.from("user_notifications").insert(rows);
+        if (insertError) return NextResponse.json({ error: "Annonce publiée, mais une partie des notifications doit être vérifiée.", notified }, { status: 207 });
+        notified += rows.length;
+      }
+      if (result.users.length < 500) break;
       page += 1;
     }
     await db.from("admin_audit_logs").insert({
