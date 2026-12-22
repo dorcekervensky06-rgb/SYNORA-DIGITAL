@@ -9,14 +9,14 @@ export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
   appleWebApp: { capable: true, title: "SYNORA", statusBarStyle: "default" },
   icons: {
-    icon: [{ url: "/synora-app-icon.svg", type: "image/svg+xml" }],
-    apple: [{ url: "/synora-app-icon.svg", type: "image/svg+xml" }]
+    icon: [{ url: "/icon.png", type: "image/png", sizes: "512x512" }],
+    apple: [{ url: "/apple-icon.png", type: "image/png", sizes: "180x180" }]
   },
   formatDetection: { telephone: false }
 };
 
 export const viewport: Viewport = {
-  themeColor: "#168bd0",
+  themeColor: "#0b2a78",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover"
