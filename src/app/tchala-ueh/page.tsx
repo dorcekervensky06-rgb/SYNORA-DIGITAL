@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { LibraryLogo } from "@/components/Logos";
 import AuthActions from "@/components/AuthActions";
+import CatalogueStatus from "@/components/CatalogueStatus";
 import { createClient } from "@/lib/supabase/client";
 
 type Exam = {
@@ -103,6 +104,7 @@ export default function TchalaUEHPage() {
         <p>Choisissez une entité, puis le département ou la filière lorsqu’il y en a un, et enfin la matière pour consulter les anciens sujets disponibles.</p>
         <div className="tchala-rule">ENTITÉ <span>›</span> DÉPARTEMENT / FILIÈRE <span>›</span> MATIÈRE <span>›</span> ANCIENS EXAMENS</div>
       </section>
+      <CatalogueStatus module="tchala" />
       <section className="tchala-panel" aria-label="Catalogue des entités">
         <div className="tchala-heading">
           <div><span className="eyebrow">ÉTAPE 1</span><h2>Choisissez une entité de l’UEH</h2></div>
