@@ -80,10 +80,11 @@ export default function TchalaUEHPage() {
             .from("tchala_ueh_member_catalog")
             .select("id,access_url");
           if (linksError) throw linksError;
-          memberLinks = links ?? [];
+          memberLinks = (links ?? []) as unknown as { id: string; access_url: string }[];
         }
-        const linkMap = new Map(memberLinks.map(item => [item.id, item.access_url]));
-        if (active) setExams((data ?? []).map(item => ({
+        const linkMap = new Map<string, string>(memberLinks.map(item => [item.id, item.access_url] as [string, string]));
+        const publicRows = (data ?? []) as unknown as Record<string, any>[];
+        if (active) setExams(publicRows.map(item => ({
           ...item,
           access_url: linkMap.get(item.id) ?? ""
         })) as Exam[]);
