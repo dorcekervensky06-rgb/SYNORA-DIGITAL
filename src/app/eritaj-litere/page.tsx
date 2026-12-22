@@ -85,7 +85,7 @@ export default function EritajLiterePage() {
 
       <section className="library-banner">
         <div>
-          <p className="eyebrow">SYNORA · PATRIMOINE LITTÉRAIRE ET SCIENTIFIQUE</p>
+          <p className="eyebrow">SYNORA · HÉRITAGE LITTÉRAIRE · HAÏTI ET RECHERCHE</p>
           <h1>SYNORA <em>HÉRITAGE LITTÉRAIRE</em></h1>
           <p className="intro">Un espace consacré à la conservation, au classement et à la consultation des œuvres littéraires, des recherches, des publications académiques et des textes juridiques.</p>
         </div>
@@ -112,7 +112,7 @@ export default function EritajLiterePage() {
           >
             <span className="module-topline">
               <span className="module-logo"><span className="module-emblem heritage-collection-icon" aria-hidden="true">{category.icon === "book" ? "📚" : category.icon === "research" ? "🔬" : "⚖️"}</span></span>
-              <span className="module-kicker">COLLECTION ERITAJ LITERÈ</span>
+              <span className="module-kicker">COLLECTION HÉRITAGE LITTÉRAIRE</span>
             </span>
             <h2>{category.title}</h2>
             <p>{category.description}</p>
