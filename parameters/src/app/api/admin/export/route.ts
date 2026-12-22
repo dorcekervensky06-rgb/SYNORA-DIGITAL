@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createServiceRoleClient, isAllowedOwner } from "@/lib/admin";
+import { hasAdminSecondFactor } from "@/lib/admin-second-factor";
 
 export const dynamic = "force-dynamic";
 
@@ -8,6 +9,7 @@ export async function GET() {
   const auth = await createSupabaseServerClient();
   const { data: { user } } = await auth.auth.getUser();
   if (!user || !isAllowedOwner(user.email)) return new NextResponse("Accès non autorisé.", { status: 401 });
+  if (!(await hasAdminSecondFactor(user.id))) return new NextResponse("Vérification administrateur requise.", { status: 403 });
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return new NextResponse("Configuration incomplète.", { status: 503 });
 
   const db = createServiceRoleClient();
