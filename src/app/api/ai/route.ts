@@ -152,56 +152,54 @@ export async function POST(request: NextRequest) {
     const reply = completion.choices[0]?.message?.content ?? "Je n’ai pas pu produire de réponse.";
     let conversationId: string | null = parsed.data.conversationId ?? null;
 
-    // Persist text only: never store large image data URLs in the messages table.
-    if (process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
-      try {
-        const supabase = await createSupabaseServerClient();
-        const { data: { user } } = await supabase.auth.getUser();
-
-        if (user) {
-          if (conversationId) {
-            const { data: ownedConversation } = await supabase
-              .from("conversations")
-              .select("id")
-              .eq("id", conversationId)
-              .eq("user_id", user.id)
-              .eq("module", "ai")
-              .maybeSingle();
-            if (!ownedConversation) conversationId = null;
-          }
-
-          if (!conversationId) {
-            const firstUserMessage = parsed.data.messages.find(message => message.role === "user");
-            const firstQuestion = firstUserMessage ? messageText(firstUserMessage.content) : "Nouvelle conversation";
-            const { data: conversation } = await supabase
-              .from("conversations")
-              .insert({ user_id: user.id, title: firstQuestion.slice(0, 90), module: "ai" })
-              .select("id")
-              .single();
-            conversationId = conversation?.id ?? null;
-          }
-
-          if (conversationId) {
-            const latestUserMessage = [...parsed.data.messages].reverse().find(message => message.role === "user");
-            if (latestUserMessage) {
-              const { error: messageSaveError } = await supabase.from("messages").insert([
-                { conversation_id: conversationId, role: "user", content: messageText(latestUserMessage.content) },
-                { conversation_id: conversationId, role: "assistant", content: reply }
-              ]);
-              if (!messageSaveError) {
-                await supabase.from("conversations")
-                  .update({ updated_at: new Date().toISOString() })
-                  .eq("id", conversationId)
-                  .eq("user_id", user.id)
-                  .eq("module", "ai");
-              }
-            }
-          }
-        }
-      } catch {
-        // A database/session issue must not prevent the AI response from being returned.
-      }
+    // Persist text only; surface any persistence failure instead of silently losing work.
+    const supabase = await createSupabaseServerClient();
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    if (authError || !user) {
+      return NextResponse.json({ error: "Votre session a expiré. Reconnectez-vous avant d’enregistrer cette réponse." }, { status: 401 });
     }
+
+    if (conversationId) {
+      const { data: ownedConversation, error: ownershipError } = await supabase
+        .from("conversations")
+        .select("id")
+        .eq("id", conversationId)
+        .eq("user_id", user.id)
+        .eq("module", "ai")
+        .maybeSingle();
+      if (ownershipError) throw ownershipError;
+      if (!ownedConversation) conversationId = null;
+    }
+
+    if (!conversationId) {
+      const firstUserMessage = parsed.data.messages.find(message => message.role === "user");
+      const firstQuestion = firstUserMessage ? messageText(firstUserMessage.content) : "Nouvelle conversation";
+      const { data: conversation, error: conversationError } = await supabase
+        .from("conversations")
+        .insert({ user_id: user.id, title: firstQuestion.slice(0, 90), module: "ai" })
+        .select("id")
+        .single();
+      if (conversationError || !conversation) throw conversationError ?? new Error("Conversation non créée.");
+      conversationId = conversation.id;
+    }
+
+    const latestUserMessage = [...parsed.data.messages].reverse().find(message => message.role === "user");
+    if (!latestUserMessage) {
+      return NextResponse.json({ error: "Aucun message utilisateur à enregistrer." }, { status: 400 });
+    }
+
+    const { error: messageSaveError } = await supabase.from("messages").insert([
+      { conversation_id: conversationId, role: "user", content: messageText(latestUserMessage.content) },
+      { conversation_id: conversationId, role: "assistant", content: reply }
+    ]);
+    if (messageSaveError) throw messageSaveError;
+
+    const { error: updateError } = await supabase.from("conversations")
+      .update({ updated_at: new Date().toISOString() })
+      .eq("id", conversationId)
+      .eq("user_id", user.id)
+      .eq("module", "ai");
+    if (updateError) throw updateError;
 
     return NextResponse.json({ reply, conversationId, mode });
   } catch {
