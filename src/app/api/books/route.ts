@@ -65,6 +65,11 @@ function cleanText(value: unknown): string {
   return cleaned;
 }
 
+function isPdfLink(value: unknown) {
+  if (typeof value !== "string" || !value) return false;
+  try { return new URL(value).pathname.toLowerCase().endsWith(".pdf"); } catch { return false; }
+}
+
 function normalize(value: string) {
   return cleanText(value).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 }
@@ -322,8 +327,9 @@ export async function GET(request: NextRequest) {
         subjects: Array.isArray(book.subjects) ? book.subjects.map(cleanText).filter(Boolean) : [],
         source_name: sourceName,
         rights_note: cleanText(book.rights_note),
-        source_url: isMember ? book.source_url : "",
-        access_url: valid ? book.access_url : ""
+        source_url: isMember && (!isPdfLink(book.source_url) || rightsAllowed) ? book.source_url : "",
+        access_url: valid ? book.access_url : "",
+        has_pdf_link: isPdfLink(book.access_url) || isPdfLink(book.source_url)
       };
     }));
     // Keep the exact paginated rows returned by Supabase. Deduplicating only
