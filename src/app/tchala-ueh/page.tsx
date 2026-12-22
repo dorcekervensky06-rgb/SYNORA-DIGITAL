@@ -108,14 +108,16 @@ export default function TchalaUEHPage() {
     })
     .map((exam) => exam.subject_name)
     .filter((subject): subject is string => Boolean(subject)) : [];
-  const subjects = [...new Set([...(section?.subjects ?? entity?.subjects ?? []), ...databaseSubjects])];
+  const subjects = entity?.code === "FDSE"
+    ? (entity.subjects ?? [])
+    : [...new Set([...(section?.subjects ?? entity?.subjects ?? []), ...databaseSubjects])];
   const selectedExams = useMemo(() => {
     if (!entity || !subjectName) return [];
     const codes = [entity.code, ...(entity.codes ?? [])];
     return exams.filter((exam) => {
       const linked = exam.tchala_ueh_exam_entities?.map((item) => item.institution_code) ?? [];
       const belongs = codes.some((code) => code === exam.institution_code || linked.includes(code)) || linked.includes(entity.code);
-      return belongs && exam.subject_name === subjectName;
+      return belongs && (exam.subject_name === subjectName || (entity.code === "FDSE" && exam.subject_name === "Examens complets"));
     });
   }, [entity, subjectName, exams]);
 
@@ -168,7 +170,7 @@ export default function TchalaUEHPage() {
             const count = exams.filter((exam) => {
               const linked = exam.tchala_ueh_exam_entities?.map((row) => row.institution_code) ?? [];
               const belongs = codes.some((code) => code === exam.institution_code || linked.includes(code)) || linked.includes(entity.code);
-              return belongs && exam.subject_name === subject;
+              return belongs && (exam.subject_name === subject || (entity.code === "FDSE" && exam.subject_name === "Examens complets"));
             }).length;
             return <button key={subject} type="button" className={subjectName === subject ? "tchala-subject selected" : "tchala-subject"} onClick={() => setSubjectName(subject)}>
               <span>{subject}</span><b>{count} examen{count > 1 ? "s" : ""} · Voir →</b>
