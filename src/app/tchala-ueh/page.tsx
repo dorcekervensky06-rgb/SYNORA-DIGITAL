@@ -6,6 +6,7 @@ import { LibraryLogo } from "@/components/Logos";
 import AuthActions from "@/components/AuthActions";
 import CatalogueStatus from "@/components/CatalogueStatus";
 import { createClient } from "@/lib/supabase/client";
+import { createClient as createSupabaseAnonClient } from "@supabase/supabase-js";
 
 type Exam = {
   id: string; institution_name: string; institution_code: string | null;
@@ -59,15 +60,33 @@ export default function TchalaUEHPage() {
     async function loadExams() {
       try {
         const supabase = createClient();
-        const { data, error } = await supabase
+        const { data: { user } } = await supabase.auth.getUser();
+        const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+        const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+        if (!url || !anonKey) throw new Error("Configuration Supabase manquante.");
+        const publicClient = createSupabaseAnonClient(url, anonKey, {
+          auth: { persistSession: false, autoRefreshToken: false }
+        });
+        const { data, error } = await publicClient
           .from("tchala_ueh_public_catalog")
-          .select("id,institution_name,institution_code,subject_name,title,exam_years,year_label,source_name,access_url,verification_status,rights_status,tchala_ueh_exam_entities")
-          .eq("is_published", true)
+          .select("id,institution_name,institution_code,subject_name,title,exam_years,year_label,source_name,verification_status,rights_status,tchala_ueh_exam_entities")
           .order("institution_name", { ascending: true })
           .order("subject_name", { ascending: true })
           .order("title", { ascending: true });
         if (error) throw error;
-        if (active) setExams((data ?? []) as Exam[]);
+        let memberLinks: { id: string; access_url: string }[] = [];
+        if (user) {
+          const { data: links, error: linksError } = await supabase
+            .from("tchala_ueh_member_catalog")
+            .select("id,access_url");
+          if (linksError) throw linksError;
+          memberLinks = links ?? [];
+        }
+        const linkMap = new Map(memberLinks.map(item => [item.id, item.access_url]));
+        if (active) setExams((data ?? []).map(item => ({
+          ...item,
+          access_url: linkMap.get(item.id) ?? ""
+        })) as Exam[]);
       } catch {
         if (active) setLoadError("Impossible de charger les anciens examens. Vérifiez la connexion à la base de données.");
       } finally {
