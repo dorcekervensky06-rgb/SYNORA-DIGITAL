@@ -10,26 +10,37 @@ export default function VisitorStats() {
 
   useEffect(() => {
     let active = true;
-    const key = "synora-parameters-visit-session";
-    if (sessionStorage.getItem(key)) {
-      fetch("/api/visit", { method: "GET", cache: "no-store" })
-        .then(async (response) => {
-          if (!response.ok) throw new Error("stats");
-          return response.json();
-        })
-        .then((data) => { if (active) setStats(data); })
-        .catch(() => { if (active) setUnavailable(true); });
-      return () => { active = false; };
+    const sessionKey = "synora-parameters-visit-session";
+    const visitorKey = "synora-parameters-visitor-id";
+
+    async function load() {
+      try {
+        let response: Response;
+        if (sessionStorage.getItem(sessionKey)) {
+          response = await fetch("/api/visit", { method: "GET", cache: "no-store" });
+        } else {
+          let visitorId = localStorage.getItem(visitorKey);
+          if (!visitorId) {
+            visitorId = crypto.randomUUID();
+            localStorage.setItem(visitorKey, visitorId);
+          }
+          response = await fetch("/api/visit", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ visitorId }),
+            cache: "no-store",
+          });
+          if (response.ok) sessionStorage.setItem(sessionKey, "1");
+        }
+        if (!response.ok) throw new Error("stats");
+        const data = await response.json() as Stats;
+        if (active) setStats(data);
+      } catch {
+        if (active) setUnavailable(true);
+      }
     }
 
-    sessionStorage.setItem(key, "1");
-    fetch("/api/visit", { method: "POST", cache: "no-store" })
-      .then(async (response) => {
-        if (!response.ok) throw new Error("visit");
-        return response.json();
-      })
-      .then((data) => { if (active) setStats(data); })
-      .catch(() => { if (active) setUnavailable(true); });
+    void load();
     return () => { active = false; };
   }, []);
 
@@ -44,7 +55,7 @@ export default function VisitorStats() {
         <strong>{stats ? stats.unique_visitors.toLocaleString("fr-FR") : "—"}</strong>
       </article>
       <p className="public-stats-caption">
-        {unavailable ? "Statistiques temporairement indisponibles." : "Une visite correspond à une session de navigation sur ce portail. Les visiteurs uniques sont estimés à partir d’un identifiant technique haché."}
+        {unavailable ? "Statistiques temporairement indisponibles." : "Une visite correspond à une session de navigation. Un identifiant aléatoire est conservé sur l’appareil et haché avant stockage ; aucune adresse IP n’est enregistrée."}
       </p>
     </div>
   );
