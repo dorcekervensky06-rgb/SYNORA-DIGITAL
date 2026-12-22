@@ -208,11 +208,12 @@ export async function GET(request: NextRequest) {
   try {
     let internalBooks: any[] = [];
     let internalTotal = 0;
+    let isMember = false;
 
     if (url && anonKey) {
       const supabase = await createClient();
       const { data: { user } } = await supabase.auth.getUser();
-      const isMember = Boolean(user);
+      isMember = Boolean(user);
 
       const categoryId = request.nextUrl.searchParams.get("category_id")?.trim() ?? "";
       const disciplineId = request.nextUrl.searchParams.get("discipline_id")?.trim() ?? "";
