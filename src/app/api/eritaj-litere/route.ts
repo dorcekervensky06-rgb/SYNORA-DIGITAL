@@ -50,7 +50,7 @@ export async function GET(request: NextRequest) {
         source_name: item.source_name,
         source_url: item.source_url,
         access_url: item.access_url,
-        access_status: item.access_url ? "full_text_pdf" : "notice_only",
+        access_status: item.access_url ? "page_with_download" : "notice_only",
         rights_note: item.rights_note,
         verification_note: item.verification_note,
         document_type: "literary"
