@@ -9,8 +9,8 @@ export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
   appleWebApp: { capable: true, title: "SYNORA", statusBarStyle: "default" },
   icons: {
-    icon: [{ url: "/synora-app-icon.svg", type: "image/svg+xml", sizes: "any" }],
-    apple: [{ url: "/synora-app-icon.svg", type: "image/svg+xml", sizes: "any" }]
+    icon: [{ url: "/icon.png", type: "image/png", sizes: "512x512" }],
+    apple: [{ url: "/apple-icon.png", type: "image/png", sizes: "180x180" }]
   },
   formatDetection: { telephone: false }
 };
