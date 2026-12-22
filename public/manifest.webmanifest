@@ -7,12 +7,13 @@
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#f2f9ff",
-  "theme_color": "#168bd0",
+  "background_color": "#ffffff",
+  "theme_color": "#0b2a78",
   "categories": ["education", "books", "productivity"],
   "icons": [
     {"src": "/icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
-    {"src": "/icon.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+    {"src": "/icon.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+    {"src": "/apple-icon.png", "sizes": "180x180", "type": "image/png", "purpose": "any"}
   ],
   "id": "/",
   "display_override": ["standalone", "minimal-ui"],
