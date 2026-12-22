@@ -39,8 +39,9 @@ export async function GET(request: NextRequest) {
     const isMember = Boolean(user);
 
     if (category === "Œuvres haïtiennes") {
-      const fields = "id,title,author,publication_year,language,source_name,rights_status,rights_note,verification_note,document_type,resource_type" + ",source_url,access_url";
-      let query = supabase.from("eritaj_resources").select(fields, { count: "exact" })
+      const fields = "id,title,author,publication_year,language,source_name,rights_status,rights_note,verification_note,document_type,resource_type" + (isMember ? ",source_url,access_url" : "");
+      const table = isMember ? "eritaj_resources" : "eritaj_resources_public_catalog";
+      let query = supabase.from(table).select(fields, { count: "exact" })
         .eq("is_published", true).eq("resource_type", "oeuvre_haitienne")
         .order("title", { ascending: true }).limit(1500);
       if (search) {
@@ -68,8 +69,9 @@ export async function GET(request: NextRequest) {
     }
 
     if (category === "Textes juridiques") {
-      const fields = "id,title,subtitle,issuing_authority,publication_year,language,instrument_type,subject_area,source_name,legal_status,rights_note,verification_note" + ",source_url,access_url";
-      let query = supabase.from("eritaj_legal_texts").select(fields, { count: "exact" })
+      const fields = "id,title,subtitle,issuing_authority,publication_year,language,instrument_type,subject_area,source_name,legal_status,rights_note,verification_note" + (isMember ? ",source_url,access_url" : "");
+      const table = isMember ? "eritaj_legal_texts" : "eritaj_legal_texts_public_catalog";
+      let query = supabase.from(table).select(fields, { count: "exact" })
         .eq("is_published", true).order("title", { ascending: true }).limit(1500);
       if (search) {
         const safe = search.replace(/[,%()]/g, " ").trim();
@@ -95,8 +97,9 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ category, resources, total: count ?? resources.length });
     }
 
-    const fields = "id,title,author,institution,faculty_department,degree_level,category,publication_year,language,source_name,access_status,rights_note,verification_note" + ",source_url,access_url";
-    let query = supabase.from("eritaj_academic_works").select(fields, { count: "exact" })
+    const fields = "id,title,author,institution,faculty_department,degree_level,category,publication_year,language,source_name,access_status,rights_note,verification_note" + (isMember ? ",source_url,access_url" : "");
+    const table = isMember ? "eritaj_academic_works" : "eritaj_academic_works_public_catalog";
+    let query = supabase.from(table).select(fields, { count: "exact" })
       .eq("is_published", true).in("category", academicCategories)
       .order("title", { ascending: true }).limit(1500);
     if (search) {
