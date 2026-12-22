@@ -91,7 +91,7 @@ export default function PwaManager() {
       >
         {installing ? "Installation en cours…" : "Installer maintenant"}
       </button>
-      {message && <p className="pwa-install-status" role="status">{message}</p>}
+      {message && <p className="pwa-install-status" role="status" style={{ flexBasis: "100%", margin: "4px 0 0", color: "#365d75", fontSize: "12px", lineHeight: 1.6 }}>{message}</p>}
     </section>
   );
 }
