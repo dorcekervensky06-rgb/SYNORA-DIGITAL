@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { createReadOnlyDataClient, isAllowedOwner } from "@/lib/admin";
+import { createServiceRoleClient, isAllowedOwner } from "@/lib/admin";
 
 export async function POST(request: Request) {
   const auth = await createSupabaseServerClient();
@@ -14,7 +14,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Configuration serveur incomplète." }, { status: 503 });
   }
 
-  const db = createReadOnlyDataClient();
+  const db = createServiceRoleClient();
   const { data: actor, error: actorError } = await db
     .from("profiles")
     .select("role")
