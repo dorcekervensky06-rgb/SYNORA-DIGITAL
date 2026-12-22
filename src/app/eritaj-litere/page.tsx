@@ -146,9 +146,7 @@ export default function EritajLiterePage() {
           <div className="eritaj-document-grid">
             {resources.map((resource) => {
               const target = resource.access_url || resource.source_url;
-              const action = resource.access_url
-                ? resource.document_type === "legal" ? "Consulter la source officielle ↗" : "Ouvrir le PDF dans SYNORA ↗"
-                : "Consulter la notice ↗";
+              const action = "Ouvrir sur SYNORA ↗";
               return (
                 <article className="eritaj-document" key={resource.id}>
                   <span className="eritaj-doc-type">{resource.document_type === "legal" ? "TEXTE JURIDIQUE" : resource.document_type === "academic" ? "RESSOURCE ACADÉMIQUE" : "ŒUVRE LITTÉRAIRE"}</span>
@@ -161,9 +159,9 @@ export default function EritajLiterePage() {
                   {!resource.has_pdf_link && !resource.has_epub_link && <small>Source à confirmer — notice bibliographique publiée ; fichier non vérifié ou non disponible.</small> }
                   {resource.document_format && <small>Format détecté : {resource.document_format}</small>}
                   {resource.rights_note && <small>{resource.rights_note}</small>}
-                  {target && (resource.access_url
-                    ? <Link href={`/lecteur-document?url=${encodeURIComponent(target)}&title=${encodeURIComponent(resource.title)}&retour=${encodeURIComponent("/eritaj-litere")}`}>{action}</Link>
-                    : <a href={target} target="_blank" rel="noopener noreferrer">{action}</a>)}
+                  {target
+                    ? <Link className="pwa-install-button" href={`/lecteur-document?url=${encodeURIComponent(target)}&title=${encodeURIComponent(resource.title)}&retour=${encodeURIComponent("/eritaj-litere")}`}>{action}</Link>
+                    : <small className="eritaj-no-link">Lien de consultation non disponible pour le moment.</small>}
                 </article>
               );
             })}
