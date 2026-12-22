@@ -4,6 +4,7 @@ import { createServiceRoleClient } from "@/lib/admin";
 import RoleManager from "./role-manager";
 import AdminWorkspace from "./admin-workspace";
 import DomainWorkspace from "./domain-workspace";
+import SystemHealth from "./system-health";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -126,6 +127,7 @@ export default async function Dashboard() {
     </section>
     <section className="section" id="modules"><div className="section-head"><div><p className="eyebrow">COUVERTURE FONCTIONNELLE</p><h2>Modules SYNORA Digital</h2></div><span className="tag">8 modules vérifiés par requêtes</span></div><div className="module-grid">{modules.map(item => <article className="module" key={item.title}><span className="module-dot"/><h3>{item.title}</h3><p>{item.detail}</p><strong className="module-count">{n(item.value)} élément(s)</strong><small>{item.state}</small></article>)}</div></section>
     <section className="section" id="management"><div className="section-head"><div><p className="eyebrow">ADMINISTRATION CENTRALE</p><h2>14 domaines de gestion</h2></div><span className="tag">État issu des connexions serveur</span></div><div className="branch-grid">{management.map(item => <article className="branch" key={item.title}><strong>{item.title}</strong><span>{item.state}</span><small>{item.detail}</small></article>)}</div></section>
+    <SystemHealth/>
     <DomainWorkspace initialRecords={records}/>
     <AdminWorkspace feedback={(feedbackItems.data || []) as never} announcements={(announcementItems.data || []) as never} campaigns={(campaignItems.data || []) as never}/>
     <section className="section"><div className="section-head"><div><p className="eyebrow">RAPPORTS ET EXPORTATIONS</p><h2>Rapport de données</h2></div><a className="ghost" href="/api/admin/export">Télécharger le rapport CSV</a></div><p className="muted">Le rapport présente les totaux des tables principales de Supabase Staging. Les valeurs indisponibles sont signalées dans le fichier.</p></section>
