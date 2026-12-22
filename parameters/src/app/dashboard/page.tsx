@@ -1,50 +1,135 @@
 import { redirect } from "next/navigation";
 import { getAdminSession } from "@/lib/admin-session";
-import { createServiceRoleClient,isAllowedOwner } from "@/lib/admin";
+import { createServiceRoleClient } from "@/lib/admin";
 import RoleManager from "./role-manager";
 import AdminWorkspace from "./admin-workspace";
+import DomainWorkspace from "./domain-workspace";
 
-export const dynamic="force-dynamic";
-export const revalidate=0;
-const modules=[["Bibliothèque numérique","Catalogue, notices et consultations"],["SYNORA AI","Utilisation et demandes IA"],["SYNORA Héritage","Ressources et archives culturelles"],["SYNORA Baccalauréat","Ressources et examens du bac"],["TCHALA UEH","Examens et ressources universitaires"],["Comptes et authentification","Inscription, connexion et profils"],["Feedback et réclamations","Retours et demandes utilisateurs"],["Annonces et notifications","Communications de la plateforme"]];
-const managementAreas=["Centre de contrôle","Analytique et suivi des utilisateurs","Centre de sécurité","Gestion de projets","Gestion financière et commerciale","Support et communication","Infrastructure et bases de données","Ressources humaines","Relation utilisateurs (CRM)","Marketing","Gestion de l’intelligence artificielle","Centre documentaire","Rapports et exportations","Centre de notifications"];
-const activeAreas=new Set(["Centre de contrôle","Analytique et suivi des utilisateurs","Centre de sécurité","Gestion financière et commerciale","Support et communication","Rapports et exportations","Centre de notifications"]);
-function n(v:unknown){if(v===null||v===undefined||v==="")return "—";const x=Number(v);return Number.isFinite(x)?x.toLocaleString("fr-FR"):"—";}
-function s(v:unknown){return v===null||v===undefined||v===""?"—":String(v);}
-function userLabel(id:unknown,users:Record<string,unknown>[]){const found=users.find((entry)=>String(entry.user_id)===String(id));return found?s(found.display_name):s(id);}
-export default async function Dashboard(){
- const user=await getAdminSession();
- if(!user)redirect("/?error=not_authorized");
- if(!process.env.SUPABASE_SERVICE_ROLE_KEY)redirect("/?error=configuration");
- const db=createServiceRoleClient();
- const {data:profile,error:profileError}=await db.from("profiles").select("role").eq("id",user.id).maybeSingle();
- if(profileError||!profile||!["owner","admin"].includes(String(profile.role)))redirect("/?error=not_authorized");
- let overview:Record<string,unknown>|null=null;let users:Record<string,unknown>[]=[];let audit:Record<string,unknown>[]=[];let extendedCounts:Record<string,number|null>={};let feedbackItems:Record<string,unknown>[]=[];let announcementItems:Record<string,unknown>[]=[];let campaignItems:Record<string,unknown>[]=[];let dataError="";
- try{
-  const [o,u,a,bac,tchala,heritage,academic,feedback,announcements,notifications,campaigns,feedbackRows,announcementRows,campaignRows,legalTexts,prepResources]=await Promise.all([db.rpc("admin_dashboard_overview"),db.rpc("admin_user_directory"),db.from("admin_audit_logs").select("id,action,created_at,actor_user_id,target_user_id").order("created_at",{ascending:false}).limit(12),db.from("baccalaureat_exams").select("id",{count:"exact",head:true}),db.from("tchala_ueh_exams").select("id",{count:"exact",head:true}),db.from("eritaj_resources").select("id",{count:"exact",head:true}),db.from("eritaj_academic_works").select("id",{count:"exact",head:true}),db.from("user_feedback").select("id",{count:"exact",head:true}),db.from("announcements").select("id",{count:"exact",head:true}),db.from("user_notifications").select("id",{count:"exact",head:true}),db.from("donation_campaigns").select("id",{count:"exact",head:true}),db.from("user_feedback").select("id,feedback_type,subject,message,status,admin_response,created_at").order("created_at",{ascending:false}).limit(30),db.from("announcements").select("id,title,status,created_at").order("created_at",{ascending:false}).limit(30),db.from("donation_campaigns").select("id,title,description,goal_amount,currency,status,created_at").order("created_at",{ascending:false}).limit(30),db.from("eritaj_legal_texts").select("id",{count:"exact",head:true}),db.from("tchala_preparation_resources").select("id",{count:"exact",head:true})]);
-  if(o.error)throw o.error;
-  overview=Array.isArray(o.data)?(o.data[0] as Record<string,unknown>||null):null;
-  if(u.error)dataError="Répertoire utilisateurs non accessible via l’API actuelle.";else users=(u.data||[]) as Record<string,unknown>[];
-  if(!a.error)audit=(a.data||[]) as Record<string,unknown>[];
-  if(!feedbackRows.error)feedbackItems=(feedbackRows.data||[]) as Record<string,unknown>[];
-  if(!announcementRows.error)announcementItems=(announcementRows.data||[]) as Record<string,unknown>[];
-  if(!campaignRows.error)campaignItems=(campaignRows.data||[]) as Record<string,unknown>[];
-  extendedCounts={bac:bac.error?null:bac.count,tchala:tchala.error?null:tchala.count,heritage:heritage.error?null:heritage.count,academic:academic.error?null:academic.count,feedback:feedback.error?null:feedback.count,announcements:announcements.error?null:announcements.count,notifications:notifications.error?null:notifications.count,campaigns:campaigns.error?null:campaigns.count,legalTexts:legalTexts.error?null:legalTexts.count,prepResources:prepResources.error?null:prepResources.count};
- }catch(err){dataError=err instanceof Error?err.message:"Connexion aux données SYNORA indisponible.";}
- const metrics:Array<[string,unknown]>=[["Utilisateurs",overview?.total_users],["Ressources",overview?.total_books],["Ressources publiées",overview?.published_books],["En attente",overview?.pending_books],["Sessions actives",overview?.active_sessions],["Connexions aujourd’hui",overview?.logins_today],["Recherches aujourd’hui",overview?.searches_today],["Documents analysés",overview?.documents_analyzed],["Articles scientifiques",overview?.total_articles],["Examens BAC",extendedCounts.bac],["Examens TCHALA UEH",extendedCounts.tchala],["Ressources SYNORA Héritage",extendedCounts.heritage],["Travaux académiques",extendedCounts.academic],["Feedback reçus",extendedCounts.feedback],["Annonces",extendedCounts.announcements],["Notifications",extendedCounts.notifications],["Campagnes de dons",extendedCounts.campaigns],["Textes juridiques Héritage",extendedCounts.legalTexts],["Ressources de préparation TCHALA",extendedCounts.prepResources]];
- return <main className="dashboard">
-  <header className="dash-header"><a className="wordmark" href="/">SYNORA <b>PARAMETERS</b></a><div><span>{user.email}</span><form action="/auth/signout" method="post"><button className="ghost">Déconnexion</button></form></div></header>
-  <section className="hero"><p className="eyebrow">CENTRE DE CONTRÔLE · ÉCOSYSTÈME DIGITAL</p><h1>Vue générale <em>SYNORA</em></h1><p>Supervision centralisée de SYNORA Digital 2027 et des 14 domaines de gestion.</p><div className="source-line"><i/> Source : Supabase Staging · lecture sécurisée</div></section>
-  {dataError&&<div className="notice error"><strong>Connexion aux données à finaliser.</strong><br/>{dataError}<br/>Aucun chiffre simulé : les données restent indisponibles tant que la connexion serveur n’est pas configurée.</div>}
-  <section className="section"><div className="section-head"><div><p className="eyebrow">INDICATEURS RÉELS</p><h2>Activité de la plateforme</h2></div><span className="tag">{overview?"Données API":"En attente de connexion"}</span></div><div className="metrics">{metrics.map(([label,value])=><article className="metric" key={String(label)}><small>{label}</small><strong>{overview?n(value):"—"}</strong></article>)}</div></section>
-  <section className="section"><div className="section-head"><div><p className="eyebrow">COMPTES UTILISATEURS</p><h2>Répertoire des comptes</h2></div><span className="tag">{users.length} comptes renvoyés</span></div>
-   {users.length===0?<p className="muted">Aucun compte disponible via la fonction admin_user_directory.</p>:<div className="table-wrap"><table><thead><tr><th>Nom</th><th>E-mail</th><th>Rôle</th><th>Inscription</th><th>Dernière activité</th><th>Gestion</th></tr></thead><tbody>{users.slice(0,50).map((u,i)=><tr key={s(u.user_id||i)}><td>{s(u.display_name)}</td><td>{s(u.email)}</td><td>{s(u.role)}</td><td>{s(u.joined_at)}</td><td>{s(u.last_seen_at)}</td><td><RoleManager userId={String(u.user_id)} role={String(u.role)} canManage={profile.role==="owner"}/></td></tr>)}</tbody></table></div>}
-  </section>
-  <section className="section"><div className="section-head"><div><p className="eyebrow">COUVERTURE FONCTIONNELLE</p><h2>Modules SYNORA Digital</h2></div><span className="tag">8 domaines suivis</span></div><div className="module-grid">{modules.map(([name,desc])=><article className="module" key={name}><span className="module-dot"/><h3>{name}</h3><p>{desc}</p><small>Suivi détaillé à relier aux événements du module</small></article>)}</div></section>
-  <section className="section"><div className="section-head"><div><p className="eyebrow">ADMINISTRATION CENTRALE</p><h2>14 domaines de gestion</h2></div><span className="tag">Espaces fonctionnels</span></div><div className="branch-grid">{managementAreas.map(name=><article className="branch" key={name}><strong>{name}</strong><span>{activeAreas.has(name)?"Fonctions disponibles":"À connecter"}</span><small>{activeAreas.has(name)?"Outils reliés aux données réelles de Staging":"Connecteurs et règles métier à compléter avant activation"}</small></article>)}</div></section>
-  <AdminWorkspace feedback={feedbackItems as never} announcements={announcementItems as never} campaigns={campaignItems as never}/>
-  <section className="section"><div className="section-head"><div><p className="eyebrow">RAPPORTS ET EXPORTATIONS</p><h2>Rapport de données</h2></div><a className="ghost" href="/api/admin/export">Télécharger le rapport CSV</a></div></section>
-  <section className="section"><div className="section-head"><div><p className="eyebrow">SÉCURITÉ</p><h2>Journal administratif</h2></div><span className="tag">{audit.length} événements</span></div>{audit.length?audit.map((x,i)=><p className="audit-row" key={s(x.id||i)}><b>{s(x.action)}</b><small>{s(x.created_at)} · acteur {userLabel(x.actor_user_id,users)}</small></p>):<p className="muted">Aucune entrée disponible ou journal non exposé.</p>}</section>
-  <footer>© {new Date().getFullYear()} SYNORA · Parameters est une application séparée. Les changements de rôle sont réservés au propriétaire et journalisés. Les modules de paiement et les données de production restent hors périmètre.</footer>
- </main>;
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
+function n(value: unknown) {
+  if (value === null || value === undefined || value === "") return "—";
+  const number = Number(value);
+  return Number.isFinite(number) ? number.toLocaleString("fr-FR") : "—";
+}
+function s(value: unknown) { return value === null || value === undefined || value === "" ? "—" : String(value); }
+function userLabel(id: unknown, users: Record<string, unknown>[]) {
+  const found = users.find(entry => String(entry.user_id) === String(id));
+  return found ? s(found.display_name) : s(id);
+}
+
+export default async function Dashboard() {
+  const user = await getAdminSession();
+  if (!user) redirect("/?error=not_authorized");
+  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) redirect("/?error=configuration");
+  const db = createServiceRoleClient();
+  const { data: profile, error: profileError } = await db.from("profiles").select("role").eq("id", user.id).maybeSingle();
+  if (profileError || !profile || !["owner", "admin"].includes(String(profile.role))) redirect("/?error=not_authorized");
+
+  const [
+    overviewResult, usersResult, auditResult, booksResult, bacResult, tchalaResult,
+    heritageResult, academicResult, legalResult, prepResult, feedbackResult,
+    announcementResult, notificationResult, campaignResult, activityResult,
+    documentsResult, conversationsResult, workspaceResult, sessionsResult
+  ] = await Promise.all([
+    db.rpc("admin_dashboard_overview"),
+    db.rpc("admin_user_directory"),
+    db.from("admin_audit_logs").select("id,action,created_at,actor_user_id,target_user_id").order("created_at", { ascending: false }).limit(20),
+    db.from("books").select("id", { count: "exact", head: true }),
+    db.from("baccalaureat_exams").select("id", { count: "exact", head: true }),
+    db.from("tchala_ueh_exams").select("id", { count: "exact", head: true }),
+    db.from("eritaj_resources").select("id", { count: "exact", head: true }),
+    db.from("eritaj_academic_works").select("id", { count: "exact", head: true }),
+    db.from("eritaj_legal_texts").select("id", { count: "exact", head: true }),
+    db.from("tchala_preparation_resources").select("id", { count: "exact", head: true }),
+    db.from("user_feedback").select("id", { count: "exact", head: true }),
+    db.from("announcements").select("id", { count: "exact", head: true }),
+    db.from("user_notifications").select("id", { count: "exact", head: true }),
+    db.from("donation_campaigns").select("id", { count: "exact", head: true }),
+    db.from("activity_events").select("id", { count: "exact", head: true }),
+    db.from("documents").select("id", { count: "exact", head: true }),
+    db.from("conversations").select("id", { count: "exact", head: true }),
+    db.from("admin_workspace_records").select("id,area,title,description,status,created_at,updated_at").order("updated_at", { ascending: false }).limit(250),
+    db.from("user_sessions").select("id", { count: "exact", head: true })
+  ]);
+
+  const overview = overviewResult.error ? null : (Array.isArray(overviewResult.data) ? overviewResult.data[0] : null) as Record<string, unknown> | null;
+  const users = usersResult.error ? [] : (usersResult.data || []) as Record<string, unknown>[];
+  const audit = auditResult.error ? [] : (auditResult.data || []) as Record<string, unknown>[];
+  const feedbackItems = await db.from("user_feedback").select("id,feedback_type,subject,message,status,admin_response,created_at").order("created_at", { ascending: false }).limit(40);
+  const announcementItems = await db.from("announcements").select("id,title,status,created_at").order("created_at", { ascending: false }).limit(40);
+  const campaignItems = await db.from("donation_campaigns").select("id,title,description,goal_amount,currency,status,created_at").order("created_at", { ascending: false }).limit(40);
+  const records = workspaceResult.error ? [] : (workspaceResult.data || []) as { id: string; area: "projects" | "human_resources" | "crm" | "marketing" | "ai_operations" | "infrastructure" | "document_center"; title: string; description: string; status: string; created_at: string; updated_at: string }[];
+
+  const count = (result: { count: number | null; error: unknown }) => result.error ? null : result.count;
+  const metricItems: [string, unknown][] = [
+    ["Comptes utilisateurs", overview?.total_users],
+    ["Livres et notices", count(booksResult)],
+    ["Ressources publiées", overview?.published_books],
+    ["Ressources en attente", overview?.pending_books],
+    ["Sessions enregistrées", count(sessionsResult)],
+    ["Connexions aujourd’hui", overview?.logins_today],
+    ["Recherches aujourd’hui", overview?.searches_today],
+    ["Documents analysés", overview?.documents_analyzed],
+    ["Conversations SYNORA AI", count(conversationsResult)],
+    ["Examens BAC", count(bacResult)],
+    ["Examens TCHALA UEH", count(tchalaResult)],
+    ["Ressources SYNORA Héritage", count(heritageResult)],
+    ["Travaux académiques", count(academicResult)],
+    ["Textes juridiques", count(legalResult)],
+    ["Ressources de préparation", count(prepResult)],
+    ["Feedback reçus", count(feedbackResult)],
+    ["Annonces", count(announcementResult)],
+    ["Notifications", count(notificationResult)],
+    ["Campagnes de dons", count(campaignResult)],
+    ["Événements d’activité", count(activityResult)],
+    ["Documents utilisateurs", count(documentsResult)]
+  ];
+
+  const modules = [
+    { title: "Bibliothèque numérique", detail: "Catalogue, notices et consultations", value: count(booksResult), state: booksResult.error ? "Indisponible" : "Connecté" },
+    { title: "SYNORA AI", detail: "Conversations et documents de travail", value: count(conversationsResult), state: conversationsResult.error ? "Indisponible" : "Données connectées" },
+    { title: "SYNORA Héritage", detail: "Ressources, travaux académiques et textes juridiques", value: [count(heritageResult), count(academicResult), count(legalResult)].every(v => v !== null) ? (Number(count(heritageResult)) + Number(count(academicResult)) + Number(count(legalResult))) : null, state: [heritageResult, academicResult, legalResult].some(r => r.error) ? "Partiel" : "Connecté" },
+    { title: "SYNORA Baccalauréat", detail: "Catalogue des examens du baccalauréat", value: count(bacResult), state: bacResult.error ? "Indisponible" : "Connecté" },
+    { title: "TCHALA UEH", detail: "Examens et ressources de préparation", value: [count(tchalaResult), count(prepResult)].every(v => v !== null) ? Number(count(tchalaResult)) + Number(count(prepResult)) : null, state: tchalaResult.error || prepResult.error ? "Partiel" : "Connecté" },
+    { title: "Comptes et authentification", detail: "Profils, sessions et répertoire utilisateurs", value: usersResult.error ? null : users.length, state: usersResult.error ? "Indisponible" : "Connecté" },
+    { title: "Feedback et réclamations", detail: "Retours utilisateurs et réponses administratives", value: count(feedbackResult), state: feedbackResult.error ? "Indisponible" : "Connecté" },
+    { title: "Annonces et notifications", detail: "Diffusion d’annonces et notifications en base", value: count(notificationResult), state: announcementResult.error || notificationResult.error ? "Partiel" : "Connecté" }
+  ];
+
+  const management = [
+    { title: "Centre de contrôle", detail: "Vue générale et indicateurs", state: overviewResult.error ? "Indisponible" : "Connecté" },
+    { title: "Analytique et suivi des utilisateurs", detail: "Statistiques, événements et sessions", state: overviewResult.error || activityResult.error ? "Partiel" : "Connecté" },
+    { title: "Centre de sécurité", detail: "Rôles, journal administratif et contrôles d’accès", state: auditResult.error || usersResult.error ? "Partiel" : "Connecté" },
+    { title: "Gestion de projets", detail: "Registre des projets et suivi", state: workspaceResult.error ? "Indisponible" : "Registre connecté" },
+    { title: "Gestion financière et commerciale", detail: "Campagnes et objectifs de dons; paiements désactivés", state: campaignResult.error ? "Indisponible" : "Connecté" },
+    { title: "Support et communication", detail: "Réclamations et annonces", state: feedbackResult.error || announcementResult.error ? "Partiel" : "Connecté" },
+    { title: "Infrastructure et bases de données", detail: "Accès aux tables et registre des interventions", state: workspaceResult.error ? "Partiel" : "Registre connecté" },
+    { title: "Ressources humaines", detail: "Registre administratif des équipes", state: workspaceResult.error ? "Indisponible" : "Registre connecté" },
+    { title: "Relation utilisateurs (CRM)", detail: "Registre des dossiers et demandes utilisateurs", state: workspaceResult.error ? "Indisponible" : "Registre connecté" },
+    { title: "Marketing", detail: "Registre des actions et campagnes de communication", state: workspaceResult.error ? "Indisponible" : "Registre connecté" },
+    { title: "Gestion de l’intelligence artificielle", detail: "Registre des tâches et contrôles IA", state: workspaceResult.error || conversationsResult.error ? "Partiel" : "Registre connecté" },
+    { title: "Centre documentaire", detail: "Documents utilisateurs et registre administratif", state: documentsResult.error || workspaceResult.error ? "Partiel" : "Connecté" },
+    { title: "Rapports et exportations", detail: "Export CSV des indicateurs", state: "Export disponible" },
+    { title: "Centre de notifications", detail: "Annonces et notifications en base", state: announcementResult.error || notificationResult.error ? "Partiel" : "Connecté" }
+  ];
+
+  return <main className="dashboard">
+    <header className="dash-header"><a className="wordmark" href="/">SYNORA <b>PARAMETERS</b></a><div><span>{user.email}</span><form action="/auth/signout" method="post"><button className="ghost">Déconnexion</button></form></div></header>
+    <section className="hero"><p className="eyebrow">CENTRE DE CONTRÔLE · ÉCOSYSTÈME DIGITAL</p><h1>Vue générale <em>SYNORA</em></h1><p>Supervision administrative des modules SYNORA Digital et des 14 domaines de gestion.</p><div className="source-line"><i/> Source : Supabase Staging · données réelles · aucun chiffre simulé</div>
+      <nav className="dashboard-nav"><a href="#indicators">Indicateurs</a><a href="#accounts">Comptes</a><a href="#modules">Modules</a><a href="#management">Domaines</a><a href="#domain-workspace">Registres</a><a href="#admin-workspace">Support et dons</a><a href="#audit">Sécurité</a></nav>
+    </section>
+    <section className="section" id="indicators"><div className="section-head"><div><p className="eyebrow">INDICATEURS RÉELS</p><h2>Activité de la plateforme</h2></div><span className="tag">{overview ? "Données API connectées" : "Statistiques partiellement indisponibles"}</span></div><div className="metrics">{metricItems.map(([label, value]) => <article className="metric" key={label}><small>{label}</small><strong>{n(value)}</strong></article>)}</div></section>
+    <section className="section" id="accounts"><div className="section-head"><div><p className="eyebrow">COMPTES UTILISATEURS</p><h2>Répertoire des comptes</h2></div><span className="tag">{users.length} compte(s) affiché(s) · limite 250</span></div>
+      {users.length === 0 ? <p className="muted">Aucun compte disponible via le répertoire administrateur.{usersResult.error ? " Vérifiez la fonction SQL admin_user_directory." : ""}</p> : <div className="table-wrap"><table><thead><tr><th>Nom</th><th>E-mail</th><th>Rôle</th><th>Inscription</th><th>Dernière activité</th><th>Gestion</th></tr></thead><tbody>{users.slice(0, 250).map((entry, index) => <tr key={s(entry.user_id || index)}><td>{s(entry.display_name)}</td><td>{s(entry.email)}</td><td>{s(entry.role)}</td><td>{s(entry.joined_at)}</td><td>{s(entry.last_seen_at)}</td><td><RoleManager userId={String(entry.user_id)} role={String(entry.role)} canManage={profile.role === "owner"}/></td></tr>)}</tbody></table></div>}
+    </section>
+    <section className="section" id="modules"><div className="section-head"><div><p className="eyebrow">COUVERTURE FONCTIONNELLE</p><h2>Modules SYNORA Digital</h2></div><span className="tag">8 modules vérifiés par requêtes</span></div><div className="module-grid">{modules.map(item => <article className="module" key={item.title}><span className="module-dot"/><h3>{item.title}</h3><p>{item.detail}</p><strong className="module-count">{n(item.value)} élément(s)</strong><small>{item.state}</small></article>)}</div></section>
+    <section className="section" id="management"><div className="section-head"><div><p className="eyebrow">ADMINISTRATION CENTRALE</p><h2>14 domaines de gestion</h2></div><span className="tag">État issu des connexions serveur</span></div><div className="branch-grid">{management.map(item => <article className="branch" key={item.title}><strong>{item.title}</strong><span>{item.state}</span><small>{item.detail}</small></article>)}</div></section>
+    <DomainWorkspace initialRecords={records}/>
+    <AdminWorkspace feedback={(feedbackItems.data || []) as never} announcements={(announcementItems.data || []) as never} campaigns={(campaignItems.data || []) as never}/>
+    <section className="section"><div className="section-head"><div><p className="eyebrow">RAPPORTS ET EXPORTATIONS</p><h2>Rapport de données</h2></div><a className="ghost" href="/api/admin/export">Télécharger le rapport CSV</a></div><p className="muted">Le rapport présente les totaux des tables principales de Supabase Staging. Les valeurs indisponibles sont signalées dans le fichier.</p></section>
+    <section className="section" id="audit"><div className="section-head"><div><p className="eyebrow">SÉCURITÉ ET TRAÇABILITÉ</p><h2>Journal administratif</h2></div><span className="tag">{audit.length} événement(s) récent(s)</span></div>{audit.length ? audit.map((entry, index) => <p className="audit-row" key={s(entry.id || index)}><b>{s(entry.action)}</b><small>{s(entry.created_at)} · acteur {userLabel(entry.actor_user_id, users)}</small></p>) : <p className="muted">Aucun événement disponible ou journal non exposé.</p>}</section>
+    <footer>© {new Date().getFullYear()} SYNORA · Parameters est une application administrative séparée. Les données affichées proviennent de Supabase Staging. Aucun paiement ni accès à la base Production n’est activé ici.</footer>
+  </main>;
 }
