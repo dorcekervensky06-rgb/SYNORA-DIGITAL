@@ -1,4 +1,4 @@
-const CACHE_NAME = "synora-shell-v4";
+const CACHE_NAME = "synora-shell-v5";
 const OFFLINE_URL = "/hors-ligne";
 const PRECACHE = [OFFLINE_URL, "/icon.png", "/apple-icon.png", "/manifest.webmanifest"];
 
