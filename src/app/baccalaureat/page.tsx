@@ -38,7 +38,7 @@ export default function BaccalaureatPage() {
       try {
         const supabase = createClient();
         const { data, error } = await supabase
-          .from("baccalaureat_exams")
+          .from("baccalaureat_public_catalog")
           .select("original_document_id, title, subject, exam_year, series, exam_type, file_format, access_url, verification_status")
           .eq("is_published", true)
           .not("subject", "ilike", "%NS3%")
