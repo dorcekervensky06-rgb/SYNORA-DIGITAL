@@ -5,6 +5,13 @@ export const runtime = "nodejs";
 
 const categories = new Set(["Œuvres haïtiennes", "Travaux scientifiques", "Textes juridiques"]);
 const academicCategories = ["Articles", "Doctorat", "Licence", "Master", "Thèses"];
+const allowedRights = ["public_domain_verified", "open_access_licensed", "free_access_authorized"];
+const isPdfLink = (value: unknown) => {
+  if (typeof value !== "string" || !value) return false;
+  try { return new URL(value).pathname.toLowerCase().endsWith(".pdf"); } catch { return false; }
+};
+const safeSourceUrl = (value: unknown, rightsAllowed: boolean) =>
+  typeof value === "string" && (!isPdfLink(value) || rightsAllowed) ? value : "";
 
 export async function GET(request: NextRequest) {
   const category = request.nextUrl.searchParams.get("category")?.trim() ?? "";
@@ -35,7 +42,7 @@ export async function GET(request: NextRequest) {
         .eq("is_published", true)
         .eq("resource_type", "oeuvre_haitienne")
         .order("title", { ascending: true })
-        .limit(60);
+        .limit(1500);
       if (search) {
         const safe = search.replace(/[,%()]/g, " ").trim();
         if (safe) query = query.or(`title.ilike.%${safe}%,author.ilike.%${safe}%,source_name.ilike.%${safe}%`);
@@ -49,14 +56,16 @@ export async function GET(request: NextRequest) {
         year: item.publication_year,
         language: item.language,
         source_name: item.source_name,
-        source_url: isMember ? item.source_url : "",
-        access_url: isMember && ["public_domain_verified", "open_access_licensed", "free_access_authorized"].includes(item.rights_status) ? item.access_url : "",
-        access_status: item.access_url && ["public_domain_verified", "open_access_licensed", "free_access_authorized"].includes(item.rights_status) ? "page_with_download" : "notice_only",
+        source_url: isMember ? safeSourceUrl(item.source_url, allowedRights.includes(item.rights_status)) : "",
+        access_url: isMember && allowedRights.includes(item.rights_status) && isPdfLink(item.access_url) ? item.access_url : "",
+        has_pdf_link: isPdfLink(item.access_url) || isPdfLink(item.source_url),
+        access_status: isPdfLink(item.access_url) || isPdfLink(item.source_url) ? (allowedRights.includes(item.rights_status) ? "pdf_available_after_check" : "pdf_rights_pending") : "notice_only",
         rights_note: item.rights_note,
         verification_note: item.verification_note,
         document_type: "literary"
       }));
-      return NextResponse.json({ category, resources, total: count ?? resources.length });
+      const visibleResources = isMember ? resources.filter((item) => item.has_pdf_link) : resources;
+      return NextResponse.json({ category, resources: visibleResources, total: isMember ? visibleResources.length : (count ?? resources.length) });
     }
 
     if (category === "Textes juridiques") {
@@ -80,14 +89,17 @@ export async function GET(request: NextRequest) {
         year: item.publication_year,
         language: item.language,
         source_name: item.source_name,
-        source_url: isMember && item.legal_status !== "à vérifier" ? item.source_url : "",
-        access_url: isMember && item.legal_status !== "à vérifier" ? item.access_url : "",
+        source_url: isMember ? safeSourceUrl(item.source_url, false) : "",
+        access_url: "",
+        has_pdf_link: isPdfLink(item.access_url) || isPdfLink(item.source_url),
+        access_status: isPdfLink(item.access_url) || isPdfLink(item.source_url) ? "pdf_rights_pending" : "notice_only",
         legal_status: item.legal_status,
         rights_note: item.rights_note,
         verification_note: item.verification_note,
         document_type: "legal"
       }));
-      return NextResponse.json({ category, resources, total: count ?? resources.length });
+      const visibleResources = isMember ? resources.filter((item) => item.has_pdf_link) : resources;
+      return NextResponse.json({ category, resources: visibleResources, total: isMember ? visibleResources.length : (count ?? resources.length) });
     }
 
     const fields = "id,title,author,institution,faculty_department,degree_level,category,publication_year,language,source_name,access_status,rights_note,verification_note" + (isMember ? ",source_url,access_url" : "");
@@ -111,14 +123,16 @@ export async function GET(request: NextRequest) {
       year: item.publication_year,
       language: item.language,
       source_name: item.source_name,
-      source_url: isMember ? item.source_url : "",
+      source_url: isMember ? safeSourceUrl(item.source_url, false) : "",
       access_url: "",
-      access_status: item.access_status === "catalogue_record" ? "catalogue_record" : "notice_only",
+      has_pdf_link: isPdfLink(item.access_url) || isPdfLink(item.source_url),
+      access_status: isPdfLink(item.access_url) || isPdfLink(item.source_url) ? "pdf_rights_pending" : (item.access_status === "catalogue_record" ? "catalogue_record" : "notice_only"),
       rights_note: item.rights_note,
       verification_note: item.verification_note,
       document_type: "academic"
     }));
-    return NextResponse.json({ category, resources, total: count ?? resources.length });
+    const visibleResources = isMember ? resources.filter((item) => item.has_pdf_link) : resources;
+    return NextResponse.json({ category, resources: visibleResources, total: isMember ? visibleResources.length : (count ?? resources.length) });
   } catch (error) {
     console.error("SYNORA HÉRITAGE catalogue:", error);
     return NextResponse.json({ error: "Impossible de charger cette collection pour le moment." }, { status: 503 });
