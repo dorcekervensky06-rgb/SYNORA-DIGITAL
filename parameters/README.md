@@ -20,14 +20,15 @@ Configurer dans le nouveau site Parameters :
 - NEXT_PUBLIC_SUPABASE_URL : URL du projet Supabase Staging uniquement pendant les tests et la validation.
 - NEXT_PUBLIC_SUPABASE_ANON_KEY : clé publique/anon du même projet Supabase.
 - SUPABASE_SERVICE_ROLE_KEY : clé service-role du même projet, server-side uniquement. Ne jamais la mettre dans le dépôt, une variable NEXT_PUBLIC ou du code navigateur.
-- PARAMETERS_OWNER_EMAILS : liste séparée par virgules des trois adresses autorisées fournies par le propriétaire.
+- PARAMETERS_OWNER_EMAILS : liste séparée par virgules des adresses des comptes administrateurs autorisés (utilisées uniquement côté serveur pour associer le compte).
+- SYNORA_ADMIN_ACCESS_CODE : code secret unique (12 caractères minimum), défini comme variable secrète Netlify, jamais préfixé par NEXT_PUBLIC.
 - NEXT_PUBLIC_APP_URL : URL du nouveau site Parameters.
 
 Ajouter https://synoradigital-center.netlify.app/auth/callback aux URL autorisées dans Supabase Auth (Site URL / Redirect URLs) avant le premier test de connexion.
 
 ## Données et sécurité
 
-- Connexion par lien magique Supabase ; création automatique de compte désactivée.
+- Connexion par code secret uniquement dans l’interface administrateur ; l’association du compte autorisé est effectuée côté serveur.
 - Les adresses autorisées sont vérifiées côté serveur via PARAMETERS_OWNER_EMAILS.
 - La clé service-role n’est utilisée que côté serveur pour lire les fonctions administratives existantes.
 - Le tableau de bord lit admin_dashboard_overview, admin_user_directory et admin_audit_logs du backend existant.
