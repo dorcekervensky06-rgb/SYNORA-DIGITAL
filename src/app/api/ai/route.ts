@@ -129,7 +129,7 @@ export async function POST(request: NextRequest) {
       message.role === "user" && Array.isArray(message.content) &&
       message.content.some(part => part.type === "image_url")
     );
-    const client = new OpenAI({ apiKey: key });
+    const client = new OpenAI({ apiKey: key, timeout: 50_000, maxRetries: 0 });
     const completion = await client.chat.completions.create({
       model: containsImage
         ? (process.env.OPENAI_VISION_MODEL || "gpt-4o-mini")
@@ -217,26 +217,64 @@ export async function POST(request: NextRequest) {
       }, { status: 200 });
     }
   } catch (err) {
-    const failure = err as { status?: number; code?: string; type?: string; name?: string; message?: string };
-    console.error("[synora-ai] request failed", {
+    const failure = err as {
+      status?: number;
+      code?: string | null;
+      type?: string | null;
+      name?: string;
+      request_id?: string;
+      error?: { code?: string | null; type?: string | null };
+    };
+    const code = failure.code ?? failure.error?.code ?? null;
+    const type = failure.type ?? failure.error?.type ?? null;
+    const name = failure.name ?? "UnknownError";
+    const timeout = name.toLowerCase().includes("timeout") || code === "ETIMEDOUT";
+    const connection = name.toLowerCase().includes("connection") || code === "ECONNRESET" || code === "ENOTFOUND";
+
+    // Log only provider metadata. Never log prompts, uploaded document text, or API credentials.
+    console.error("[synora-ai] provider request failed", {
       status: failure.status ?? null,
-      code: failure.code ?? null,
-      type: failure.type ?? null,
-      name: failure.name ?? "UnknownError",
-      message: (failure.message ?? "Unknown error").slice(0, 500)
+      code,
+      type,
+      name,
+      requestId: failure.request_id ?? null
     });
 
-    let userMessage = "SYNORA AI n’a pas pu traiter cette demande. Réessayez dans quelques instants.";
-    if (failure.status === 401 || failure.status === 403) {
-      userMessage = "Le service IA refuse l’accès. La configuration de la clé API doit être vérifiée par l’administrateur.";
+    const billingCodes = new Set([
+      "insufficient_quota",
+      "credit_balance_exhausted",
+      "billing_not_active",
+      "api_key_spend_limit_exceeded",
+      "project_spend_limit_exceeded",
+      "organization_spend_limit_exceeded",
+      "organization_usage_limit_exceeded"
+    ]);
+
+    let responseStatus = 503;
+    let userMessage = "SYNORA AI ne peut pas joindre le fournisseur pour le moment. Réessayez plus tard.";
+    if (failure.status === 401) {
+      userMessage = "La clé API du service IA est refusée ou révoquée. L’administrateur doit vérifier OPENAI_API_KEY dans Netlify.";
+    } else if (failure.status === 403) {
+      userMessage = "L’accès API est refusé. Vérifiez les autorisations du projet OpenAI et l’accès au modèle.";
+    } else if (code && billingCodes.has(code)) {
+      userMessage = "Le compte API OpenAI a un problème de crédit ou de limite de dépense. Vérifiez la facturation et les limites du projet API.";
     } else if (failure.status === 429) {
-      userMessage = "Le service IA a atteint sa limite temporaire d’utilisation. Réessayez plus tard.";
+      responseStatus = 429;
+      userMessage = "La limite de requêtes du service IA est atteinte. Attendez un instant avant de réessayer.";
+    } else if (code === "model_not_found" || failure.status === 404) {
+      userMessage = "Le modèle configuré n’est pas disponible pour cette clé API. L’administrateur doit vérifier OPENAI_MODEL.";
+    } else if (timeout) {
+      responseStatus = 504;
+      userMessage = "Le service IA met trop de temps à répondre. Réessayez avec une demande plus courte.";
+    } else if (connection) {
+      userMessage = "La connexion au fournisseur IA a échoué. Réessayez dans quelques instants.";
     } else if (typeof failure.status === "number" && failure.status >= 500) {
-      userMessage = "Le fournisseur du service IA est temporairement indisponible. Réessayez plus tard.";
-    } else if (failure.name?.toLowerCase().includes("timeout") || failure.code === "ETIMEDOUT") {
-      userMessage = "La demande a dépassé le délai de réponse du service IA. Réessayez avec un message plus court.";
+      userMessage = "Le fournisseur IA rencontre une panne temporaire. Réessayez plus tard.";
+    } else if (failure.status === 400) {
+      responseStatus = 400;
+      userMessage = "Le fournisseur IA a rejeté le format de la demande. Réessayez avec un message plus simple.";
     }
 
-    return NextResponse.json({ error: userMessage }, { status: 502 });
+    return NextResponse.json({ error: userMessage, providerCode: code }, { status: responseStatus });
   }
 }
