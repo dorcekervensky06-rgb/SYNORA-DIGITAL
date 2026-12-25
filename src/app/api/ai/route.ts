@@ -110,10 +110,10 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Le service de compte est temporairement indisponible." }, { status: 503 });
   }
 
-  const key = process.env.OPENAI_API_KEY;
+  const key = process.env.GEMINI_API_KEY;
   if (!key) {
     return NextResponse.json(
-      { error: "Le service IA n’est pas encore configuré. Ajoutez OPENAI_API_KEY dans les variables serveur." },
+      { error: "Le service IA n’est pas encore configuré. Ajoutez GEMINI_API_KEY dans les variables serveur." },
       { status: 503 }
     );
   }
@@ -129,11 +129,11 @@ export async function POST(request: NextRequest) {
       message.role === "user" && Array.isArray(message.content) &&
       message.content.some(part => part.type === "image_url")
     );
-    const client = new OpenAI({ apiKey: key, timeout: 50_000, maxRetries: 0 });
+    const client = new OpenAI({ apiKey: key, baseURL: "https://generativelanguage.googleapis.com/v1beta/openai/", timeout: 50_000, maxRetries: 0 });
     const completion = await client.chat.completions.create({
       model: containsImage
-        ? (process.env.OPENAI_VISION_MODEL || "gpt-4o-mini")
-        : (process.env.OPENAI_MODEL || "gpt-4o-mini"),
+        ? (process.env.GEMINI_VISION_MODEL || "gemini-2.5-flash")
+        : (process.env.GEMINI_MODEL || "gemini-2.5-flash"),
       messages: [
         {
           role: "system",
@@ -240,29 +240,19 @@ export async function POST(request: NextRequest) {
       requestId: failure.request_id ?? null
     });
 
-    const billingCodes = new Set([
-      "insufficient_quota",
-      "credit_balance_exhausted",
-      "billing_not_active",
-      "api_key_spend_limit_exceeded",
-      "project_spend_limit_exceeded",
-      "organization_spend_limit_exceeded",
-      "organization_usage_limit_exceeded"
-    ]);
-
     let responseStatus = 503;
     let userMessage = "SYNORA AI ne peut pas joindre le fournisseur pour le moment. Réessayez plus tard.";
     if (failure.status === 401) {
-      userMessage = "La clé API du service IA est refusée ou révoquée. L’administrateur doit vérifier OPENAI_API_KEY dans Netlify.";
+      userMessage = "La clé API Gemini est refusée ou révoquée. L’administrateur doit vérifier GEMINI_API_KEY dans Netlify.";
     } else if (failure.status === 403) {
-      userMessage = "L’accès API est refusé. Vérifiez les autorisations du projet OpenAI et l’accès au modèle.";
+      userMessage = "L’accès à Gemini API est refusé. Vérifiez l’éligibilité Free Tier du projet Google AI Studio et les autorisations de l’API.";
     } else if (code && billingCodes.has(code)) {
-      userMessage = "Le compte API OpenAI a un problème de crédit ou de limite de dépense. Vérifiez la facturation et les limites du projet API.";
+      userMessage = "La limite de requêtes ou de quota Gemini est atteinte. Vérifiez les quotas du projet Google AI Studio et réessayez plus tard.";
     } else if (failure.status === 429) {
       responseStatus = 429;
       userMessage = "La limite de requêtes du service IA est atteinte. Attendez un instant avant de réessayer.";
     } else if (code === "model_not_found" || failure.status === 404) {
-      userMessage = "Le modèle configuré n’est pas disponible pour cette clé API. L’administrateur doit vérifier OPENAI_MODEL.";
+      userMessage = "Le modèle Gemini configuré n’est pas disponible pour cette clé API. L’administrateur doit vérifier GEMINI_MODEL.";
     } else if (timeout) {
       responseStatus = 504;
       userMessage = "Le service IA met trop de temps à répondre. Réessayez avec une demande plus courte.";
