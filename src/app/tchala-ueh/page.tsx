@@ -36,7 +36,7 @@ const entities: Entity[] = [
   { name: "INAGHEI", code: "INAGHEI", codes: ["FDSEINAGHEI"], subjects: ["Dissertation", "Culture générale (C.G.)", "Mathématiques"] },
   { name: "FMP", code: "FMP", subjects: ["Français", "Physique", "Chimie", "Biologie", "Anatomie et physiologie"] },
   { name: "FO", code: "FO", subjects: ["Français et connaissances générales", "Culture générale (C.G.)", "Physique et chimie", "Biologie et physiologie"] },
-  { name: "FAMP", code: "FAMP", subjects: ["Français", "Physique", "Mathématiques", "Chimie générale et organique", "Biologie animale et végétale"] },
+  { name: "FAMV", code: "FAMV", subjects: ["Français", "Physique", "Mathématiques", "Chimie générale et organique", "Biologie animale et végétale"] },
   { name: "FDS", code: "FDS", subjects: ["Mathématiques", "Physique", "Chimie", "Topographie", "Français"] },
   { name: "ENST", code: "ENST", subjects: ["Connaissances générales", "Espagnol", "Français", "Mathématiques"] },
   { name: "CHCL", code: "CHCL", subjects: ["Biologie", "Chimie", "Français", "Mathématiques", "Physique", "Examens complets"] },
