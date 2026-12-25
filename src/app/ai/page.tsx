@@ -68,6 +68,7 @@ export default function AIPage() {
   const [imageName, setImageName] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [mode, setMode] = useState<AnalysisMode>("general");
   const [history, setHistory] = useState<ConversationSummary[]>([]);
@@ -145,6 +146,7 @@ export default function AIPage() {
     setImageName("");
     setLoading(true);
     setError("");
+    setNotice("");
 
     // Keep the initial request plus the most recent context within the API limit.
     const contextMessages = next.length > 20 ? [next[0], ...next.slice(-19)] : next;
@@ -167,11 +169,13 @@ export default function AIPage() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Erreur de l’assistant.");
       setMessages([...next, { role: "assistant", content: data.reply }]);
+      if (typeof data.warning === "string" && data.warning) setNotice(data.warning);
       if (data.conversationId) setConversationId(data.conversationId);
       void refreshHistory();
     } catch (err) {
       // Roll back the optimistic message and restore its input for a clean retry.
       setMessages(previousMessages);
+      setNotice("");
       setPrompt(question);
       if (image) {
         setImage(image);
@@ -310,6 +314,7 @@ export default function AIPage() {
         </div>
 
         {error && <p role="alert" className="error">{error}</p>}
+        {notice && <p role="status" className="privacy-note">{notice}</p>}
         {documentContext && (
           <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 12px", borderTop: "1px solid var(--line)" }}>
             <span aria-hidden="true" style={{ fontSize: 24 }}>📄</span>
@@ -339,16 +344,28 @@ export default function AIPage() {
           <small style={{ opacity: 0.75 }}>{selectedMode.description}</small>
         </div>
 
-        <form className="chat-form" onSubmit={send} style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", alignItems: "center", gap: 10, margin: "0 14px", padding: 10 }}>
+        <form className="chat-form" onSubmit={send} style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", alignItems: "stretch", gap: 10, margin: "0 14px", padding: 10 }}>
           <textarea
             value={prompt}
             onChange={event => setPrompt(event.target.value)}
             placeholder="Écrivez votre message ici…"
             aria-label="Votre message à SYNORA AI"
-            rows={4}
+            rows={5}
+            maxLength={8000}
+            spellCheck
             disabled={loading || documentLoading}
-            style={{ gridColumn: "1 / -1", display: "block", width: "100%", minWidth: 0, minHeight: 112, resize: "vertical", border: "1px solid #b9def4", borderRadius: 10, outline: "none", background: "#ffffff", color: "#15364d", padding: "13px 14px", font: "inherit", fontSize: 15, lineHeight: 1.6, textAlign: "left" }}
+            onKeyDown={event => {
+              if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+                event.preventDefault();
+                void send();
+              }
+            }}
+            style={{ gridColumn: "1 / -1", display: "block", boxSizing: "border-box", width: "100%", minWidth: 0, minHeight: 160, maxHeight: 360, resize: "vertical", border: "1px solid #9fc8df", borderRadius: 12, outline: "none", background: "#ffffff", color: "#15364d", padding: "16px", font: "inherit", fontSize: 16, lineHeight: 1.65, textAlign: "left" }}
           />
+          <div style={{ gridColumn: "1 / -1", display: "flex", justifyContent: "space-between", gap: 8, padding: "0 2px", color: "#557083", fontSize: 11 }}>
+            <span>Entrée pour écrire un nouveau paragraphe · Ctrl/⌘ + Entrée pour envoyer</span>
+            <span>{prompt.length}/8000</span>
+          </div>
           <label htmlFor="synora-file-upload" style={{ cursor: documentLoading ? "wait" : "pointer", display: "inline-flex", minHeight: 46, alignItems: "center", justifyContent: "center", padding: "0 16px", whiteSpace: "nowrap", border: "1px solid #8bbbd8", borderRadius: 10, background: "#ffffff", color: "#15364d", fontSize: 13, fontWeight: 700, opacity: documentLoading ? 0.6 : 1 }}>
             {documentLoading ? "Lecture du fichier…" : "＋ Ajouter un fichier"}
           </label>
