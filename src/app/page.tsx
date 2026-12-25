@@ -58,7 +58,7 @@ export default async function HomePage() {
       {registrationNotice && <section aria-label="Inscription obligatoire" style={{ margin: "24px 0", padding: "22px 26px", borderRadius: 18, border: "1px solid var(--border, #d8dce5)", background: "var(--surface, #fff)" }}>
         <h2 style={{ margin: "0 0 8px" }}>{registrationNotice.title}</h2>
         <p style={{ margin: "0 0 16px", lineHeight: 1.65 }}>{registrationNotice.body}</p>
-        <Link href="/inscription" className="admin-action">Créer un compte</Link>
+        <Link href="/connexion#inscription" className="admin-action">Créer un compte</Link>
       </section>}
 
       <div className="home-section-title"><div><p className="eyebrow">NOS ESPACES</p><h2>Explorez l'univers SYNORA</h2></div><span>Des espaces complémentaires, une même ambition.</span></div>
