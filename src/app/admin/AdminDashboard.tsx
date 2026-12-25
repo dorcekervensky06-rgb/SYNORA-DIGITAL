@@ -5,6 +5,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import AdminUsersTable from "./AdminUsersTable";
 import { LibraryLogo } from "@/components/Logos";
+import HomepageNoticeEditor from "./HomepageNoticeEditor";
 
 type Overview = {
   total_users: number; total_books: number; published_books: number; pending_books: number;
@@ -151,6 +152,8 @@ export default function AdminDashboard() {
 
       <AdminUsersTable users={users} canManageRoles={currentUser?.role === "owner"} onChanged={loadDashboard}/>
       </section>
+
+      <HomepageNoticeEditor />
 
       <section id="communication" className="admin-panel">
         <div className="admin-section-heading"><div><p className="eyebrow">RELATION UTILISATEURS</p><h2>Communication et assistance</h2></div></div>
