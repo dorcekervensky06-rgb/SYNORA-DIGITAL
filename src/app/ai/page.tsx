@@ -78,7 +78,6 @@ export default function AIPage() {
   const [documentType, setDocumentType] = useState<"PDF" | "tableur">("PDF");
   const [spreadsheetSummary, setSpreadsheetSummary] = useState("");
   const [documentLoading, setDocumentLoading] = useState(false);
-  const [uploadType, setUploadType] = useState<"image" | "pdf" | "sheet">("pdf");
 
   async function refreshHistory() {
     setHistoryLoading(true);
@@ -191,7 +190,12 @@ export default function AIPage() {
 
     setError("");
 
-    if (uploadType === "image") {
+    const extension = file.name.toLowerCase().split(".").pop();
+    const isImage = ACCEPTED_IMAGE_TYPES.includes(file.type);
+    const isPdf = file.type === "application/pdf" || extension === "pdf";
+    const isSpreadsheet = ["xlsx", "xlsm", "csv"].includes(extension || "");
+
+    if (isImage) {
       if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) {
         setError("Format d’image non pris en charge. Utilisez PNG, JPEG, WebP ou GIF.");
         return;
@@ -210,16 +214,8 @@ export default function AIPage() {
       return;
     }
 
-    const isPdf = uploadType === "pdf";
-    const extension = file.name.toLowerCase().split(".").pop();
-    const validDocument = isPdf
-      ? file.type === "application/pdf" || extension === "pdf"
-      : extension === "xlsx" || extension === "xlsm" || extension === "csv";
-
-    if (!validDocument) {
-      setError(isPdf
-        ? "Choisissez un document PDF."
-        : "Choisissez un fichier Excel (.xlsx, .xlsm) ou CSV.");
+    if (!isPdf && !isSpreadsheet) {
+      setError("Format non pris en charge. Ajoutez une image (PNG, JPEG, WebP, GIF), un PDF, un fichier Excel ou un CSV.");
       return;
     }
     if (file.size > 4 * 1024 * 1024) {
@@ -343,38 +339,28 @@ export default function AIPage() {
           <small style={{ opacity: 0.75 }}>{selectedMode.description}</small>
         </div>
 
-        <form className="chat-form" onSubmit={send}>
-          <select
-            aria-label="Type de fichier à ajouter"
-            value={uploadType}
-            onChange={event => setUploadType(event.target.value as "image" | "pdf" | "sheet")}
-            disabled={documentLoading || loading}
-            style={{ maxWidth: 145, minWidth: 112, border: "1px solid #34527b", borderRadius: 9, background: "transparent", color: "inherit", padding: "8px 6px", fontSize: 12 }}
-          >
-            <option value="image">Image</option>
-            <option value="pdf">Document PDF</option>
-            <option value="sheet">Excel / CSV</option>
-          </select>
-          <label htmlFor="synora-file-upload" style={{ cursor: documentLoading ? "wait" : "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", padding: "0 12px", whiteSpace: "nowrap", border: "1px solid #34527b", borderRadius: 9, fontSize: 12, fontWeight: 700, opacity: documentLoading ? 0.6 : 1 }}>
-            {documentLoading ? "Lecture…" : "＋ Ajouter un fichier"}
+        <form className="chat-form" onSubmit={send} style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", alignItems: "center", gap: 10, margin: "0 14px", padding: 10 }}>
+          <textarea
+            value={prompt}
+            onChange={event => setPrompt(event.target.value)}
+            placeholder="Écrivez votre message ici…"
+            aria-label="Votre message à SYNORA AI"
+            rows={4}
+            disabled={loading || documentLoading}
+            style={{ gridColumn: "1 / -1", display: "block", width: "100%", minWidth: 0, minHeight: 112, resize: "vertical", border: "1px solid #b9def4", borderRadius: 10, outline: "none", background: "#ffffff", color: "#15364d", padding: "13px 14px", font: "inherit", fontSize: 15, lineHeight: 1.6, textAlign: "left" }}
+          />
+          <label htmlFor="synora-file-upload" style={{ cursor: documentLoading ? "wait" : "pointer", display: "inline-flex", minHeight: 46, alignItems: "center", justifyContent: "center", padding: "0 16px", whiteSpace: "nowrap", border: "1px solid #8bbbd8", borderRadius: 10, background: "#ffffff", color: "#15364d", fontSize: 13, fontWeight: 700, opacity: documentLoading ? 0.6 : 1 }}>
+            {documentLoading ? "Lecture du fichier…" : "＋ Ajouter un fichier"}
           </label>
           <input
             id="synora-file-upload"
             type="file"
-            accept={uploadType === "image" ? "image/png,image/jpeg,image/webp,image/gif" : uploadType === "pdf" ? "application/pdf,.pdf" : ".xlsx,.xlsm,.csv"}
+            accept="image/png,image/jpeg,image/webp,image/gif,application/pdf,.pdf,.xlsx,.xlsm,.csv"
             onChange={chooseSelectedFile}
             disabled={documentLoading || loading}
             style={{ display: "none" }}
           />
-          <textarea
-            value={prompt}
-            onChange={event => setPrompt(event.target.value)}
-            placeholder="Écrivez votre question ou donnez vos instructions à SYNORA AI…"
-            aria-label="Votre question"
-            rows={2}
-            style={{ flex: 1, minWidth: 0, resize: "vertical", border: 0, outline: 0, background: "transparent", color: "inherit", padding: "10px 12px", font: "inherit", lineHeight: 1.5 }}
-          />
-          <button disabled={loading || documentLoading || (!prompt.trim() && !image && !documentContext)}>Envoyer ↗</button>
+          <button type="submit" disabled={loading || documentLoading || (!prompt.trim() && !image && !documentContext)} style={{ minHeight: 46, padding: "0 20px" }}>Envoyer ↗</button>
         </form>
         <p className="privacy-note">
           SYNORA AI et l’historique sont réservés aux utilisateurs connectés. Les échanges réussis sont conservés dans votre espace SYNORA.
