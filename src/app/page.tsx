@@ -3,6 +3,7 @@ import { LibraryLogo } from "@/components/Logos";
 import AuthActions from "@/components/AuthActions";
 import PwaManager from "@/components/PwaManager";
 import SiteMenu from "@/components/SiteMenu";
+import { createClient } from "@/lib/supabase/server";
 
 const modules = [
   { title: "SYNORA Bibliothèque", description: "Recherchez des livres, des articles scientifiques, des mémoires et des ressources documentaires.", href: "/bibliotheque", kind: "library", image: "https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=1000&q=85", action: "Accéder à la bibliothèque", points: ["Recherche documentaire", "Ressources et notices", "Favoris et lecture"] },
@@ -12,7 +13,16 @@ const modules = [
   { title: "SYNORA BACCALAURÉAT", description: "Retrouvez les anciens sujets du baccalauréat haïtien classés par année, matière, série et session.", href: "/baccalaureat", kind: "bac", image: "https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&w=1000&q=85", action: "Consulter les examens", points: ["Archives du Baccalauréat", "Recherche par matière et série", "Examens et sujets vérifiés"] }
 ];
 
-export default function HomePage() {
+export default async function HomePage() {
+  let registrationNotice: { title: string; body: string } | null = null;
+  try {
+    const supabase = await createClient();
+    const { data } = await supabase.from("site_content_settings")
+      .select("title,body").eq("key", "homepage_registration_notice").eq("enabled", true).maybeSingle();
+    registrationNotice = data;
+  } catch (error) {
+    console.error("[home] registration notice unavailable", error instanceof Error ? error.message : "unknown");
+  }
   return (
     <main className="shell home-shell">
       <header className="topbar home-topbar">
@@ -44,6 +54,12 @@ export default function HomePage() {
           <p>LA CONNAISSANCE<br/>À PORTÉE DE MAIN</p>
         </div>
       </section>
+
+      {registrationNotice && <section aria-label="Inscription obligatoire" style={{ margin: "24px 0", padding: "22px 26px", borderRadius: 18, border: "1px solid var(--border, #d8dce5)", background: "var(--surface, #fff)" }}>
+        <h2 style={{ margin: "0 0 8px" }}>{registrationNotice.title}</h2>
+        <p style={{ margin: "0 0 16px", lineHeight: 1.65 }}>{registrationNotice.body}</p>
+        <Link href="/inscription" className="admin-action">Créer un compte</Link>
+      </section>}
 
       <div className="home-section-title"><div><p className="eyebrow">NOS ESPACES</p><h2>Explorez l'univers SYNORA</h2></div><span>Des espaces complémentaires, une même ambition.</span></div>
       <section className="modules" aria-label="Modules SYNORA">
