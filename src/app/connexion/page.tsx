@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 
 export default function ConnexionPage() {
   const [mode, setMode] = useState<"login" | "signup">("login");
+  useEffect(() => { if (window.location.hash === "#inscription") setMode("signup"); }, []);
   const [resetMode, setResetMode] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
