@@ -126,10 +126,6 @@ export async function POST(request: NextRequest) {
     }
 
     const { mode } = parsed.data;
-    const containsImage = parsed.data.messages.some(message =>
-      message.role === "user" && Array.isArray(message.content) &&
-      message.content.some(part => part.type === "image_url")
-    );
     const providerConfigs = [
       ...(geminiKey ? [{
         name: "Gemini",
