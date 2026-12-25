@@ -184,6 +184,83 @@ export default function AIPage() {
     }
   }
 
+  async function chooseSelectedFile(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+
+    setError("");
+
+    if (uploadType === "image") {
+      if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) {
+        setError("Format d’image non pris en charge. Utilisez PNG, JPEG, WebP ou GIF.");
+        return;
+      }
+      if (file.size > MAX_IMAGE_SIZE) {
+        setError("L’image ne doit pas dépasser 3 Mo.");
+        return;
+      }
+      try {
+        const dataUrl = await readImage(file);
+        setImage(dataUrl);
+        setImageName(file.name);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Impossible de lire cette image.");
+      }
+      return;
+    }
+
+    const isPdf = uploadType === "pdf";
+    const extension = file.name.toLowerCase().split(".").pop();
+    const validDocument = isPdf
+      ? file.type === "application/pdf" || extension === "pdf"
+      : extension === "xlsx" || extension === "xlsm" || extension === "csv";
+
+    if (!validDocument) {
+      setError(isPdf
+        ? "Choisissez un document PDF."
+        : "Choisissez un fichier Excel (.xlsx, .xlsm) ou CSV.");
+      return;
+    }
+    if (file.size > 4 * 1024 * 1024) {
+      setError("Le document ne doit pas dépasser 4 Mo.");
+      return;
+    }
+
+    setDocumentLoading(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const endpoint = isPdf ? "/api/ai/document" : "/api/ai/spreadsheet";
+      const response = await fetch(endpoint, { method: "POST", body: formData });
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.error || "Impossible de lire ce document.");
+      }
+
+      setDocumentContext(typeof data.text === "string" ? data.text : "");
+      setDocumentName(typeof data.fileName === "string" ? data.fileName : file.name);
+      setDocumentType(isPdf ? "PDF" : "tableur");
+      setDocumentPageCount(typeof data.pageCount === "number" ? data.pageCount : null);
+      setSpreadsheetSummary(
+        Array.isArray(data.sheets)
+          ? data.sheets.map((sheet: { name?: string; rows?: number; columns?: number }) =>
+              `${sheet.name || "Feuille"} : ${sheet.rows ?? 0} lignes × ${sheet.columns ?? 0} colonnes`
+            ).join(" · ")
+          : typeof data.sheetCount === "number"
+            ? `${data.sheetCount} feuille(s) · ${data.rowCount ?? 0} ligne(s)`
+            : ""
+      );
+      if (data.truncated) {
+        setError("Le document est volumineux : une partie seulement a été transmise à SYNORA AI pour analyse.");
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Impossible de lire ce document.");
+    } finally {
+      setDocumentLoading(false);
+    }
+  }
+
   const selectedMode = modes.find(item => item.value === mode) ?? modes[0];
 
   return (
