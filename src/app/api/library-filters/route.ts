@@ -29,6 +29,14 @@ export async function GET() {
   ]);
 
   if (categoriesResult.error || disciplinesResult.error) {
+    const missingCatalogTables =
+      categoriesResult.error?.code === "PGRST205" ||
+      disciplinesResult.error?.code === "PGRST205";
+
+    if (missingCatalogTables) {
+      return NextResponse.json({ categories: [], disciplines: [] });
+    }
+
     return NextResponse.json({ error: "Impossible de charger les catégories et disciplines." }, { status: 503 });
   }
 
