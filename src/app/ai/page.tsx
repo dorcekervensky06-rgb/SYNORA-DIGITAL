@@ -78,6 +78,7 @@ export default function AIPage() {
   const [documentType, setDocumentType] = useState<"PDF" | "tableur">("PDF");
   const [spreadsheetSummary, setSpreadsheetSummary] = useState("");
   const [documentLoading, setDocumentLoading] = useState(false);
+  const [uploadType, setUploadType] = useState<"image" | "pdf" | "sheet">("pdf");
 
   async function refreshHistory() {
     setHistoryLoading(true);
@@ -135,83 +136,19 @@ export default function AIPage() {
   async function chooseDocument(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = "";
-    if (!file) return;
-    if (file.size > 4 * 1024 * 1024) {
-      setError("Le PDF dépasse 4 Mo. Choisissez un fichier plus léger.");
-      return;
-    }
-    setDocumentLoading(true);
-    setError("");
-    try {
-      const form = new FormData();
-      form.append("file", file);
-      const response = await fetch("/api/ai/document", { method: "POST", body: form });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Impossible de lire ce PDF.");
-      setDocumentContext(data.text);
-      setDocumentName(data.fileName || file.name);
-      setDocumentType("PDF");
-      setSpreadsheetSummary("");
-      setDocumentPageCount(typeof data.pageCount === "number" ? data.pageCount : null);
-      setError(data.truncated ? "Le PDF a été lu, mais le texte transmis est limité aux 36 000 premiers caractères." : "");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Impossible de lire ce PDF.");
-    } finally {
-      setDocumentLoading(false);
-    }
+    if (file) await chooseDocumentFile(file);
   }
 
   async function chooseSpreadsheet(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = "";
-    if (!file) return;
-    if (file.size > 4 * 1024 * 1024) {
-      setError("Le fichier Excel/CSV dépasse 4 Mo. Choisissez un fichier plus léger.");
-      return;
-    }
-    setDocumentLoading(true);
-    setError("");
-    try {
-      const form = new FormData();
-      form.append("file", file);
-      const response = await fetch("/api/ai/spreadsheet", { method: "POST", body: form });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Impossible de lire ce tableur.");
-      setDocumentContext(data.text);
-      setDocumentName(data.fileName || file.name);
-      setDocumentType("tableur");
-      setDocumentPageCount(null);
-      const sheetDetails = Array.isArray(data.sheets)
-        ? data.sheets.map((sheet: { name: string; rows: number; columns: number }) => `${sheet.name}: ${sheet.rows} lignes × ${sheet.columns} colonnes`).join(" · ")
-        : "";
-      setSpreadsheetSummary(`${data.sheetCount ?? 1} feuille(s) · ${data.rowCount ?? 0} lignes · ${sheetDetails}`);
-      setError(data.truncated ? "Le tableur a été lu, mais l’aperçu transmis est limité (lignes, colonnes ou feuilles)." : "");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Impossible de lire ce tableur.");
-    } finally {
-      setDocumentLoading(false);
-    }
+    if (file) await chooseSpreadsheetFile(file);
   }
 
   async function chooseImage(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = "";
-    if (!file) return;
-    if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) {
-      setError("Format non pris en charge. Utilisez PNG, JPEG, WEBP ou GIF.");
-      return;
-    }
-    if (file.size > MAX_IMAGE_SIZE) {
-      setError("L’image dépasse 3 Mo. Choisissez un fichier plus léger.");
-      return;
-    }
-    try {
-      setImage(await readImage(file));
-      setImageName(file.name);
-      setError("");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Impossible de lire cette image.");
-    }
+    if (file) await chooseImageFile(file);
   }
 
   async function send(event?: FormEvent, starterText = prompt) {
@@ -348,13 +285,36 @@ export default function AIPage() {
         </div>
 
         <form className="chat-form" onSubmit={send}>
-          <label htmlFor="synora-image-upload" style={{ cursor: "pointer", display: "inline-flex", alignItems: "center", padding: "0 8px", whiteSpace: "nowrap" }}>＋ Image</label>
-          <input id="synora-image-upload" type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={chooseImage} style={{ display: "none" }} />
-          <label htmlFor="synora-pdf-upload" style={{ cursor: documentLoading ? "wait" : "pointer", display: "inline-flex", alignItems: "center", padding: "0 8px", whiteSpace: "nowrap", opacity: documentLoading ? 0.6 : 1 }}>{documentLoading ? "Lecture…" : "＋ PDF"}</label>
-          <input id="synora-pdf-upload" type="file" accept="application/pdf,.pdf" onChange={chooseDocument} disabled={documentLoading || loading} style={{ display: "none" }} />
-          <label htmlFor="synora-sheet-upload" style={{ cursor: documentLoading ? "wait" : "pointer", display: "inline-flex", alignItems: "center", padding: "0 8px", whiteSpace: "nowrap", opacity: documentLoading ? 0.6 : 1 }}>＋ Excel/CSV</label>
-          <input id="synora-sheet-upload" type="file" accept=".xlsx,.xlsm,.csv" onChange={chooseSpreadsheet} disabled={documentLoading || loading} style={{ display: "none" }} />
-          <input value={prompt} onChange={event => setPrompt(event.target.value)} placeholder="Écrivez votre question ici…" aria-label="Votre question" />
+          <select
+            aria-label="Type de fichier à ajouter"
+            value={uploadType}
+            onChange={event => setUploadType(event.target.value as "image" | "pdf" | "sheet")}
+            disabled={documentLoading || loading}
+            style={{ maxWidth: 145, minWidth: 112, border: "1px solid #34527b", borderRadius: 9, background: "transparent", color: "inherit", padding: "8px 6px", fontSize: 12 }}
+          >
+            <option value="image">Image</option>
+            <option value="pdf">Document PDF</option>
+            <option value="sheet">Excel / CSV</option>
+          </select>
+          <label htmlFor="synora-file-upload" style={{ cursor: documentLoading ? "wait" : "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", padding: "0 12px", whiteSpace: "nowrap", border: "1px solid #34527b", borderRadius: 9, fontSize: 12, fontWeight: 700, opacity: documentLoading ? 0.6 : 1 }}>
+            {documentLoading ? "Lecture…" : "＋ Ajouter un fichier"}
+          </label>
+          <input
+            id="synora-file-upload"
+            type="file"
+            accept={uploadType === "image" ? "image/png,image/jpeg,image/webp,image/gif" : uploadType === "pdf" ? "application/pdf,.pdf" : ".xlsx,.xlsm,.csv"}
+            onChange={chooseSelectedFile}
+            disabled={documentLoading || loading}
+            style={{ display: "none" }}
+          />
+          <textarea
+            value={prompt}
+            onChange={event => setPrompt(event.target.value)}
+            placeholder="Écrivez votre question ou donnez vos instructions à SYNORA AI…"
+            aria-label="Votre question"
+            rows={2}
+            style={{ flex: 1, minWidth: 0, resize: "vertical", border: 0, outline: 0, background: "transparent", color: "inherit", padding: "10px 12px", font: "inherit", lineHeight: 1.5 }}
+          />
           <button disabled={loading || documentLoading || (!prompt.trim() && !image && !documentContext)}>Envoyer ↗</button>
         </form>
         <p className="privacy-note">
