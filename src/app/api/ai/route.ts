@@ -216,10 +216,27 @@ export async function POST(request: NextRequest) {
         warning: "La réponse a été générée, mais son enregistrement dans l’historique a échoué. Copiez-la avant de quitter cette page."
       }, { status: 200 });
     }
-  } catch {
-    return NextResponse.json(
-      { error: "Le service IA a rencontré une erreur. Réessayez plus tard." },
-      { status: 502 }
-    );
+  } catch (err) {
+    const failure = err as { status?: number; code?: string; type?: string; name?: string; message?: string };
+    console.error("[synora-ai] request failed", {
+      status: failure.status ?? null,
+      code: failure.code ?? null,
+      type: failure.type ?? null,
+      name: failure.name ?? "UnknownError",
+      message: (failure.message ?? "Unknown error").slice(0, 500)
+    });
+
+    let userMessage = "SYNORA AI n’a pas pu traiter cette demande. Réessayez dans quelques instants.";
+    if (failure.status === 401 || failure.status === 403) {
+      userMessage = "Le service IA refuse l’accès. La configuration de la clé API doit être vérifiée par l’administrateur.";
+    } else if (failure.status === 429) {
+      userMessage = "Le service IA a atteint sa limite temporaire d’utilisation. Réessayez plus tard.";
+    } else if (typeof failure.status === "number" && failure.status >= 500) {
+      userMessage = "Le fournisseur du service IA est temporairement indisponible. Réessayez plus tard.";
+    } else if (failure.name?.toLowerCase().includes("timeout") || failure.code === "ETIMEDOUT") {
+      userMessage = "La demande a dépassé le délai de réponse du service IA. Réessayez avec un message plus court.";
+    }
+
+    return NextResponse.json({ error: userMessage }, { status: 502 });
   }
 }
