@@ -47,7 +47,7 @@ function messageText(content: string | Array<{ type: "text"; text: string } | { 
 }
 
 function needsWebSearch(query: string) {
-  return /\b(aujourd.?hui|actuellement|maintenant|récent|récemment|derni[eè]r|actualité|actualités|news|en ligne|internet|web|source[s]?|vérifi(?:er|e|é)|prix actuel|taux de change|latest|today|current|recent|this week|this month|as of|search|browse|sur internet|recherche en ligne|dènye|aktyèlman|jodi a|sou entènèt|nouvèl|pri aktyèl|ane sa a|202[5-9])\b/i.test(query);
+  return /\b(aujourd.?hui|actuellement|maintenant|récent|récemment|derni[eè]r|actualité|actualités|news|en ligne|internet|web|source[s]?|vérifi(?:er|e|é)|prix actuel|taux de change|latest|today|current|recent|this week|this month|as of|search|browse|sur internet|recherche en ligne|recherche|recherches|cherche|dernières nouvelles|dènye|aktyèlman|jodi a|sou entènèt|nouvèl|pri aktyèl|ane sa a|202[5-9])\b/i.test(query);
 }
 
 type WebSource = { title: string; url: string; content: string; publishedDate?: string };
