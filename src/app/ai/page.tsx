@@ -133,24 +133,6 @@ export default function AIPage() {
     setError("");
   }
 
-  async function chooseDocument(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (file) await chooseDocumentFile(file);
-  }
-
-  async function chooseSpreadsheet(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (file) await chooseSpreadsheetFile(file);
-  }
-
-  async function chooseImage(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (file) await chooseImageFile(file);
-  }
-
   async function send(event?: FormEvent, starterText = prompt) {
     event?.preventDefault();
     const question = starterText.trim() || (image ? "Analyse cette image et explique ce qu’elle contient." : documentContext ? documentType === "PDF" ? "Analyse le document PDF joint. Présente son sujet, sa structure, ses idées principales et ses limites." : "Analyse ce tableur en détail. Identifie les variables, la structure, la qualité des données, les tendances descriptives, les anomalies éventuelles et les limites. Distingue les constats des hypothèses et ne fabrique aucun résultat." : "");
