@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
+    "migration:public-data": "node scripts/migrate-supabase-public-data.mjs",
     "catalog:import": "node scripts/import-open-access-catalogs.mjs",
     "catalog:medical": "node scripts/import-ncbi-bookshelf.mjs"
   },

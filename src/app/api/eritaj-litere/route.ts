@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { SYNORA_SUPABASE_ANON_KEY, SYNORA_SUPABASE_URL } from "@/lib/supabase/config";
 
 export const runtime = "nodejs";
 
@@ -25,12 +26,6 @@ export async function GET(request: NextRequest) {
   }
   if (search.length > 120) {
     return NextResponse.json({ error: "Recherche trop longue." }, { status: 400 });
-  }
-
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !anonKey) {
-    return NextResponse.json({ error: "La connexion au catalogue n’est pas configurée." }, { status: 503 });
   }
 
   try {

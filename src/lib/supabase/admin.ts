@@ -1,14 +1,14 @@
 import { createClient } from "@supabase/supabase-js";
+import { SYNORA_SUPABASE_URL } from "./config";
 
 export function createAdminSupabaseClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-  if (!url || !serviceRoleKey) {
+  if (!serviceRoleKey) {
     throw new Error("La configuration serveur de l’administration est incomplète.");
   }
 
-  return createClient(url, serviceRoleKey, {
+  return createClient(SYNORA_SUPABASE_URL, serviceRoleKey, {
     auth: {
       autoRefreshToken: false,
       persistSession: false,

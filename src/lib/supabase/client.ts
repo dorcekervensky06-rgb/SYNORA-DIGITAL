@@ -1,8 +1,6 @@
 import { createBrowserClient } from "@supabase/ssr";
+import { SYNORA_SUPABASE_ANON_KEY, SYNORA_SUPABASE_URL } from "./config";
 
 export function createClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !key) throw new Error("La configuration Supabase est manquante.");
-  return createBrowserClient(url, key);
+  return createBrowserClient(SYNORA_SUPABASE_URL, SYNORA_SUPABASE_ANON_KEY);
 }

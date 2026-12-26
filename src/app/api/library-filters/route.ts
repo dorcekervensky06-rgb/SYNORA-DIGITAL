@@ -1,17 +1,12 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import { SYNORA_SUPABASE_ANON_KEY, SYNORA_SUPABASE_URL } from "@/lib/supabase/config";
 
 export const runtime = "nodejs";
 export const revalidate = 300;
 
 export async function GET() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !anonKey) {
-    return NextResponse.json({ error: "La configuration de la bibliothèque est indisponible." }, { status: 503 });
-  }
-
-  const supabase = createClient(url, anonKey, {
+  const supabase = createClient(SYNORA_SUPABASE_URL, SYNORA_SUPABASE_ANON_KEY, {
     auth: { persistSession: false, autoRefreshToken: false }
   });
 

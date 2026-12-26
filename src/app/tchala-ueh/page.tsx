@@ -7,6 +7,7 @@ import AuthActions from "@/components/AuthActions";
 import CatalogueStatus from "@/components/CatalogueStatus";
 import { createClient } from "@/lib/supabase/client";
 import { createClient as createSupabaseAnonClient } from "@supabase/supabase-js";
+import { SYNORA_SUPABASE_ANON_KEY, SYNORA_SUPABASE_URL } from "@/lib/supabase/config";
 
 type Exam = {
   id: string; institution_name: string; institution_code: string | null;
@@ -61,10 +62,7 @@ export default function TchalaUEHPage() {
       try {
         const supabase = createClient();
         const { data: { user } } = await supabase.auth.getUser();
-        const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-        const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-        if (!url || !anonKey) throw new Error("Configuration Supabase manquante.");
-        const publicClient = createSupabaseAnonClient(url, anonKey, {
+        const publicClient = createSupabaseAnonClient(SYNORA_SUPABASE_URL, SYNORA_SUPABASE_ANON_KEY, {
           auth: { persistSession: false, autoRefreshToken: false }
         });
         const { data, error } = await publicClient
