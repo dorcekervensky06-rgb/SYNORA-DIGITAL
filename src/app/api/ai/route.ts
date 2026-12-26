@@ -355,7 +355,7 @@ export async function POST(request: NextRequest) {
     let responseStatus = 503;
     let userMessage = "SYNORA AI ne peut pas joindre le fournisseur pour le moment. Réessayez plus tard.";
     if (failure.status === 401) {
-      userMessage = "La clé API Gemini est refusée ou révoquée. L’administrateur doit vérifier GEMINI_API_KEY dans Netlify.";
+      userMessage = "La clé API Gemini est refusée ou révoquée. L’administrateur doit vérifier GEMINI_API_KEY dans les variables Staging de Vercel.";
     } else if (failure.status === 403) {
       userMessage = "L’accès à Gemini API est refusé. Vérifiez l’éligibilité Free Tier du projet Google AI Studio et les autorisations de l’API.";
     } else if (code && ["insufficient_quota", "billing_not_active", "resource_exhausted", "quota_exceeded"].includes(code)) {
@@ -364,7 +364,7 @@ export async function POST(request: NextRequest) {
       responseStatus = 429;
       userMessage = "La limite de requêtes du service IA est atteinte. Attendez un instant avant de réessayer.";
     } else if (code === "model_not_found" || failure.status === 404) {
-      userMessage = "Le modèle Gemini configuré n’est pas disponible pour cette clé API. L’administrateur doit vérifier GEMINI_MODEL.";
+      userMessage = "Le modèle Gemini configuré n’est pas disponible pour cette clé API. Vérifiez GEMINI_MODEL dans les variables Staging de Vercel.";
     } else if (timeout) {
       responseStatus = 504;
       userMessage = "Le service IA met trop de temps à répondre. Réessayez avec une demande plus courte.";
