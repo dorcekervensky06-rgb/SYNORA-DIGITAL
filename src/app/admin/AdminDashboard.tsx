@@ -19,21 +19,37 @@ type AuditLog = {
   action: "owner_bootstrapped" | "admin_appointed" | "admin_revoked";
   previous_role: string | null; new_role: string | null; created_at: string;
 };
+type ActivityEvent = {
+  id: number; user_id: string | null; session_id: string | null; module: string;
+  event_type: string; metadata: Record<string, unknown> | null; created_at: string;
+};
 type CurrentUser = { email: string | undefined; displayName: string; role: "owner" | "admin" };
 
 function Metric({ label, value, detail }: { label: string; value: number; detail: string }) {
   return <article className="admin-metric"><span>{label}</span><strong>{(value ?? 0).toLocaleString("fr-FR")}</strong><small>{detail}</small></article>;
+}
+function formatDate(value: string | null) {
+  if (!value) return "Non disponible";
+  return new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
 }
 function auditLabel(action: AuditLog["action"]) {
   if (action === "owner_bootstrapped") return "Propriétaire initial désigné";
   if (action === "admin_appointed") return "Administrateur nommé";
   return "Administrateur révoqué";
 }
+function moduleLabel(module: string, metadata: Record<string, unknown> | null) {
+  if (typeof metadata?.module_label === "string") return metadata.module_label;
+  if (module === "library") return "Bibliothèque";
+  if (module === "ai") return "SYNORA AI";
+  if (module === "account") return "Compte utilisateur";
+  return "Plateforme";
+}
 
 export default function AdminDashboard() {
   const [overview, setOverview] = useState<Overview | null>(null);
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
+  const [activityEvents, setActivityEvents] = useState<ActivityEvent[]>([]);
   const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -55,6 +71,7 @@ export default function AdminDashboard() {
       setOverview(payload.overview);
       setUsers(payload.users || []);
       setAuditLogs(payload.auditLogs || []);
+      setActivityEvents(payload.activityEvents || []);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Une erreur est survenue.");
     } finally {
@@ -68,6 +85,8 @@ export default function AdminDashboard() {
     await createClient().auth.signOut();
     window.location.assign("/connexion");
   }
+
+  const usersById = new Map(users.map(user => [user.user_id, user]));
 
   return (
     <main className="shell section-shell admin-shell">
@@ -105,6 +124,35 @@ export default function AdminDashboard() {
       <AdminUsersTable users={users} canManageRoles={currentUser?.role === "owner"} onChanged={loadDashboard}/>
 
       <section className="admin-panel">
+        <div className="admin-section-heading">
+          <div><p className="eyebrow">ANALYSE DES CONSULTATIONS</p><h2>Activité détaillée des utilisateurs</h2></div>
+          <span className="admin-count">{activityEvents.length} événement(s)</span>
+        </div>
+        <p className="admin-muted">Les consultations enregistrées après activation du suivi apparaissent ici. Chaque ligne indique le compte, le module et la page consultée.</p>
+        {activityEvents.length === 0 ? <p className="admin-muted">Aucune consultation enregistrée pour le moment.</p> : (
+          <div className="admin-table-wrap">
+            <table className="admin-table">
+              <thead><tr><th>Utilisateur</th><th>E-mail</th><th>Action</th><th>Module</th><th>Page consultée</th><th>Appareil</th><th>Date</th></tr></thead>
+              <tbody>{activityEvents.map(event => {
+                const user = event.user_id ? usersById.get(event.user_id) : undefined;
+                const path = typeof event.metadata?.path === "string" ? event.metadata.path : "—";
+                const device = typeof event.metadata?.device === "string" ? event.metadata.device : "—";
+                return <tr key={event.id}>
+                  <td><strong>{user?.display_name || "Compte utilisateur"}</strong></td>
+                  <td><small>{user?.email || "E-mail indisponible"}</small></td>
+                  <td>{event.event_type === "page_view" ? "Consultation" : event.event_type === "login" ? "Connexion" : event.event_type}</td>
+                  <td>{moduleLabel(event.module, event.metadata)}</td>
+                  <td><code>{path}</code></td>
+                  <td>{device}</td>
+                  <td>{formatDate(event.created_at)}</td>
+                </tr>;
+              })}</tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      <section className="admin-panel">
         <div className="admin-section-heading"><div><p className="eyebrow">TRAÇABILITÉ</p><h2>Journal des actions administratives</h2></div><span className="admin-count">{auditLogs.length} entrée(s)</span></div>
         {auditLogs.length === 0 ? <p className="admin-muted">Aucune action administrative enregistrée.</p> : (
           <div className="admin-table-wrap"><table className="admin-table">
@@ -114,7 +162,7 @@ export default function AdminDashboard() {
               <td><small>{log.actor_user_id || "Compte supprimé"}</small></td>
               <td><small>{log.target_user_id || "Compte supprimé"}</small></td>
               <td>{log.previous_role || "—"}</td><td>{log.new_role || "—"}</td>
-              <td>{new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(log.created_at))}</td>
+              <td>{formatDate(log.created_at)}</td>
             </tr>)}</tbody>
           </table></div>
         )}
@@ -123,7 +171,7 @@ export default function AdminDashboard() {
 
       <section className="admin-panel admin-notes">
         <div><p className="eyebrow">ÉTAT DES DONNÉES</p><h2>À propos des statistiques</h2></div>
-        <p>Les chiffres proviennent de Supabase via l’API privée d’administration. Les sessions, recherches et documents analysés dépendent de l’enregistrement effectif de ces événements par les modules correspondants.</p>
+        <p>Les données proviennent de Supabase Staging via l’API privée d’administration. Les consultations sont enregistrées lorsqu’un utilisateur connecté navigue sur la plateforme. Les pages visitées avant l’activation du suivi ne peuvent pas être reconstituées.</p>
       </section>
       <footer>© {new Date().getFullYear()} SYNORA DIGITAL · Console d’administration</footer>
     </main>
