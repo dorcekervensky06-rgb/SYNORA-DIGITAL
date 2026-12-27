@@ -70,10 +70,14 @@ function normalize(value: string) {
   return cleanText(value).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 }
 
-async function isVerifiedPdf(value: string, recordedPdfSignature = false): Promise<boolean> {
+async function isAllowedLibraryLink(value: string, recordedPdfSignature = false): Promise<boolean> {
   try {
     const url = new URL(value);
     if (url.protocol !== "https:") return false;
+
+    // Google Drive / Google Docs links are valid consultation destinations.
+    if (url.hostname === "drive.google.com" || url.hostname === "docs.google.com") return true;
+
     const response = await fetch(url, {
       method: "HEAD",
       redirect: "follow",
@@ -83,10 +87,12 @@ async function isVerifiedPdf(value: string, recordedPdfSignature = false): Promi
     if (!response.ok) return false;
 
     const contentType = (response.headers.get("content-type") ?? "").toLowerCase();
-    if (contentType.includes("application/pdf")) return true;
+    const finalUrl = new URL(response.url || value);
+    if (contentType.includes("application/pdf") || finalUrl.pathname.toLowerCase().endsWith(".pdf")) return true;
+    if (contentType.includes("application/epub+zip") || finalUrl.pathname.toLowerCase().endsWith(".epub")) return true;
 
-    // Some verified repositories serve PDFs as application/octet-stream.
-    // Accept that header only when ingestion previously checked the PDF signature.
+    // Some repositories serve PDFs as application/octet-stream after ingestion
+    // has already confirmed the PDF file signature.
     return recordedPdfSignature && contentType.includes("application/octet-stream");
   } catch {
     return false;
@@ -142,7 +148,7 @@ async function searchScientificArticles(query: string): Promise<{ books: Externa
     const oa = item.open_access ?? {};
     const best = item.best_oa_location ?? {};
     const directRead = best.pdf_url || null;
-    const verifiedPdf = Boolean(oa.is_oa && directRead && await isVerifiedPdf(directRead));
+    const verifiedPdf = Boolean(oa.is_oa && directRead && await isAllowedLibraryLink(directRead));
     const doiUrl = item.doi || item.id;
     return {
       id: `openalex-${String(item.id ?? "").split("/").pop()}`,
@@ -176,7 +182,7 @@ async function searchExternalCatalogs(query: string) {
 
   const candidates = [...gutenberg.books, ...articles.books];
   const combined = await Promise.all(candidates.map(async (book) => {
-    const valid = Boolean(book.access_url && await isVerifiedPdf(book.access_url));
+    const valid = Boolean(book.access_url && await isAllowedLibraryLink(book.access_url));
     return { ...book, access_url: valid ? book.access_url : "", rights_status: valid ? book.rights_status : "bibliographic_record_only" };
   }));
   const seen = new Set<string>();
@@ -301,12 +307,13 @@ export async function GET(request: NextRequest) {
     const verifiedInternalBooks = await Promise.all(internalBooks.map(async (book) => {
       delete book.book_disciplines;
       const recordedPdfSignature = /PDF signature confirmed by automated check/i.test(book.rights_note ?? "");
-      const valid = Boolean(book.access_url && await isVerifiedPdf(book.access_url, recordedPdfSignature));
+      const valid = Boolean(book.access_url && await isAllowedLibraryLink(book.access_url, recordedPdfSignature));
       const title = cleanText(book.title) || "Titre non renseigné";
       const sourceName = cleanText(book.source_name);
       const authors = Array.isArray(book.authors) ? book.authors.map(cleanText).filter(Boolean) : [];
+      const { source_url: _privateSourceUrl, ...publicBook } = book;
       return {
-        ...book,
+        ...publicBook,
         title,
         subtitle: cleanText(book.subtitle),
         // Older Classiques imports sometimes copied the whole page title into
