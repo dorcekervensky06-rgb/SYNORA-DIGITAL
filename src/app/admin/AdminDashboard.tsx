@@ -21,6 +21,7 @@ type AuditLog = {
   action: "owner_bootstrapped" | "admin_appointed" | "admin_revoked";
   previous_role: string | null; new_role: string | null; created_at: string;
 };
+type ActivityEvent = { id: number; user_id: string | null; module: string; event_type: string; metadata: Record<string, unknown> | null; created_at: string };
 type CurrentUser = { email: string | undefined; displayName: string; role: "owner" | "admin" };
 type CommunitySummary = { feedbackReceived: number; feedbackInProgress: number; publishedAnnouncements: number };
 
@@ -46,6 +47,7 @@ export default function AdminDashboard() {
   const [overview, setOverview] = useState<Overview | null>(null);
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
+  const [activityEvents, setActivityEvents] = useState<ActivityEvent[]>([]);
   const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null);
   const [community, setCommunity] = useState<CommunitySummary>({ feedbackReceived: 0, feedbackInProgress: 0, publishedAnnouncements: 0 });
   const [loading, setLoading] = useState(true);
@@ -68,6 +70,7 @@ export default function AdminDashboard() {
       setOverview(payload.overview);
       setUsers(payload.users || []);
       setAuditLogs(payload.auditLogs || []);
+      setActivityEvents(payload.activityEvents || []);
       setCommunity(payload.community || { feedbackReceived: 0, feedbackInProgress: 0, publishedAnnouncements: 0 });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Une erreur est survenue.");
@@ -102,7 +105,7 @@ export default function AdminDashboard() {
       </section>
 
       <nav className="admin-nav" aria-label="Navigation du centre de contrôle">
-        <a href="#overview">Vue générale</a><a href="#modules">Modules</a><a href="#users">Utilisateurs et rôles</a><a href="#communication">Communication</a><a href="#audit">Journal de sécurité</a>
+        <a href="#overview">Vue générale</a><a href="#modules">Modules</a><a href="#users">Utilisateurs et rôles</a><a href="#activity">Consultations</a><a href="#communication">Communication</a><a href="#audit">Journal de sécurité</a>
       </nav>
 
       {error && <div className="admin-warning" role="alert"><strong>Erreur de chargement.</strong><p>{error}</p></div>}
@@ -151,6 +154,24 @@ export default function AdminDashboard() {
       </section>
 
       <AdminUsersTable users={users} canManageRoles={currentUser?.role === "owner"} onChanged={loadDashboard}/>
+      </section>
+
+
+      <section id="activity" className="admin-panel">
+        <div className="admin-section-heading"><div><p className="eyebrow">ANALYSE DES CONSULTATIONS</p><h2>Activité détaillée des utilisateurs</h2></div><span className="admin-count">{activityEvents.length} événement(s)</span></div>
+        <p className="admin-muted">Historique des pages consultées par les utilisateurs connectés, avec leur identité, le module et l’appareil utilisé. Les données antérieures à l’activation du suivi ne sont pas reconstituables.</p>
+        {activityEvents.length === 0 ? <p className="admin-muted">Aucune consultation enregistrée pour le moment.</p> : (
+          <div className="admin-table-wrap"><table className="admin-table">
+            <thead><tr><th>Utilisateur</th><th>E-mail</th><th>Action</th><th>Module</th><th>Page consultée</th><th>Appareil</th><th>Date</th></tr></thead>
+            <tbody>{activityEvents.map(event => {
+              const user = users.find(item => item.user_id === event.user_id);
+              const path = typeof event.metadata?.path === "string" ? event.metadata.path : "—";
+              const device = typeof event.metadata?.device === "string" ? event.metadata.device : "—";
+              const module = typeof event.metadata?.module_label === "string" ? event.metadata.module_label : event.module;
+              return <tr key={event.id}><td><strong>{user?.display_name || "Compte utilisateur"}</strong></td><td><small>{user?.email || "E-mail indisponible"}</small></td><td>{event.event_type === "page_view" ? "Consultation" : event.event_type === "login" ? "Connexion" : event.event_type}</td><td>{module}</td><td><code>{path}</code></td><td>{device}</td><td>{new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(event.created_at))}</td></tr>;
+            })}</tbody>
+          </table></div>
+        )}
       </section>
 
       <HomepageNoticeEditor />
